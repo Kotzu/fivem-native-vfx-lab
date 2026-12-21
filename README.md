@@ -1,11 +1,11 @@
-# FiveM Native VFX Lab v0.5
+# FiveM Native VFX Lab v0.5.1
 Browser-based native particle authoring laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No proprietary Rockstar asset, existing server resource or private Owner Blink atlas is distributed.
 
 ## Native VFX Workbench
 The separate `native-lab/fivem_vfx_native_lab` resource uses the actual GTA world, Freemode male/female peds, particle natives and scripted camera. Compose stock or streamed particle effects, test departure/arrival movement of a client-local NPC, adjust native scale/tint/alpha/rotation/timing, and save native playback presets. Production server files are untouched. Download the ZIP from the browser editor or source in this repository. Read the included README for isolated, opt-in installation and validation. Mocked Lua 5.4 tests pass; the actual game has NOT been executed. This is not a replacement for the GTA runtime or an assertion of native visual parity.
 
 ## Native VFX Creator (experimental)
-Create up to eight burst sprite emitter layers with editable count, lifetime, start delay, domain, speed, size curve, color and alpha curve. Three procedural original texture styles are embedded in the resulting dictionary. Compile writes a real Legacy RSC7 version 68 binary with the RageKit writer, immediately reopens those exact bytes, and then previews the decoded effect. Export YPT or a standalone development-only resource ZIP; Save/Open Project preserves authoring values. The test command is intentionally disabled unless `setr vfx_preview_enabled 1` is set in an isolated development server. No owner permission or teleport code is implemented.
+The browser viewport can play a single instance or two decoded instances with an editable blink distance and gap. The reference mesh disappears briefly and reappears at the destination; this is a preview, not gameplay code. Create up to eight burst sprite emitter layers with editable count, lifetime, start delay, domain, speed, size curve, color and alpha curve. Three procedural original texture styles are embedded in the resulting dictionary. Compile writes a real Legacy RSC7 version 68 binary with the RageKit writer, immediately reopens those exact bytes, and then previews the decoded effect. Export YPT or a standalone development-only resource ZIP; Save/Open Project preserves authoring values. The test command is intentionally disabled unless `setr vfx_preview_enabled 1` is set in an isolated development server. No owner permission or teleport code is implemented.
 
 **Validation boundary:** tests cover the binary format, correct layer counts, texture decoding, deterministic reimport, edited values and malformed input. They do NOT establish that the generated rule graph and shader bindings load or look correct in GTA V/FiveM. This is not a native GTA runtime renderer. For engine-side visual validation, use [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) or an isolated FiveM client; do not deploy experimental YPTs in production.
  
@@ -32,4 +32,4 @@ node tests/creator-test.cjs
 python tests/run-lua-test.py
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v5/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v51/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.

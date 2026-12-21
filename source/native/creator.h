@@ -37,7 +37,7 @@ inline B behaviour(uint32_t type,size_t size){auto b=block(PtxType::Behaviour,si
 inline B domain(bool target,float radius,float height,float z,unsigned shape){
  auto b=block(PtxType::Domain,0x280);b->set<uint32_t>(4,1);b->set<uint32_t>(8,target?1:0);b->set<uint8_t>(12,shape);b->set<uint8_t>(0x11,target);
  const char* keys[][4]={{"ptxCreationDomain:m_positionKFP","ptxCreationDomain:m_rotationKFP","ptxCreationDomain:m_sizeOuterKFP","ptxCreationDomain:m_sizeInnerKFP"},{"ptxTargetDomain:m_positionKFP","ptxTargetDomain:m_rotationKFP","ptxTargetDomain:m_sizeOuterKFP","ptxTargetDomain:m_sizeInnerKFP"}};
- k(b,0x18,keys[target][0],{0,0,z,0});k(b,0xa8,keys[target][1],{0,0,0,0});k(b,0x138,keys[target][2],{radius,radius,height,0});k(b,0x1c8,keys[target][3],{0,0,0,0});
+ k(b,0x18,keys[target][0],{0,0,z,0});k(b,0xa8,keys[target][1],shape==2?V{90,0,0,0}:V{0,0,0,0});k(b,0x138,keys[target][2],shape==2?V{radius,height,radius,0}:V{radius,radius,height,0});k(b,0x1c8,keys[target][3],{0,0,0,0});
  klist(b,0x260,0x18,4,16);return b;
 }
 inline Texture texture(const std::string& n,int style){
@@ -45,7 +45,7 @@ inline Texture texture(const std::string& n,int style){
  for(int y=0;y<64;y++)for(int x=0;x<64;x++){
   float u=(x+.5f)/32-1,v=(y+.5f)/32-1,r=std::hypot(u,v),a=0;
   if(style==0){float angle=std::atan2(v,u);float edge=.76f+.10f*std::sin(angle*5+1)+.07f*std::cos(angle*9);a=std::pow(std::clamp(1-r/edge,0.f,1.f),.85f)*(.73f+.27f*std::sin(u*18+v*13));}
-  else if(style==1){float ang=std::atan2(v,u);float edge=.78f+.16f*std::sin(ang*7)+.07f*std::cos(ang*13);a=std::clamp((edge-r)*22,0.f,1.f);}
+  else if(style==1){float ang=std::atan2(v,u);float edge=.70f+.15f*std::sin(ang*3+0.6f)+.10f*std::cos(ang*5+1.4f)+.055f*std::sin(ang*9);a=std::clamp((edge-r)*26,0.f,1.f);}
   else {a=std::pow(std::max(0.f,1-r),2.6f);}
   auto i=(y*64+x)*4;t.data[i]=t.data[i+1]=t.data[i+2]=255;t.data[i+3]=uint8_t(std::clamp(a,0.f,1.f)*255);
  }return t;

@@ -4,12 +4,13 @@
 (() => {
  const id=x=>document.getElementById(x);
  const schema=[
- ['kind','Textură',0,2,1],['count','Particule / burst',1,400,1],['life','Viață (s)',.05,4,.05],['delay','Delay (s)',0,4,.025],['radius','Rază (m)',0,4,.05],['height','Înălțime (m)',0,4,.05],['z','Centru Z (m)',-2,4,.05],['speed','Viteză',0,12,.1],['size0','Dimensiune inițială',.01,4,.025],['size1','Dimensiune finală',.01,4,.025],['shape','Domeniu',0,2,1],['alpha','Opacitate start',0,1,.05],['alpha2','Opacitate final',0,1,.05]];
+ ['kind','Textură',0,2,1],['count','Particule / burst',1,400,1],['life','Viață (s)',.05,4,.05],['delay','Delay (s)',0,4,.025],['radius','Diametru (m)',0,4,.05],['height','Înălțime (m)',0,4,.05],['z','Centru Z (m)',-2,4,.05],['speed','Viteză',0,12,.1],['size0','Dimensiune inițială',.01,4,.025],['size1','Dimensiune finală',.01,4,.025],['shape','Domeniu',0,2,1],['alpha','Opacitate start',0,1,.05],['alpha2','Opacitate final',0,1,.05]];
  const kinds=['Fum organic','Krackle','Flash soft'],shapes=['Box','Sphere','Cylinder'];
  const fresh=(kind=0)=>({kind,count:65,life:.65,delay:0,radius:.4,height:.75,z:.95,speed:.7,size0:.22,size1:.8,shape:1,color:'#074b18',color2:'#000902',alpha:.85,alpha2:.55,enabled:true});
- let layers=[{...fresh(0),count:42,life:.72,size0:.42,size1:1.04,color:'#08130b',color2:'#010302',alpha:.95,alpha2:.8},
- {...fresh(1),count:82,life:.36,delay:.035,radius:.48,height:.8,size0:.11,size1:.025,speed:1.6,color:'#35d75d',color2:'#106424',alpha:.9,alpha2:.55},
- {...fresh(2),count:4,life:.22,radius:.16,height:.4,size0:1.25,size1:.46,speed:.1,color:'#5aff89',color2:'#126a38',alpha:.65,alpha2:.2}];
+ let layers=[{...fresh(0),count:64,life:.53,radius:.9,height:1.84,z:.95,size0:.30,size1:.80,color:'#06100a',color2:'#010302',alpha:.98,alpha2:.78,speed:.9},
+ {...fresh(1),count:110,life:.32,delay:.025,radius:1.10,height:1.96,z:.95,size0:.085,size1:.025,speed:1.4,color:'#2cdf60',color2:'#075b24',alpha:.92,alpha2:.5},
+ {...fresh(2),count:24,life:.31,delay:0,radius:.65,height:1.65,z:.95,size0:.20,size1:.44,speed:.55,color:'#22a746',color2:'#0b381a',alpha:.6,alpha2:.23},
+ {...fresh(2),count:3,life:.18,radius:.22,height:.8,z:.95,size0:1.16,size1:.35,speed:.10,color:'#58fa7d',color2:'#126a38',alpha:.48,alpha2:.15}];
  let chosen=0,bytes=null,compiledName='',timer=null;
  function setReport(t,ok=false){id('creatorReport').textContent=t;id('creatorReport').className='asset-report '+(ok?'ok':'failed');}
  function markDirty(){bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;id('creatorReport').textContent='Modificări necompilate';id('creatorReport').className='asset-report';clearTimeout(timer);timer=setTimeout(build,350);}
@@ -37,7 +38,7 @@
    p=module._malloc(rows.byteLength);if(!p)throw Error('Memorie insuficientă');module.HEAPU8.set(new Uint8Array(rows.buffer),p);
    const length=module.ccall('rk_create','number',['string','number','number','number'],[n,p,on.length,d]);if(!length)throw Error(nativeError());
    bytes=module.HEAPU8.slice(module._rk_created_data(),module._rk_created_data()+length);compiledName=n;
-   setMode('native');id('mode').value='native';loadOptions();s.duration=Math.min(8,Math.max(d,...on.map(l=>Math.min(l.delay,d-.035)+l.life))+.25);id('seek').max=Math.round(s.duration*1000);id('duration').textContent=id('seek').max+' ms';s.time=0;s.playing=true;id('pause').textContent='Pauză';id('modeBadge').textContent='YPT · RSC7 / 68';id('yptFile').textContent=n+'.ypt (generat)';id('exportYpt').disabled=id('exportResource').disabled=false;
+   setMode('native');id('mode').value='native';loadOptions();syncNativeTimeline(Math.min(7,Math.max(d,...on.map(l=>Math.min(l.delay,d-.035)+l.life))+.25));s.time=0;s.playing=true;id('pause').textContent='Pauză';id('modeBadge').textContent='YPT · RSC7 / 68';id('yptFile').textContent=n+'.ypt (generat)';id('exportYpt').disabled=id('exportResource').disabled=false;
    setReport('RSC7 / 68 · '+on.length+' layers · '+(length/1024).toFixed(1)+' KB · decodare RageKit OK. Test FiveM necesar.',true);
   }catch(e){setReport(e.message)}finally{if(p)module._free(p)}
  }
