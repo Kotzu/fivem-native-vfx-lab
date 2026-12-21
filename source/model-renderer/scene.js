@@ -20,6 +20,7 @@ async function load(data){init();const gltf=await loader.parseAsync(data,'');con
 function clear(group){const geo=new Set(),mats=new Set(),tex=new Set();group.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)tex.add(v);}});group.clear();for(const t of tex)t.dispose();for(const m of mats)m.dispose();for(const g of geo)g.dispose();}
 function replaceWorld(group){clear(world);world.add(group);}
 function replacePed(group){clear(ped);ped.add(group);ped.userData.ready=true;}
+function prepareReference(root){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);root.position.y-=box.min.y;root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material]){if('metalness' in m)m.metalness=0;}});return root;}
 function hasWorld(){return world.children.length>0}
 function hasPed(){return ped.children.length>0}
 function setWorldOrigin(v){world.position.copy(game(v).multiplyScalar(-1))}
@@ -36,4 +37,4 @@ function render({eye,target,s,particles,atlas,textures,requestTexture}){init();l
 function makeGroup(){return new THREE.Group()}
 function place(group,root,e,origin){const object=clone(root);object.position.copy(game([e[1]-origin[0],e[2]-origin[1],e[3]-origin[2]]));object.quaternion.set(-e[4],-e[6],e[5],e[7]).normalize();object.scale.set(e[8],e[9],e[8]);group.add(object);}
 function stats(group){let meshes=0,triangles=0,materials=0;group.traverse(o=>{if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.map)materials++;}});return {meshes,triangles:Math.round(triangles),textured:materials};}
-window.RealScene={init,load,makeGroup,place,replaceWorld,replacePed,hasWorld,hasPed,setWorldOrigin,render,stats,clearWorld:()=>clear(world),clearPed:()=>clear(ped)};
+window.RealScene={init,load,prepareReference,makeGroup,place,replaceWorld,replacePed,hasWorld,hasPed,setWorldOrigin,render,stats,clearWorld:()=>clear(world),clearPed:()=>clear(ped)};
