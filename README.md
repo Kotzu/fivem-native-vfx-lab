@@ -1,13 +1,13 @@
-# FiveM Native VFX Lab v0.6
+# FiveM Native VFX Lab v0.7
 Browser-based native particle authoring laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No proprietary Rockstar asset, existing server resource or private Owner Blink atlas is distributed.
 
 ## Native VFX Workbench
 The separate `native-lab/fivem_vfx_native_lab` resource uses the actual GTA world, Freemode male/female peds, particle natives and scripted camera. Compose stock or streamed particle effects, test departure/arrival movement of a client-local NPC, adjust native scale/tint/alpha/rotation/timing, and save native playback presets. Production server files are untouched. Download the ZIP from the browser editor or source in this repository. Read the included README for isolated, opt-in installation and validation. Mocked Lua 5.4 tests pass; the actual game has NOT been executed. This is not a replacement for the GTA runtime or an assertion of native visual parity.
 
-## Owner Void V2 / Native VFX Creator (experimental)
-A layered black-and-emerald blink inspired by the broad visual language of dark magic, not a recreation of any film frames or existing assets. The default preset contains 8 original emitter rules and 375 particles per burst: turbulent black smoke, emerald plasma, soft swirling ribbons, dark-core krackle, shadows, diffuse pulse, motes, and ground fog. Initial/peak/end size, aspect, randomized rotation and size, vertical acceleration, lifetime, count, colour and alpha are emitted as native particle keyframes and behaviours. Each rule embeds an original 128 × 128 RGBA sprite. The smoke and ribbons move via particle rotation and size/velocity curves; no unsupported flipbook/clipregion data is assumed.
+## Owner Void V3 / Native VFX Creator (experimental)
+Two distinct native effect rules, in one Legacy dictionary: `fivemro_owner_void_v3_departure` and `fivemro_owner_void_v3_arrival`. The first draws the turbulent dark energy inward, contracts it and leaves subtle residual smoke; the second expands and dissipates the materialization. There are 14 authored emitters (7 per phase), independent phase editing, staggered emission windows, creation/target domains, target mode, randomized size/life/rotation, acceleration, damping and fade-in curves. Black fractured soot replaces the obvious outlined bubbles; new stretched turbulent wisps don't form closed circles. Every 128px sprite is original and embedded into the YPT. The initial effect reaches approx 1.84 × 2.45 m at 180 ms, arrival about 2.18 × 3.41 m at 150 ms in RageKit readback; numbers are a simulation envelope, not in-game measured bounds.
 
-The browser plays two decoded instances at 3.5 m separation, with 240 ms between their starts, 90 ms NPC visibility gap, editable timing and distance, and timeline inspection buttons. At 160 ms automated readback reports an approximate 2.57 × 2.93 m particle envelope. No browser-only decorative layers are added to the exported effect. Compile writes a Legacy RSC7/68 binary with the RageKit writer, opens those exact bytes and previews the decoded effect. Resource ZIP packages the same generated YPT and a local-only Freemode NPC script with the same departure/arrival timing, distance and scale (quantized by GTA frame/tick scheduling). Save/Open Project preserves authoring values; prior V1 project files migrate their older properties. The test command is disabled unless `setr vfx_preview_enabled 1` is set in an isolated development server. No player teleport, owner permission or production changes.
+The browser decodes and plays both distinct rules from the exact exported dictionary. Default distance is 3.5 m, arrival starts at 290 ms, and there is a 90 ms NPC visibility gap. The departure/arrival tabs edit their own rule, and timeline inspection buttons focus each phase. Resource ZIP includes the same YPT + local NPC preview sequence; optional native dynamic light uses `DRAW_LIGHT_WITH_RANGE` with a short envelope (off by default because it is not shown in the browser preview). No player teleport, no owner permission changes. V1/V2 project files duplicate their existing layers into the two phases for migration. Qbox/QBCore independent.
 
 **Validation boundary:** tests cover the binary format, correct layer counts, texture decoding, deterministic reimport, edited values and malformed input. They do NOT establish that the generated rule graph and shader bindings load or look correct in GTA V/FiveM. This is not a native GTA runtime renderer. For engine-side visual validation, use [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) or an isolated FiveM client; do not deploy experimental YPTs in production.
  
@@ -32,10 +32,10 @@ cd ..
 node tests/wasm-test.cjs
 node tests/creator-test.cjs
 python tests/run-lua-test.py
-node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v2_preview
+node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v3_preview
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v6/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v7/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
 
 ## References to native tooling
 - [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) — official native particle editor, node graph, keyframes and Legacy/Enhanced exports. Import the generated YPT for validation; this lab does not claim Catalyst validation has been performed.
