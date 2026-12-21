@@ -2,7 +2,7 @@
 // CPU fallback for the bundled CC0 GLB (real triangles, UVs and embedded diffuse image).
 // This is an approximate preview, not any Rockstar shader. The WebGL path uses the same GLB.
 window.ReferenceModel=(()=>{
- let model=null, cached=null, key='', surface=document.createElement('canvas'), raster=surface.getContext('2d',{alpha:true}), depth=null, sw=0,sh=0;
+ let model=null, key='', surface=null, depth=null, sw=0,sh=0;const frames=new Map();
  const sub=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  async function setupGLB(data){
   const dv=new DataView(data);if(dv.getUint32(0,true)!==0x46546c67||dv.getUint32(4,true)!==2)throw Error('Reference GLB header invalid');
@@ -13,11 +13,11 @@ window.ReferenceModel=(()=>{
   const a=j.accessors[primitive.attributes.POSITION];const y0=a.min[1],t=j.textures[mat.pbrMetallicRoughness.baseColorTexture.index],img=j.images[t.source],v=j.bufferViews[img.bufferView];
   const bitmap=await createImageBitmap(new Blob([new Uint8Array(data,base+v.byteOffset,v.byteLength)],{type:img.mimeType}));
   const tc=document.createElement('canvas');tc.width=Math.min(bitmap.width,1024);tc.height=Math.min(bitmap.height,1024);const tx=tc.getContext('2d');tx.drawImage(bitmap,0,0,tc.width,tc.height);const tex=tx.getImageData(0,0,tc.width,tc.height).data;bitmap.close();
-  model={positions,normals,uv,indices,y0,tex,tw:tc.width,th:tc.height};key='';return {triangles:indices.length/3,vertices:positions.length/3};
+  model={positions,normals,uv,indices,y0,tex,tw:tc.width,th:tc.height};key='';frames.clear();return {triangles:indices.length/3,vertices:positions.length/3};
  }
  function render({W,H,eye,forward,right,up,focal,camera,offset=0,env='studio'}){
   if(!model)return null;const ratio=Math.min(1,600/H), w=Math.round(W*ratio),h=Math.round(H*ratio);
-  const k=[w,h,...eye,...forward,offset,env].map(v=>typeof v==='number'?v.toFixed(5):v).join('|');if(cached&&key===k)return surface;key=k;sw=w;sh=h;
+  const k=[w,h,...eye,...forward,offset,env].map(v=>typeof v==='number'?v.toFixed(5):v).join('|');const hit=frames.get(k);if(hit){surface=hit.surface;depth=hit.depth;sw=w;sh=h;return surface;}key=k;sw=w;sh=h;surface=document.createElement('canvas');const raster=surface.getContext('2d',{alpha:true});
   surface.width=w;surface.height=h;const image=raster.createImageData(w,h),pixels=image.data;depth=new Float32Array(w*h);depth.fill(Infinity);
   const {positions:p,normals:n,uv,indices:ind,y0,tex,tw,th}=model,count=p.length/3,xs=new Float32Array(count),ys=new Float32Array(count),zs=new Float32Array(count),lights=new Float32Array(count),qf=focal*ratio;
   const strength=env==='day'?.9:env==='night'?.75:.85,ambient=env==='night'?.38:.5;
@@ -31,8 +31,8 @@ window.ReferenceModel=(()=>{
     pixels[di]=Math.min(255,tex[j]*l);pixels[di+1]=Math.min(255,tex[j+1]*l);pixels[di+2]=Math.min(255,tex[j+2]*l);pixels[di+3]=255;
    }
   }
-  raster.putImageData(image,0,0);cached=true;return surface;
+  raster.putImageData(image,0,0);if(frames.size>=6)frames.delete(frames.keys().next().value);frames.set(k,{surface,depth});return surface;
  }
  function depthAt(x,y,w,h){if(!depth||x<0||y<0||x>=w||y>=h)return Infinity;return depth[Math.min(sh-1,Math.floor(y/h*sh))*sw+Math.min(sw-1,Math.floor(x/w*sw))]}
- return {setupGLB,render,depthAt,ready:()=>!!model,clear:()=>{model=null;key='';cached=null}};
+ return {setupGLB,render,depthAt,ready:()=>!!model,clear:()=>{model=null;key='';frames.clear();surface=null;depth=null}};
 })();
