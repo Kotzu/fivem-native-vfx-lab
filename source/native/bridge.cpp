@@ -3,6 +3,7 @@
 #include "ragekit/gltf.h"
 #include "ragekit/map.h"
 #include "ragekit/hash.h"
+#include "creator.h"
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -18,7 +19,7 @@ static std::unique_ptr<EffectLibrary> lib;
 static std::unique_ptr<EffectInstance> instance;
 static std::shared_ptr<const EffectRule> selected;
 static std::string result, error;
-static Bytes image, model_export;
+static Bytes image, model_export, created_ypt;
 static std::vector<TextureDictionary> model_textures;
 static std::vector<std::string> texnames;
 static float current=0, scale=1;
@@ -60,6 +61,13 @@ int rk_load(const unsigned char* ptr,int count){
   auto rule=next->effect(names.front());instance.reset();selected=rule;lib=std::move(next);is_demo=false;scale=1;reset_instance();error.clear();return 1;
  }catch(const std::exception& e){error=e.what();return 0;}catch(...){error="Unknown YPT parsing failure";return 0;}
 }
+int rk_create(const char* name,const float* rows,int count,float duration){
+ try{auto data=creator::create(name?name:"",rows,count,duration);
+ if(!rk_load(data.data(),static_cast<int>(data.size())))return 0;
+ created_ypt=std::move(data);return static_cast<int>(created_ypt.size());
+ }catch(const std::exception& e){error=e.what();return 0;}catch(...){error="Native authoring failed";return 0;}
+}
+const unsigned char* rk_created_data(){return created_ypt.data();}
 const char* rk_names(){
  std::ostringstream o;o<<"[";if(is_demo)o<<q("Original void demo");else{bool first=true;for(const auto& n:lib->effect_names()){if(!first)o<<",";first=false;o<<q(n);}}o<<"]";result=o.str();return result.c_str();
 }

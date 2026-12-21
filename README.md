@@ -1,8 +1,13 @@
-# FiveM Native VFX Lab v0.3
-Browser-only preview laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No Rockstar asset, server resource or private Owner Blink atlas is distributed.
+# FiveM Native VFX Lab v0.4
+Browser-based native particle authoring laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No Rockstar asset, server resource or private Owner Blink atlas is distributed.
 
+## Native VFX Creator (experimental)
+Create up to eight burst sprite emitter layers with editable count, lifetime, start delay, domain, speed, size curve, color and alpha curve. Three procedural original texture styles are embedded in the resulting dictionary. Compile writes a real Legacy RSC7 version 68 binary with the RageKit writer, immediately reopens those exact bytes, and then previews the decoded effect. Export YPT or a standalone development-only resource ZIP; Save/Open Project preserves authoring values. The test command is intentionally disabled unless `setr vfx_preview_enabled 1` is set in an isolated development server. No owner permission or teleport code is implemented.
+
+**Validation boundary:** tests cover the binary format, correct layer counts, texture decoding, deterministic reimport, edited values and malformed input. They do NOT establish that the generated rule graph and shader bindings load or look correct in GTA V/FiveM. This is not a native GTA runtime renderer. For engine-side visual validation, use [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) or an isolated FiveM client; do not deploy experimental YPTs in production.
+ 
 ## Real asset import
-The default scene is empty until a local or authorized HTTPS asset is imported. Native binary .ydr, .ydd, .yft (environment) and .ytd (.ydd index is selectable), or self-contained GLB are decoded locally by the pinned RageKit WebAssembly library. Choose GLB for an assembled environment and a complete posed character. For exterior map placements, select .ymap, .ydr and .ytd together, optionally .ytyp to resolve archetypes. The coordinates retain the real source placement relative to the selected GTA origin; HD/orphan HD entities are imported, MLO instances and other LODs are omitted and missing drawable references are reported. Freemode components can be combined from native files; the exporter does not reconstruct the complete ped outfit/rig or animations. Textures are decoded and embedded into glTF by RageKit and rendered by Three.js. Downloaded files remain in memory; no upload. URL mode requires HTTPS direct file requests with server CORS permission and authorization to use the assets.
+The default scene is a neutral grid with particles; real geometry is optional and appears when a local or authorized HTTPS asset is imported. Native binary .ydr, .ydd, .yft (environment) and .ytd (.ydd index is selectable), or self-contained GLB are decoded locally by the pinned RageKit WebAssembly library. Choose GLB for an assembled environment and a complete posed character. For exterior map placements, select .ymap, .ydr and .ytd together, optionally .ytyp to resolve archetypes. The coordinates retain the real source placement relative to the selected GTA origin; HD/orphan HD entities are imported, MLO instances and other LODs are omitted and missing drawable references are reported. Freemode components can be combined from native files; the exporter does not reconstruct the complete ped outfit/rig or animations. Textures are decoded and embedded into glTF by RageKit and rendered by Three.js. Downloaded files remain in memory; no upload. URL mode requires HTTPS direct file requests with server CORS permission and authorization to use the assets.
 
 ## Renderer
 WebGL uses depth-tested geometry and particle sprites, with camera, playback, timeline, scale. It uses PBR-style materials, not Rockstar shader bytecode or actual timecycle lighting. Effect rule simulation comes from RageKit v0.3.1; rendering is an approximation, not pixel-identical to FiveM. The original synthetically authored particle demo is a diagnostic only, and the previous schematic scene is opt-in. Actual visual compatibility requires native testing. Owner Blink PNG atlases can be imported separately; NUI preview remains isolated with mock callbacks.
@@ -20,6 +25,7 @@ npm ci
 npx esbuild scene.js --bundle --format=iife --minify --legal-comments=inline --outfile=../web/real-scene.js
 cd ..
 node tests/wasm-test.cjs
+node tests/creator-test.cjs
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v3/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v4/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.

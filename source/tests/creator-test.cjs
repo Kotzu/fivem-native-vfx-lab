@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
+(async()=>{const web=path.resolve(__dirname,'../web'),create=require(path.join(web,'ragekit-lab.js')),m=await create({wasmBinary:fs.readFileSync(path.join(web,'ragekit-lab.wasm'))});
+const rows=new Float32Array([0,42,.72,0,.4,.75,.95,.7,.42,1.04,.031,.075,.043,.95,.004,.012,.008,.8,1,1,82,.36,.035,.48,.8,.95,1.6,.11,.025,.208,.843,.365,.9,.063,.392,.141,.55,1,2,4,.22,0,.16,.4,.95,.1,1.25,.46,.353,1,.537,.65,.071,.416,.22,.2,1]);
+let p=m._malloc(rows.byteLength);m.HEAPU8.set(new Uint8Array(rows.buffer),p);
+const n=m.ccall('rk_create','number',['string','number','number','number'],['fivemro_owner_void',p,3,.8]);assert(n>1024,m.UTF8ToString(m._rk_error()));let data=m.HEAPU8.slice(m._rk_created_data(),m._rk_created_data()+n);assert.equal(Buffer.from(data.slice(0,4)).toString(),'RSC7');assert.equal(new DataView(data.buffer).getUint32(4,true),68);assert.equal(m.UTF8ToString(m._rk_names()),'["fivemro_owner_void"]');assert.equal(m._rk_seek(.12,1),1);let particles=JSON.parse(m.UTF8ToString(m._rk_frame()));assert.equal(particles.length,128);assert(particles.every(row=>row.slice(0,15).every(Number.isFinite)));assert.equal(new Set(particles.map(row=>row[15])).size,3);
+for(let i=0;i<3;i++){let size=m.ccall('rk_texture','number',['string'],['fivemro_owner_void_t'+i]);assert(size>100);let png=m.HEAPU8.slice(m._rk_image(),m._rk_image()+size);assert.deepEqual(Array.from(png.slice(0,4)),[137,80,78,71]);}
+let ptr=m._malloc(data.length);m.HEAPU8.set(data,ptr);assert.equal(m._rk_load(ptr,data.length),1);m._free(ptr);m._rk_seek(.12,1);assert.deepEqual(JSON.parse(m.UTF8ToString(m._rk_frame())),particles);
+rows[1]=7;m.HEAPU8.set(new Uint8Array(rows.buffer),p);assert(m.ccall('rk_create','number',['string','number','number','number'],['fivemro_owner_void',p,3,.8])>0);m._rk_seek(.12,1);assert.equal(JSON.parse(m.UTF8ToString(m._rk_frame())).length,93);assert.equal(m.ccall('rk_create','number',['string','number','number','number'],['bad/path',p,3,.8]),0);m._free(p);
+fs.writeFileSync(path.join(web,'fivemro_owner_void.ypt'),data);
+console.log('PASS: native RSC7 68, 3 layers, 128 particles, 3 textures, byte reimport deterministic, edited count 93, validation. '+n+' bytes. No GTA runtime test.');
+})().catch(e=>{console.error(e);process.exit(1)});
