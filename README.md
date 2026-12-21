@@ -1,27 +1,25 @@
-# FiveM Native VFX Lab v0.2
+# FiveM Native VFX Lab v0.3
+Browser-only preview laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No Rockstar asset, server resource or private Owner Blink atlas is distributed.
 
-Browser-based particle and NUI development sandbox for FiveM (GTA V Legacy, Qbox / QBCore). No FXServer or running game client is needed for the preview.
+## Real asset import
+The default scene is empty until a local or authorized HTTPS asset is imported. Native binary .ydr, .ydd, .yft (environment) and .ytd (.ydd index is selectable), or self-contained GLB are decoded locally by the pinned RageKit WebAssembly library. Choose GLB for an assembled environment and a complete posed character. For exterior map placements, select .ymap, .ydr and .ytd together, optionally .ytyp to resolve archetypes. The coordinates retain the real source placement relative to the selected GTA origin; HD/orphan HD entities are imported, MLO instances and other LODs are omitted and missing drawable references are reported. Freemode components can be combined from native files; the exporter does not reconstruct the complete ped outfit/rig or animations. Textures are decoded and embedded into glTF by RageKit and rendered by Three.js. Downloaded files remain in memory; no upload. URL mode requires HTTPS direct file requests with server CORS permission and authorization to use the assets.
 
-## Run
-
-The single-file `index.html` includes the compiled RageKit 0.3.1 WebAssembly module and an original particle demo. Open via GitHub Pages or download and open locally. Import a lawful local YPT file and/or your own 2048×1024 Owner Blink PNG atlases (8×4, 31 frames) in the inspector. Files are processed locally; GTA assets and private original atlases are not distributed here.
-
-## Renderer boundaries
-
-RageKit actually parses and simulates particle rules. The browser draws sprite particles using Canvas projection, not the complete Rockstar RAGE graphics engine. GTA shaders, HDR, lighting, occlusion, model/trail particles and native post-processing are not reproduced. Vespucci is supported only as an optional imported static background. NUI callbacks are simulated. No claim of pixel-identical rendering or validated live FiveM compatibility is made.
+## Renderer
+WebGL uses depth-tested geometry and particle sprites, with camera, playback, timeline, scale. It uses PBR-style materials, not Rockstar shader bytecode or actual timecycle lighting. Effect rule simulation comes from RageKit v0.3.1; rendering is an approximation, not pixel-identical to FiveM. The original synthetically authored particle demo is a diagnostic only, and the previous schematic scene is opt-in. Actual visual compatibility requires native testing. Owner Blink PNG atlases can be imported separately; NUI preview remains isolated with mock callbacks.
 
 ## Rebuild
-
-The source uses C++20 with RageKit v0.3.1, pinned to commit 9d4110ef0fce900787aaeccb52b67fa5402ff41b; the upstream MIT license is in source/LICENSE-RAGEKIT.txt.
-
+RageKit 0.3.1 pinned at 9d4110ef0fce900787aaeccb52b67fa5402ff41b (MIT); Three.js 0.180.0 (MIT).
 ```sh
 cd source
 # Emscripten 4.0.10 and CMake 3.20+ required
 emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
 cmake --build build-wasm -j 6
 cp build-wasm/ragekit-lab.js build-wasm/ragekit-lab.wasm web/
+cd model-renderer
+npm ci
+npx esbuild scene.js --bundle --format=iife --minify --legal-comments=inline --outfile=../web/real-scene.js
+cd ..
 node tests/wasm-test.cjs
-python tools/pack.py --output ../index.html
+python tools/pack.py --output standalone.html
 ```
-
-This repository is a separate preview tool, not a RAGE:MP resource and not server logic. The public demo is deliberately separated from the private Qbox resource.
+For the hosted site the root index references assets under v3/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.

@@ -1,5 +1,8 @@
 #include "ragekit/render/particles.h"
 #include "ragekit/image.h"
+#include "ragekit/gltf.h"
+#include "ragekit/map.h"
+#include "ragekit/hash.h"
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -15,7 +18,8 @@ static std::unique_ptr<EffectLibrary> lib;
 static std::unique_ptr<EffectInstance> instance;
 static std::shared_ptr<const EffectRule> selected;
 static std::string result, error;
-static Bytes image;
+static Bytes image, model_export;
+static std::vector<TextureDictionary> model_textures;
 static std::vector<std::string> texnames;
 static float current=0, scale=1;
 static bool is_demo=true;
@@ -82,6 +86,34 @@ int rk_texture(const char* name){
  try{image.clear();auto* t=lib->texture(name?name:"");if(!t)return 0;auto decoded=decode_texture(*t);if(decoded.width>4096||decoded.height>4096)return 0;image=write_png(decoded);return static_cast<int>(image.size());}catch(...){image.clear();return 0;}
 }
 const unsigned char* rk_image(){return image.data();}
+void rk_model_clear_textures(){model_textures.clear();}
+int rk_model_add_texture(const unsigned char* ptr,int count){
+ try{if(!ptr||count<16||count>100*1024*1024)throw std::runtime_error("Invalid YTD size");
+ model_textures.push_back(read_ytd(std::span<const uint8_t>(ptr,count)));error.clear();return 1;
+ }catch(const std::exception& e){error=e.what();return 0;}catch(...){error="YTD parsing failed";return 0;}
+}
+int rk_model_convert(const unsigned char* ptr,int count,int type,int index){
+ try{model_export.clear();if(!ptr||count<16||count>100*1024*1024)throw std::runtime_error("Invalid model size");
+ auto data=std::span<const uint8_t>(ptr,count);GltfOptions opt;
+ opt.find_texture=[](std::string_view n)->const Texture*{for(const auto& d:model_textures)if(const auto* t=d.find(n))return t;return nullptr;};
+ if(type==0)model_export=write_glb(read_ydr(data),opt);
+ else if(type==1){auto dd=read_ydd(data);if(index<0||size_t(index)>=dd.drawables.size())throw std::runtime_error("YDD drawable index exceeds dictionary size: "+std::to_string(dd.drawables.size()));model_export=write_glb(dd.drawables[size_t(index)],opt);}
+ else if(type==2)model_export=write_glb(read_yft(data),opt);
+ else throw std::runtime_error("Unsupported drawable type");
+ if(model_export.size()>200*1024*1024)throw std::runtime_error("GLB output > 200 MB");
+ error.clear();return int(model_export.size());
+ }catch(const std::exception& e){model_export.clear();error=e.what();return 0;}catch(...){model_export.clear();error="Model conversion failed";return 0;}
+}
+const unsigned char* rk_model_data(){return model_export.data();}
+const char* rk_map_read(const unsigned char* ptr,int count,int types){
+ try{if(!ptr||count<16||count>100*1024*1024)throw std::runtime_error("Invalid map size");
+ auto data=std::span<const uint8_t>(ptr,count);std::ostringstream o;o<<std::setprecision(10)<<"[";bool first=true;
+ if(types){for(const auto& a:read_ytyp(data).archetypes){if(!first)o<<",";first=false;o<<"["<<a.name<<","<<a.asset_name<<","<<a.drawable_dictionary<<","<<a.asset_type<<"]";}}
+ else{for(const auto& e:read_ymap(data).entities){if(!first)o<<",";first=false;o<<"["<<e.archetype_name<<","<<e.position.x<<","<<e.position.y<<","<<e.position.z<<","<<e.rotation.x<<","<<e.rotation.y<<","<<e.rotation.z<<","<<e.rotation.w<<","<<e.scale_xy<<","<<e.scale_z<<","<<e.lod_level<<","<<(e.is_mlo_instance?1:0)<<"]";}}
+ o<<"]";result=o.str();error.clear();return result.c_str();
+ }catch(const std::exception& e){error=e.what();return nullptr;}catch(...){error="Map parsing failed";return nullptr;}
+}
+uint32_t rk_model_hash(const char* n){return hash_or_name(n?n:"");}
 }
 #ifndef __EMSCRIPTEN__
 int main(){
