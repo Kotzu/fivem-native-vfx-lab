@@ -34,10 +34,10 @@ inline void kfp(B b,unsigned at,const char* key,std::initializer_list<std::pair<
 }
 inline void k(B b,unsigned at,const char* key,V v){kfp(b,at,key,{{0,v}});}
 inline B behaviour(uint32_t type,size_t size){auto b=block(PtxType::Behaviour,size);b->set<uint32_t>(8,type);b->set<uint32_t>(4,1);return b;}
-inline B domain(bool target,float radius,float height,float z,unsigned shape,bool relative=true){
+inline B domain(bool target,float radius,float height,float z,unsigned shape,bool relative=true,float shell=0){
  auto b=block(PtxType::Domain,0x280);b->set<uint32_t>(4,1);b->set<uint32_t>(8,target?1:0);b->set<uint8_t>(12,shape);b->set<uint8_t>(0x11,target&&relative);
  const char* keys[][4]={{"ptxCreationDomain:m_positionKFP","ptxCreationDomain:m_rotationKFP","ptxCreationDomain:m_sizeOuterKFP","ptxCreationDomain:m_sizeInnerKFP"},{"ptxTargetDomain:m_positionKFP","ptxTargetDomain:m_rotationKFP","ptxTargetDomain:m_sizeOuterKFP","ptxTargetDomain:m_sizeInnerKFP"}};
- k(b,0x18,keys[target][0],{0,0,z,0});k(b,0xa8,keys[target][1],shape==2?V{90,0,0,0}:V{0,0,0,0});k(b,0x138,keys[target][2],shape==2?V{radius,height,radius,0}:V{radius,radius,height,0});k(b,0x1c8,keys[target][3],{0,0,0,0});
+ k(b,0x18,keys[target][0],{0,0,z,0});k(b,0xa8,keys[target][1],shape==2?V{90,0,0,0}:V{0,0,0,0});k(b,0x138,keys[target][2],shape==2?V{radius,height,radius,0}:V{radius,radius,height,0});k(b,0x1c8,keys[target][3],shape==2?V{radius*shell,0,radius*shell,0}:V{radius*shell,radius*shell,height*shell,0});
  klist(b,0x260,0x18,4,16);return b;
 }
 // Original, deterministic volumetric-looking sprites. No ripped textures, no film frames.
@@ -84,9 +84,43 @@ inline Texture texture(const std::string& n,int style,unsigned seed){
    float er=std::hypot(u*1.35f,v*.72f),core=std::exp(-er*er*22.f),haze=std::exp(-er*er*5.2f);
    a=saturate(core*.87f+haze*.28f)*smooth((1-r)*7)*(0.65f+.35f*f);
    lum=.64f+.36f*core;
-  } else { // low soft burst, fog skin with pockets of negative space
+  } else if(style==5){ // low soft burst, fog skin with pockets of negative space
    float e=smooth((.98f-r)*4.0f),n2=smooth((f-.25f)*2.7f);
    a=saturate(e*n2*(.35f+.5f*fine));lum=.25f+.65f*f;
+  } else if(style==6){ // fractured ink veil: turbulent longitudinal folds and ragged perforations.
+   float bend=.28f*std::sin(v*3.1f+seed*.071f)+.17f*std::sin(v*7.7f+seed*.023f);
+   float w=u-bend-.32f*(qx-.5f), wr=.33f+.26f*f+.10f*std::sin(v*5.2f);
+   float tail=smooth((1-std::abs(v))*3.8f)*smooth((1-r)*9);
+   float membrane=smooth((wr-std::abs(w)+.18f*(f-.5f))*5.2f);
+   float tear=smooth((fbm(u*8.2f+1.3f*qx,v*3.6f+1.7f*qy,seed+293)-.26f)*5.5f);
+   a=membrane*tail*tear*(.38f+.62f*smooth((fine-.18f)*2.8f));
+   lum=.035f+.36f*f;
+  } else if(style==7){ // liquid emerald filaments: narrow, open organic curves with a subtle luminous sheath.
+   float bend=.30f*std::sin(v*3.65f+seed*.057f)+.12f*std::sin(v*8.7f+seed*.021f)+.14f*(qx-.5f);
+   float w=u-bend, envelope=smooth((1-std::abs(v))*3.7f)*smooth((1-r)*8);
+   float thickness=.019f+.028f*f+.014f*std::sin(v*6.4f+seed);
+   float main=std::exp(-std::pow(w/std::max(.014f,thickness),2.f));
+   float halo=std::exp(-std::pow(w/.105f,2.f));
+   float fork=std::exp(-std::pow((w-.23f*std::sin(v*4.9f+.8f))/.027f,2.f))*.68f*smooth((v+.7f)*1.3f)*smooth((.68f-v)*3);
+   float trace=std::exp(-std::pow((w+.15f+.065f*std::sin(v*10.f))/.018f,2.f))*.45f;
+   a=saturate((main+fork+trace+.25f*halo)*envelope*(.66f+.34f*fine));
+   lum=.50f+.50f*saturate(main+fork+trace);
+  } else if(style==8){ // irregular dark-matter flecks, mottled and open; never ring-shaped.
+   float bend=.27f*(qx-.5f)+.12f*std::sin(v*5.0f+seed*.11f);
+   float d=std::hypot((u-bend)*1.2f,v*.77f), mask=smooth((.74f-d+.26f*(f-.5f))*7.5f);
+   float cloud=fbm(u*18+2.5f*qx,v*15+2.5f*qy,seed+381);
+   float pockets=smooth((cloud-.40f)*11.f);
+   a=mask*pockets*smooth((1-r)*7)*(0.55f+0.45f*f);
+   lum=.05f+.27f*smooth((cloud-.5f)*4.0f);
+  } else { // spectral ribbon, translucent membrane with thin wrinkled energy strata.
+   float bend=.33f*std::sin(v*3.0f+seed*.023f)+.09f*std::sin(v*9.f+seed*.17f)+.15f*(qx-.5f);
+   float w=u-bend, taper=smooth((1-std::abs(v))*3.5f)*smooth((1-r)*7);
+   float width=.23f+.2f*f+.06f*std::sin(v*6.2f);
+   float folds=smooth((width-std::abs(w))*5.6f);
+   float stria=std::pow(saturate(.5f+.5f*std::sin(34.f*w+11.f*f+v*2.9f)),5.f);
+   float discontinuity=smooth((fine-.23f)*5.5f);
+   a=folds*taper*discontinuity*(.16f+.65f*stria);
+   lum=.26f+.74f*stria;
   }
   auto i=(y*S+x)*4;t.data[i]=t.data[i+1]=t.data[i+2]=uint8_t(saturate(lum)*255);t.data[i+3]=uint8_t(saturate(a)*255);
  }return t;
@@ -98,7 +132,7 @@ inline PtxRuleList dictionary(PtxType type,std::vector<B> rules,unsigned nameAt)
  link(b,0x20,hashes);counts(b,0x20,rules.size(),rules.size());ptrs(b,0x30,rules);out.dictionary=b;return out;
 }
 // Input per layer: kind,count,life,delay,radius,height,z,speed,size0,size1,R,G,B,A,R2,G2,B2,A2,shape.
-constexpr int stride=29; // + peak, aspect, spin, lift, variance, phase, emit window, target mode, dampening, fade in
+constexpr int stride=32; // + peak, aspect, spin, lift, variance, phase, emit window, target mode, dampening, fade in
 inline Bytes create(const std::string& n,const float* rows,int num,float dur){
  if(num<2||num>16||!rows||n.empty()||n.size()>48||n.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_")!=std::string::npos)throw std::runtime_error("Invalid effect name or layer count");
  if(!std::isfinite(dur)||dur<.1f||dur>4)throw std::runtime_error("Duration must be .1–4 s");
@@ -112,16 +146,16 @@ inline Bytes create(const std::string& n,const float* rows,int num,float dur){
   const float* f=rows+i*stride;for(int j=0;j<stride;j++)if(!std::isfinite(f[j]))throw std::runtime_error("Non-finite layer");
   auto cl=[&](int j,float lo,float hi){return std::clamp(f[j],lo,hi);};
   if(int(cl(24,1,2))!=phase)continue;
-  int kind=int(cl(0,0,5));float count=cl(1,1,400),life=cl(2,.05,4),delay=cl(3,0,dur-.035f),radius=cl(4,0,4),height=cl(5,0,4),z=cl(6,-2,4),speed=cl(7,0,12),size0=cl(8,.01,4),size1=cl(9,.01,4);
-  float peak=cl(19,.01,4),aspect=cl(20,.25,3),spin=cl(21,0,720),lift=cl(22,-6,8),variance=cl(23,0,.65f),window=cl(25,0,.4f),damping=cl(27,0,12),attack=cl(28,0,.5f);int motion=int(cl(26,0,2));
+  int kind=int(cl(0,0,9));float count=cl(1,1,400),life=cl(2,.05,4),delay=cl(3,0,dur-.035f),radius=cl(4,0,4),height=cl(5,0,4),z=cl(6,-2,4),speed=cl(7,0,12),size0=cl(8,.01,4),size1=cl(9,.01,4);
+  float peak=cl(19,.01,4),aspect=cl(20,.25,3),spin=cl(21,0,720),lift=cl(22,-6,8),variance=cl(23,0,.65f),window=cl(25,0,.4f),damping=cl(27,0,12),attack=cl(28,0,.5f);int motion=int(cl(26,0,2));float shell=cl(29,0,.98f),angleSpread=cl(30,0,180),peakAt=cl(31,.08f,.7f);
   window=std::min(window,dur-delay);if(window<.02f)window=0;
   V a{cl(10,0,1),cl(11,0,1),cl(12,0,1),cl(13,0,1)},c{cl(14,0,1),cl(15,0,1),cl(16,0,1),cl(17,0,1)};
   std::string pName=n+"_p"+std::to_string(i),emName=n+"_e"+std::to_string(i),tName=n+"_t"+std::to_string(i);d.textures->add(texture(tName,kind,31+i*131));
   auto p=block(PtxType::ParticleRule,0x240);p->set<uint32_t>(4,1);name(p,0x120,pName);p->set<uint32_t>(0x1b0,0x40605c50);p->set<uint32_t>(0x1d8,0x40605b48);p->set<uint32_t>(0x1b4,1);p->set<uint32_t>(0x1dc,1);p->set<uint32_t>(0x200+8,joaat_lower("ptfx_sprite"));name(p,0x1b8,"ptfx_sprite");name(p,0x1c0,"RGBA_lit");p->set<uint8_t>(0x1e8,1);p->set<uint8_t>(0x10d,1);p->set<uint8_t>(0x10e,1);
   auto age=behaviour(0xF5B33BAA,0x30),vel=behaviour(0x6C0719BC,0x30),sz=behaviour(0x38B60240,0x280),co=behaviour(0x164AEA72,0x1F0),sp=behaviour(0x68FA73F5,0x70),rot=behaviour(0x1EE64552,0x280),acc=behaviour(0xD63D9F1B,0x170),damp=behaviour(0x052B1293,0x170);
-  for(unsigned j=0;j<2;j++){float mult=j?(1+variance):(1-variance);auto v=[&](float x)->V{return {x*mult*aspect,x*mult,x*mult,0};};kfp(sz,0x30+j*0x90,j?"ptxu_Size:m_whdMaxKFP":"ptxu_Size:m_whdMinKFP",{{0,v(size0)},{.32f,v(peak)},{.75f,v(std::lerp(peak,size1,.65f))},{1,v(size1)}});}
+  for(unsigned j=0;j<2;j++){float mult=j?(1+variance):(1-variance);auto v=[&](float x)->V{return {x*mult*aspect,x*mult,x*mult,0};};kfp(sz,0x30+j*0x90,j?"ptxu_Size:m_whdMaxKFP":"ptxu_Size:m_whdMinKFP",{{0,v(size0)},{peakAt,v(peak)},{std::max(.75f,peakAt+.05f),v(std::lerp(peak,size1,.65f))},{1,v(size1)}});}
   // Sprite angle and angular velocity vary by particle; upward acceleration rolls the fog.
-  k(rot,0x30,"ptxu_Rotation:m_initialAngleMinKFP",{-180,0,0,0});k(rot,0xc0,"ptxu_Rotation:m_initialAngleMaxKFP",{180,0,0,0});
+  k(rot,0x30,"ptxu_Rotation:m_initialAngleMinKFP",{-angleSpread,0,0,0});k(rot,0xc0,"ptxu_Rotation:m_initialAngleMaxKFP",{angleSpread,0,0,0});
   kfp(rot,0x150,"ptxu_Rotation:m_angleMinKFP",{{0,{-spin,0,0,0}},{1,{-spin*.24f,0,0,0}}});kfp(rot,0x1e0,"ptxu_Rotation:m_angleMaxKFP",{{0,{spin,0,0,0}},{1,{spin*.24f,0,0,0}}});klist(rot,0x10,0x30,4,16);rot->set<uint8_t>(0x278,1);
   k(acc,0x30,"ptxu_Acceleration:m_xyzMinKFP",{-.22f,-.22f,lift*.75f,0});k(acc,0xc0,"ptxu_Acceleration:m_xyzMaxKFP",{.22f,.22f,lift*1.25f,0});klist(acc,0x10,0x30,2,16);
   k(damp,0x30,"ptxu_Dampening:m_xyzMinKFP",{damping,damping,damping*.6f,0});k(damp,0xc0,"ptxu_Dampening:m_xyzMaxKFP",{damping,damping,damping*.6f,0});klist(damp,0x10,0x30,2,16);
@@ -130,7 +164,7 @@ inline Bytes create(const std::string& n,const float* rows,int num,float dur){
   k(co,0x150,"ptxu_Colour:m_emissiveIntensityKFP",{0,0,0,0});klist(co,0x10,0x30,3,16);sp->set<float>(0x38,1);sp->set<float>(0x44,.5f);sp->set<float>(0x48,.5f);sp->set<float>(0x4c,0);sp->set<float>(0x50,100);
   ptrs(p,0x128,{age,acc,vel,rot,sz,damp,co,sp});ptrs(p,0x138,{age,acc,vel,rot,sz,damp,co});ptrs(p,0x148,{age,acc,vel,rot,sz,damp,co});ptrs(p,0x168,{sp});
   auto v=block(PtxType::ShaderVar,0x40);v->set<uint32_t>(4,1);v->set<uint32_t>(0x10,joaat_lower("DiffuseTex2"));v->set<uint8_t>(0x14,6);v->textures.push_back({0x28,tName});name(v,0x30,tName);v->set<uint32_t>(0x38,joaat_lower(tName));ptrs(p,0x1f0,{v});particles.push_back(p);
-  auto em=block(PtxType::EmitterRule,0x630);em->set<uint32_t>(4,1);name(em,0x20,emName);link(em,0x38,domain(false,radius,height,z,unsigned(cl(18,0,2))));if(motion==1)link(em,0x48,domain(true,.12f,.18f,1.0f,1,false));else if(motion==2)link(em,0x48,domain(true,2.1f,1.55f,.08f,1));else link(em,0x48,domain(true,.74f,.85f,.25f,1));em->set<uint8_t>(0x628,window==0);
+  auto em=block(PtxType::EmitterRule,0x630);em->set<uint32_t>(4,1);name(em,0x20,emName);link(em,0x38,domain(false,radius,height,z,unsigned(cl(18,0,2)),true,shell));if(motion==1)link(em,0x48,domain(true,.12f,.18f,1.0f,1,false));else if(motion==2)link(em,0x48,domain(true,2.1f,1.55f,.08f,1));else link(em,0x48,domain(true,.74f,.85f,.25f,1));em->set<uint8_t>(0x628,window==0);
   const char* keys[]={"ptxEmitterRule:m_spawnRateOverTimeKFP","ptxEmitterRule:m_spawnRateOverDistKFP","ptxEmitterRule:m_particleLifeKFP","ptxEmitterRule:m_playbackRateScalarKFP","ptxEmitterRule:m_speedScalarKFP","ptxEmitterRule:m_sizeScalarKFP","ptxEmitterRule:m_accnScalarKFP","ptxEmitterRule:m_dampeningScalarKFP","ptxEmitterRule:m_matrixWeightScalarKFP","ptxEmitterRule:m_inheritVelocityKFP"};
   float rate=window>0?count/window:count;V values[]={{rate,rate,0,0},{0,0,0,0},{life*(1-variance*.28f),life*(1+variance*.28f),0,0},{1,1,1,1},{speed*(1-variance*.5f),speed*(1+variance*.5f),0,0},{100,100,100,100},{100,100,100,100},{100,100,100,100},{100,100,100,100},{0,0,0,0}};
   for(int j=0;j<10;j++)k(em,0x78+j*0x90,keys[j],values[j]);klist(em,0x618,0x78,10,10);emitters.push_back(em);
