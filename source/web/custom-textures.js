@@ -3,7 +3,7 @@
 // No proprietary game image or external overlay. The bytes are embedded in the streamed texture.
 (function(){
  const sprites=Object.freeze({
-  halo:'Halou auriu neted',column:'Coloană luminoasă',ribbon:'Val de lumină',ring:'Inel eliptic neted',crown:'Arc superior',glint:'Reflex stelat fin',surge:'Undă de lumină fluidă',wash:'Lumină ambientală soft',silk:'Văl de lumină fluid'
+  halo:'Halou auriu neted',column:'Coloană luminoasă',ribbon:'Val de lumină',ring:'Inel eliptic neted',crown:'Arc superior',glint:'Reflex stelat fin',surge:'Undă de lumină fluidă',wash:'Lumină ambientală soft',silk:'Văl de lumină fluid',lootbeam:'Rază verticală · Loot Beacon'
  });
  const S=128,PIX=S*S*4,cl=(x)=>Math.max(0,Math.min(1,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},gauss=(x,w)=>Math.exp(-((x/w)**2));
  function paint(style){
@@ -49,6 +49,13 @@
      const tip=sm((1-Math.abs(v))*2.6)*sm((1-Math.abs(u))*3.8);
      a=(.69*gauss(w,width)+.29*gauss(w,width*1.72))*tip;
     }
+    if(style==='lootbeam'){
+     // Taper and feather both tips (native sprites may mirror their UVs).
+     // Full height is authored in world metres by the two size keyframe vectors.
+     const length=sm((1-Math.abs(v))*8);
+     const width=.31+.11*gauss(v,.75);
+     a=(.92*gauss(u,width)+.26*gauss(u,width*1.72))*length*sm((1-Math.abs(u))*5);
+    }
     if(style==='glint'){
      // Small soft central highlight, no noisy grain or hard pixel edges.
      const core=gauss(r,.19),h=gauss(v,.055)*gauss(u,.43),vert=gauss(u,.055)*gauss(v,.43);
@@ -67,6 +74,70 @@
  }
  async function inflate(data){return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
  async function deflate(data){return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())}
+ // Extend only explicitly authored lootbeam rules. Generated RSC7 pointer layout comes
+ // from source/native/creator.h; identify each rule by its own name, validate its type/keyframes,
+ // then adjust size and creation position. Never patch imported arbitrary YPT files.
+ function patchLootBeam(raw,view,system,name,index,layer){
+  const u32=a=>view.getUint32(a,true),u16=a=>view.getUint16(a,true);
+  const check=(test,msg)=>{if(!test)throw Error('Loot beam graph: '+msg)};
+  const inside=(at,n)=>Number.isInteger(at)&&at>=0&&at+n<=system;
+  function ptr(at,n){
+   check(inside(at,8),'pointer outside system');
+   const offset=u32(at)-0x50000000;
+   check(u32(at+4)===0&&inside(offset,n),'invalid system pointer');
+   return offset;
+  }
+  function hash(x){
+   let h=0;for(const c of x.toLowerCase()){h=(h+c.charCodeAt(0))>>>0;h=(h+(h<<10))>>>0;h=(h^(h>>>6))>>>0;}
+   h=(h+(h<<3))>>>0;h=(h^(h>>>11))>>>0;return (h+(h<<15))>>>0;
+  }
+  const encoder=new TextEncoder();
+  function candidates(key,nameOffset,objectSize){
+   const b=encoder.encode(key+'\0'),hits=[];
+   for(let at=nameOffset;at+8<=system;at+=8){
+    const address=u32(at)-0x50000000,object=at-nameOffset;
+    if(u32(at+4)===0&&inside(address,b.length)&&inside(object,objectSize)&&u32(object+4)===1&&b.every((v,j)=>raw[address+j]===v))hits.push(object);
+   }
+   return hits;
+  }
+  function kf(at,key,n){
+   check(inside(at,0x90)&&u32(at+0x68)===hash(key)&&u16(at+0x78)===n&&u16(at+0x7a)===n,'keyframe '+key);
+   return ptr(at+0x70,n*32);
+  }
+  function findSize(p){
+   try{
+    check(u16(p+0x130)===8,'particle behaviours');
+    const arr=ptr(p+0x128,8*8),found=[];
+    for(let i=0;i<8;i++){const b=ptr(arr+i*8,0x30);if(u32(b+8)===0x38b60240)found.push(b);}
+    check(found.length===1&&inside(found[0],0x280),'size behaviour');
+    const b=found[0],a=kf(b+0x30,'ptxu_Size:m_whdMinKFP',4),c=kf(b+0xc0,'ptxu_Size:m_whdMaxKFP',4);
+    return [a,c];
+   }catch{return null}
+  }
+  const sizes=candidates(name+'_p'+index,0x120,0x240).map(findSize).filter(Boolean);
+  check(sizes.length===1,'unique named size behaviour');
+  const positions=candidates(name+'_e'+index,0x20,0x630).map(e=>{
+   try{
+    const domain=ptr(e+0x38,0x280);
+    check(u32(domain+4)===1&&u32(domain+8)===0,'creation domain');
+    return kf(domain+0x18,'ptxCreationDomain:m_positionKFP',1);
+   }catch{return null}
+  }).filter(x=>x!==null);
+  check(positions.length===1,'unique named creation domain');
+  const z=layer.z,aspect=layer.aspect,scale=layer.variance,peakAt=layer.peakAt;
+  check(Number.isFinite(z)&&z>=-2&&z<=24&&Number.isFinite(aspect)&&aspect>=.015&&aspect<=3&&Number.isFinite(scale)&&scale>=0&&scale<=.65&&Number.isFinite(peakAt)&&peakAt>=.08&&peakAt<=.7,'layer dimensions');
+  const values=[layer.size0,layer.peak,layer.peak+(layer.size1-layer.peak)*.65,layer.size1];
+  check(values.every(v=>Number.isFinite(v)&&v>=.01&&v<=40),'size range');
+  view.setFloat32(positions[0]+24,z,true);
+  sizes[0].forEach((a,j)=>{
+   const m=1+(j?scale:-scale);
+   values.forEach((v,k)=>{
+    const at=a+32*k;
+    check(Math.abs(view.getFloat32(at,true)-[0,peakAt,Math.max(.75,peakAt+.05),1][k])<1e-4,'unexpected keyframe timestamps');
+    view.setFloat32(at+16,v*m*aspect,true);view.setFloat32(at+20,v*m,true);view.setFloat32(at+24,v*m,true);
+   });
+  });
+ }
  async function patch(bytes,name,layers){
   if(!layers.some(l=>l.sprite))return bytes;
   if(!/^[a-z0-9_]{1,48}$/.test(name))throw Error('Invalid YPT name');
@@ -91,6 +162,7 @@
    }
    if(found.length!==1||used.has(found[0]))throw Error('Could not uniquely resolve generated sprite '+i+' ('+style+')');
    used.add(found[0]);if(!cache.has(style))cache.set(style,paint(style));raw.set(cache.get(style),found[0]);
+   if(style==='lootbeam')patchLootBeam(raw,view,system,name,i,layers[i]);
   }
   const packed=await deflate(raw),result=new Uint8Array(16+packed.length);
   result.set(bytes.slice(0,16));result.set(packed,16);return result;

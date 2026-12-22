@@ -5,6 +5,16 @@
  const id=x=>document.getElementById(x);
  const schema=[
  ['kind','Textură',0,11,1],['count','Particule țintă',1,400,1],['window','Fereastră emitere (s)',0,.4,.01],['life','Viață (s)',.05,4,.05],['delay','Delay (s)',0,4,.025],['radius','Diametru (m)',0,4,.05],['height','Înălțime (m)',0,4,.05],['z','Centru Z (m)',-2,4,.05],['speed','Viteză',0,12,.1],['size0','Dimensiune inițială',.01,4,.025],['peak','Dimensiune maximă',.01,4,.025],['size1','Dimensiune finală',.01,4,.025],['aspect','Raport lățime / înălțime',.25,3,.05],['spin','Rotație max (°/s)',0,720,5],['lift','Accelerație verticală',-6,8,.1],['variance','Variație dimensiune',0,.65,.025],['motion','Flux',0,2,1],['damping','Amortizare',0,12,.1],['attack','Fade-in (fracție viață)',0,.5,.025],['shape','Domeniu',0,2,1],['shell','Distribuție pe înveliș',0,.98,.05],['angleSpread','Unghi inițial ±°',0,180,5],['peakAt','Moment dimensiune maximă',.08,.7,.01],['alpha','Opacitate start',0,1,.05],['alpha2','Opacitate final',0,1,.05]];
+ // Only loot beams can use the extended native dimensions.
+ function limits(layer,key,min,max,step){
+  if(layer.sprite==='lootbeam'){
+   if(key==='z')return [-2,24,.05];
+   if(['size0','peak','size1'].includes(key))return [.01,40,.05];
+   if(key==='aspect')return [.015,3,.005];
+  }
+  return [min,max,step];
+ }
+ function beamHeight(list){return Math.max(0,...list.filter(l=>l.enabled&&l.sprite==='lootbeam').map(l=>l.z+Math.max(l.size0,l.peak,l.size1)/2))}
  const kinds=['Fum turbulent','Cenușă fracturată','Impuls difuz','Fâșie turbulentă','Particulă luminoasă','Ceață organică','Văl rupt de umbră','Filamente vii','Cerneală fragmentată','Membrană spectrală','Fulger scurt ramificat','Fum dens multilobat'],shapes=['Box','Sphere','Cylinder'],motions=['Derivă','Contracție spre centru','Expansiune'];
  const fresh=(kind=0)=>({kind,count:65,life:.65,delay:0,radius:.4,height:.75,z:.95,speed:.7,size0:.22,peak:.68,size1:.8,aspect:1,spin:100,lift:.3,variance:.30,shape:1,color:'#074b18',color2:'#000902',alpha:.85,alpha2:.55,enabled:true,phase:1,window:0,motion:0,damping:1,attack:.10,shell:0,angleSpread:180,peakAt:.32});
  let preset=structuredClone(window.OWNER_VOID_PRESET);
@@ -12,7 +22,7 @@
  let phase=1,chosen=0,bytes=null,compiledName='',timer=null,buildSerial=0;
  const smoothTextures=window.VFXSmoothTextures;
  function setReport(t,ok=false){id('creatorReport').textContent=t;id('creatorReport').className='asset-report '+(ok?'ok':'failed');}
- function markDirty(){++buildSerial;bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;id('creatorReport').textContent='Modificări necompilate';id('creatorReport').className='asset-report';clearTimeout(timer);timer=setTimeout(build,350);}
+ function markDirty(){const before=s.beamHeight||0;s.beamHeight=beamHeight(layers);if((before===0)!==(s.beamHeight===0)){updateRewardControls();setCamera(s.beamHeight>0||s.nativeBlink)}else if(s.beamHeight&&id('wide').classList.contains?.('selected'))setCamera(true);++buildSerial;bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;id('creatorReport').textContent='Modificări necompilate';id('creatorReport').className='asset-report';clearTimeout(timer);timer=setTimeout(build,350);}
  function drawList(){
   id('layerList').replaceChildren(...layers.map((l,i)=>{if(l.phase!==phase)return null;const box=document.createElement('div');box.className='layerrow'+(i===chosen?' selected':'');const sw=document.createElement('span');sw.className='swatch';sw.style.background=l.color;const b=document.createElement('button');b.textContent=(l.label||kinds[l.kind])+' · '+l.count;b.title=l.sprite?smoothTextures?.sprites[l.sprite]||l.sprite:kinds[l.kind];b.onclick=()=>{chosen=i;render();};const chk=document.createElement('input');chk.type='checkbox';chk.checked=l.enabled;chk.setAttribute('aria-label','Enable layer '+(i+1));chk.onchange=()=>{l.enabled=chk.checked;markDirty()};const del=document.createElement('button');del.textContent='×';del.title='Elimină layer';del.disabled=layers.filter(x=>x.phase===phase).length===1;del.onclick=()=>{layers.splice(i,1);chosen=layers.findIndex(x=>x.phase===phase);render();markDirty()};box.append(sw,b,chk,del);return box}).filter(Boolean));
   id('addLayer').disabled=layers.filter(x=>x.phase===phase).length>=8;id('phaseDeparture').classList.toggle('selected',phase===1);id('phaseArrival').classList.toggle('selected',phase===2);
@@ -22,9 +32,11 @@
   if(smoothTextures){
    const lb=document.createElement('label'),sel=document.createElement('select');lb.textContent='Sprite neted';
    for(const [key,text] of [['','Textură procedurală'],...Object.entries(smoothTextures.sprites)]){const o=document.createElement('option');o.value=key;o.textContent=text;sel.append(o)}
-   sel.value=l.sprite||'';sel.onchange=()=>{if(sel.value)l.sprite=sel.value;else delete l.sprite;render();markDirty()};lb.append(sel);wrap.append(lb);
+   sel.value=l.sprite||'';sel.onchange=()=>{const wasBeam=l.sprite==='lootbeam';if(sel.value)l.sprite=sel.value;else delete l.sprite;
+    if(l.sprite==='lootbeam'&&!wasBeam)Object.assign(l,{size0:19.5,peak:19.5,size1:19.5,z:9.75,aspect:.031,count:1,radius:0,height:0,spin:0,angleSpread:0,lift:0,variance:0,speed:0,motion:0});
+    if(wasBeam&&l.sprite!=='lootbeam')for(const [k,,lo,hi] of schema)l[k]=Math.max(lo,Math.min(hi,l[k]));render();markDirty()};lb.append(sel);wrap.append(lb);
   }
-  for(const [key,label,min,max,step] of schema){const lb=document.createElement('label');lb.textContent=label;let inp;
+  for(const [key,label,rawMin,rawMax,rawStep] of schema){const [min,max,step]=limits(l,key,rawMin,rawMax,rawStep);const lb=document.createElement('label');lb.textContent=label;let inp;
    if(['kind','shape','motion'].includes(key)){inp=document.createElement('select');(key==='kind'?kinds:key==='shape'?shapes:motions).forEach((t,i)=>{let o=document.createElement('option');o.textContent=t;o.value=i;inp.append(o)});}
    else{inp=document.createElement('input');inp.type='number';inp.min=min;inp.max=max;inp.step=step;}
    if(key==='kind'&&l.sprite)inp.disabled=true;inp.value=l[key];inp.onchange=()=>{let v=Number(inp.value);if(!Number.isFinite(v))v=l[key];l[key]=Math.max(min,Math.min(max,v));if(key==='kind')delete l.label;inp.value=l[key];drawList();markDirty()};lb.append(inp);wrap.append(lb);
@@ -78,7 +90,8 @@
   const next=v.layers.map(l=>{
    if(!l||typeof l!=='object')throw Error('Layer invalid');
    let o=fresh();
-   for(const [key,,min,max] of schema){
+   for(const [key,,rawMin,rawMax,rawStep] of schema){
+    const [min,max]=limits(l,key,rawMin,rawMax,rawStep);
     if(['shell','angleSpread','peakAt'].includes(key)&&l[key]===undefined)continue;
     if(v.format!=='fivem-vfx-project-v3'&&['window','motion','damping','attack'].includes(key)&&l[key]===undefined)continue;
     if(v.format==='fivem-vfx-project-v1'&&['peak','aspect','spin','lift','variance'].includes(key)&&l[key]===undefined){o[key]=key==='peak'?Math.max(l.size0,l.size1):key==='aspect'?1:0;continue}
@@ -106,19 +119,19 @@
  id('addLayer').onclick=()=>{if(layers.filter(x=>x.phase===phase).length<8){layers.push({...fresh(layers.length%12),phase});chosen=layers.length-1;render();markDirty()}};
  for(const [el,ph] of [['phaseDeparture',1],['phaseArrival',2]])id(el).onclick=()=>{phase=ph;chosen=layers.findIndex(l=>l.phase===phase);render();inspectFrame(phase===1?'departure':'arrival')};
  function applyPlayback(p){
-  s.rewardSequence=p.playback==='reward';s.smoothReward=s.rewardSequence&&p.layers.some(l=>l.sprite);s.sequenceDelay=p.sequenceDelay??.46;
+  s.rewardSequence=p.playback==='reward';s.smoothReward=s.rewardSequence&&p.layers.some(l=>l.sprite);s.sequenceDelay=p.sequenceDelay??.46;s.beamHeight=beamHeight(p.layers);
   applyBlink({...p.blink,enabled:!s.rewardSequence&&p.blink.enabled});updateRewardControls();
  }
  function updateRewardControls(){
   const flow=s.smoothReward&&layers.some(l=>l.sprite==='surge');
-  const labels=flow?['Impuls la sol','Mai multă lumină','Val ascendent','Ecou de lumină','Estompare','Disipare']:s.smoothReward?['Inel inițial','Ascensiune','Coroană','Halou ascendent','Lumină reziduală','Disipare']:s.rewardSequence?['Flash','Ascensiune','Explozie','Coroană','Ploaie aurie','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
+  const labels=s.beamHeight?['Impuls la sol','Activare rază','Loot beacon','Val ascendent','Rază persistentă','Estompare']:flow?['Impuls la sol','Mai multă lumină','Val ascendent','Ecou de lumină','Estompare','Disipare']:s.smoothReward?['Inel inițial','Ascensiune','Coroană','Halou ascendent','Lumină reziduală','Disipare']:s.rewardSequence?['Flash','Ascensiune','Explozie','Coroană','Ploaie aurie','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
   ['charge','departure','transition','arrival','reveal','tail'].forEach((x,i)=>id('inspect-'+x).textContent=labels[i]);
   id('phaseDeparture').textContent=s.rewardSequence?'Ascensiune':'Plecarea';id('phaseArrival').textContent=s.rewardSequence?'Confirmare':'Sosirea';
-  id('nativeBlink').disabled=s.rewardSequence;id('rewardInfo').hidden=!s.rewardSequence;id('rewardInfo').textContent=flow?'Reward · impulsuri suprapuse, fără întrerupere sau deplasare.':'Reward · 2 impulsuri pe același personaj; fără deplasare.';
+  id('nativeBlink').disabled=s.rewardSequence;id('rewardInfo').hidden=!s.rewardSequence;id('wide').textContent=s.beamHeight?'Rază completă':'Wide';id('rewardInfo').textContent=s.beamHeight?'Loot beacon · '+s.beamHeight.toFixed(1)+' m · selectează Rază completă / Close-up.':flow?'Reward · impulsuri suprapuse, fără întrerupere sau deplasare.':'Reward · 2 impulsuri pe același personaj; fără deplasare.';
   id('studioIntro').textContent=s.rewardSequence?' · Previzualizare reward pe personaj, fără teleportare. Exportă YPT sau Resource ZIP.':' · Editează layerele, verifică blink-ul pe modelul 3D și exportă YPT.';
  }
  window.updateRewardControls=updateRewardControls;
- function applyBlink(b){s.nativeBlink=b.enabled===true;s.blinkDistance=clamp(Number(b.distance)||3.5,1.2,6);s.blinkDelay=clamp(Number(b.delay)||.24,.05,.6);id('nativeBlink').checked=s.nativeBlink;id('blinkParams').hidden=!s.nativeBlink;id('blinkDistance').value=s.blinkDistance;id('blinkDelay').value=s.blinkDelay;syncNativeTimeline();setCamera(s.nativeBlink);}
+ function applyBlink(b){s.nativeBlink=b.enabled===true;s.blinkDistance=clamp(Number(b.distance)||3.5,1.2,6);s.blinkDelay=clamp(Number(b.delay)||.24,.05,.6);id('nativeBlink').checked=s.nativeBlink;id('blinkParams').hidden=!s.nativeBlink;id('blinkDistance').value=s.blinkDistance;id('blinkDelay').value=s.blinkDelay;syncNativeTimeline();setCamera(s.nativeBlink||s.beamHeight>0);}
  id('resetPreset').onclick=()=>loadProject(preset,{asBaseline:false,title:id('workspaceName')?.textContent||''});
  window.VFXCreator=Object.freeze({snapshot:()=>normalizeProject(project()),validate:normalizeProject,load:loadProject,download,zip,cancelBuild:()=>{++buildSerial;clearTimeout(timer);bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;}});
  id('creatorName').value=preset.name;id('creatorDuration').value=preset.duration;applyPlayback(preset);

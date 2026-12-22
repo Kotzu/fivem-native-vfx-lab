@@ -2,6 +2,32 @@
   "format": "fivem-vfx-catalog-v1",
   "items": [
     {
+      "id": "reward-ascension-v5",
+      "title": "Reward Ascension V5",
+      "subtitle": "Cashflow · Loot Beacon",
+      "version": "v5",
+      "release": "v16",
+      "desc": "Cashflow V4 cu o rază verticală de 19,5 m, miez alb-auriu și halou verde, estompare fluidă.",
+      "tags": [
+        "Reward",
+        "GTA",
+        "Loot beam",
+        "19.5 m"
+      ],
+      "playback": "reward",
+      "latest": true,
+      "layers": 12,
+      "edit": true,
+      "sample": 0.48,
+      "ypt": "fivemro_reward_ascension_v5.ypt",
+      "zip": "fivemro-reward-ascension-v5-preview.zip",
+      "preset": "reward-beacon-preset.js",
+      "thumb": "thumbs/reward-ascension-v5.webp",
+      "bytes": 100559,
+      "sha256": "2208c46cb4f9d6b6fa32898de3d3e704c127e6429b4736c61de6693df5f54bdd",
+      "project": "projects/reward-ascension-v5.json"
+    },
+    {
       "id": "reward-ascension-v4",
       "title": "Reward Ascension V4",
       "subtitle": "Cashflow",
@@ -15,7 +41,6 @@
         "Fluid"
       ],
       "playback": "reward",
-      "latest": true,
       "layers": 10,
       "edit": true,
       "sample": 0.6,
