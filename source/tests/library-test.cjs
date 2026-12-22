@@ -1,0 +1,25 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..'),w=path.join(root,'web');
+const releaseRoot=fs.existsSync(path.join(root,'public','v10'))?path.join(root,'public'):path.resolve(root,'..');
+const mock=()=>({value:'',checked:false,hidden:false,textContent:'',classList:{toggle(){},add(){},remove(){}},style:{},setAttribute(){},append(){},replaceChildren(){}});
+const elements=new Map();const get=id=>{if(!elements.has(id))elements.set(id,mock());return elements.get(id)};
+const ctx=vm.createContext({window:{OWNER_VOID_PRESET:require(path.join(w,'void-preset.js')),addEventListener(){}},document:{getElementById:get,createElement:mock},structuredClone,console,module:null,s:{},clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),syncNativeTimeline(){},setCamera(){},clearTimeout(){},setTimeout(){}});
+vm.runInContext(fs.readFileSync(path.join(w,'creator.js'),'utf8'),ctx);
+const api=ctx.window.VFXCreator;
+const catalogue=JSON.parse(fs.readFileSync(path.join(w,'library/catalog.json')));
+assert.equal(catalogue.items.length,7);
+for(const e of catalogue.items){
+ const dir=path.join(releaseRoot,e.release),data=fs.readFileSync(path.join(dir,e.ypt));assert.equal(data.length,e.bytes);assert.equal(crypto.createHash('sha256').update(data).digest('hex'),e.sha256);assert.equal(data.slice(0,4).toString(),'RSC7');
+ assert(fs.existsSync(path.join(dir,'index.html')));assert(fs.existsSync(path.join(w,'library',e.thumb)));
+ if(e.project){const graph=JSON.parse(fs.readFileSync(path.join(w,'library',e.project)));const p=api.validate(graph);assert.equal(p.name,graph.name);assert.equal(p.format,'fivem-vfx-project-v3');assert(p.layers.some(x=>x.phase===1)&&p.layers.some(x=>x.phase===2));api.load(graph);assert.equal(api.snapshot().name,p.name);assert(fs.existsSync(path.join(dir,e.zip)));}
+}
+const lib=require(path.join(w,'library-store.js'));
+const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+const store=lib.create(storage,api.validate),p=require(path.join(w,'void-preset.js'));
+const a=store.save(p,'test 1');p.layers[0].count+=1;const b=store.save(p,'test 2');assert.notEqual(a.id,b.id);assert.equal(store.list().length,2);assert.notEqual(store.list()[0].project.layers[0].count,store.list()[1].project.layers[0].count);
+const reload=lib.create(storage,api.validate);assert.equal(reload.list().length,2);const backup=reload.backup();assert.equal(reload.merge(backup),0,'same backup is idempotent');const modified=structuredClone(backup);modified.entries[0].project.layers[0].count+=1;assert.equal(reload.merge(modified),1,'same ID with different project gets a new ID');assert.equal(reload.list().length,3);assert.equal(new Set(reload.list().map(e=>e.id)).size,3);
+const fail={getItem:()=>map.get(lib.KEY),setItem:()=>{throw Error('quota')}};const failing=lib.create(fail,api.validate);assert.throws(()=>failing.save(p,'x'),/quota/);assert.equal(failing.list().length,3);
+const original=map.get(lib.KEY);assert.throws(()=>reload.merge({format:lib.FORMAT,entries:[{project:{name:'bad'}}]}));assert.equal(map.get(lib.KEY),original,'invalid import is atomic');
+const corrupted=lib.create({getItem:()=>'{broken',setItem(){throw Error('should not write')}},api.validate);assert(corrupted.error());assert.throws(()=>corrupted.save(p,'x'),/invalide/);
+console.log('PASS: 7 release YPT hashes, original viewers, all 5 graph copies validated/loaded, local snapshot persistence, idempotent backup, collision-safe merge, invalid/failed writes preserved.');

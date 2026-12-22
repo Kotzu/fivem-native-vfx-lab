@@ -1,0 +1,29 @@
+'use strict';
+// Regenerate catalogue project copies from immutable public release folders.
+// Extend the entries when publishing a new effect; never modify a previous release.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..'),lib=path.join(root,'web/library');
+const releaseRoot=fs.existsSync(path.join(root,'public','v10'))?path.join(root,'public'):path.resolve(root,'..');
+const items=[
+ {id:'void-v6',title:'Owner Void V6',subtitle:'Dark Implosion',version:'v6',release:'v10',desc:'Contracție rapidă, impuls electric verde, materializare și val de fum la sol.',tags:['Fum','Fulger','Blink'],latest:true,ms:300,layers:16,edit:true},
+ {id:'void-v5',title:'Owner Void V5',subtitle:'Black Smoke',version:'v5',release:'v9',desc:'Fum negru dominant, scântei și descărcări verzi scurte.',tags:['Fum','Fulger','Blink'],ms:250,layers:16,edit:true},
+ {id:'void-v4',title:'Owner Void V4',subtitle:'Spectral Void',version:'v4',release:'v8',desc:'Văluri întunecate fracturate, filamente smarald și energie spectrală.',tags:['Filamente','Blink'],ms:250,layers:16,edit:true},
+ {id:'void-v3',title:'Owner Void V3',subtitle:'Void Collapse',version:'v3',release:'v7',desc:'Contracție neagră, plasmă smarald și materializare expansivă.',tags:['Fum','Blink'],ms:290,layers:14,edit:true,migrated:true},
+ {id:'void-v2',title:'Owner Void V2',subtitle:'Green Krackle',version:'v2',release:'v6',desc:'Fum turbulent cu krackle verde; generația cu o singură regulă de efect.',tags:['Fum','Krackle','Blink'],ms:240,layers:8,edit:true,migrated:true},
+ {id:'void-v1-1',title:'Owner Void V1.1',subtitle:'Native Burst+',version:'v1.1',release:'v51',desc:'Revizia originală a efectului nativ cu fum, krackle și impuls.',tags:['Fum','Krackle','Arhivă'],layers:4,legacy:true},
+ {id:'void-v1',title:'Owner Void V1',subtitle:'Native Burst',version:'v1',release:'v5',desc:'Primul dicționar YPT din laborator, păstrat cu editorul său original.',tags:['Fum','Krackle','Arhivă'],layers:4,legacy:true},
+];
+fs.mkdirSync(path.join(lib,'projects'),{recursive:true});
+for(const e of items){
+ e.sample=({'v6':.23,'v5':.14,'v4':.16,'v3':.18,'v2':.18,'v1.1':.18,'v1':.18})[e.version]??.15;
+ const current=path.join(releaseRoot,e.release),dict=e.legacy?'fivemro_owner_void':'fivemro_owner_void_'+e.version;
+ e.ypt=dict+'.ypt'; e.thumb='thumbs/'+e.id+'.webp';e.bytes=fs.statSync(path.join(current,e.ypt)).size;e.sha256=crypto.createHash('sha256').update(fs.readFileSync(path.join(current,e.ypt))).digest('hex');
+ if(!e.legacy){
+  const graph=require(path.join(current,'void-preset.js'));e.project='projects/'+e.id+'.json';
+  e.zip='fivemro-owner-void-'+e.version+'-preview.zip';
+  fs.writeFileSync(path.join(lib,e.project),JSON.stringify(graph,null,2)+'\n');
+  if(!fs.existsSync(path.join(current,e.zip)))throw Error(e.zip);
+ }
+}
+fs.writeFileSync(path.join(lib,'catalog.json'),JSON.stringify({format:'fivem-vfx-catalog-v1',items},null,2)+'\n');
+console.log(items.length+' immutable release entries');

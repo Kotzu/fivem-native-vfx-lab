@@ -1,5 +1,10 @@
-# FiveM Native VFX Lab v0.10
+# FiveM Native VFX Lab v0.11
 Browser-based native particle authoring laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No proprietary Rockstar asset, existing server resource or private Owner Blink atlas is distributed.
+
+## VFX Library
+The main workspace opens the library of all seven distinct published native YPT effect revisions (V1, V1.1, V2, V3, V4, V5, V6). Every card links to its original immutable release inspector and original YPT; V2–V6 also provide the original editable JSON and test resource ZIP. Their native YPT SHA-256 values are in `web/library/catalog.json`; the thumbnails are effect-only, auto-fit stills decoded from the corresponding YPT, not GTA gameplay. V2 and V3 can migrate into the latest editor as editable copies; the original assets are never overwritten. The old technical demo and original local atlas workflow remain available separately without publishing private textures.
+
+The library supports search, published/personal filters, opening editable copies, saving new local snapshots from the editor, downloading each raw project, importing project or backup JSON, collision-safe merges, and downloading a complete archive of published binaries/projects/resources plus all local project snapshots. Personal projects are stored only in this browser (localStorage); export backups to preserve them across devices or browser resets. Adding a published effect is done by adding an immutable release directory and an entry in `tools/build-library.cjs`; build and test using the commands below.
 
 ## Native VFX Workbench
 The separate `native-lab/fivem_vfx_native_lab` resource uses the actual GTA world, Freemode male/female peds, particle natives and scripted camera. Compose stock or streamed particle effects, test departure/arrival movement of a client-local NPC, adjust native scale/tint/alpha/rotation/timing, and save native playback presets. Production server files are untouched. Download the ZIP from the browser editor or source in this repository. Read the included README for isolated, opt-in installation and validation. Mocked Lua 5.4 tests pass; the actual game has NOT been executed. This is not a replacement for the GTA runtime or an assertion of native visual parity.
@@ -31,11 +36,14 @@ npx esbuild scene.js --bundle --format=iife --minify --legal-comments=inline --o
 cd ..
 node tests/wasm-test.cjs
 node tests/creator-test.cjs
+node tools/build-library.cjs
+node tools/build-library-preview.cjs  # Python Pillow required
+node tests/library-test.cjs
 python tests/run-lua-test.py
 node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v6_preview
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v10/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v11/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
 
 ## References to native tooling
 - [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) — official native particle editor, node graph, keyframes and Legacy/Enhanced exports. Import the generated YPT for validation; this lab does not claim Catalyst validation has been performed.

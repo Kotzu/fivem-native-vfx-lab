@@ -7,7 +7,7 @@
  ['kind','Textură',0,11,1],['count','Particule țintă',1,400,1],['window','Fereastră emitere (s)',0,.4,.01],['life','Viață (s)',.05,4,.05],['delay','Delay (s)',0,4,.025],['radius','Diametru (m)',0,4,.05],['height','Înălțime (m)',0,4,.05],['z','Centru Z (m)',-2,4,.05],['speed','Viteză',0,12,.1],['size0','Dimensiune inițială',.01,4,.025],['peak','Dimensiune maximă',.01,4,.025],['size1','Dimensiune finală',.01,4,.025],['aspect','Raport lățime / înălțime',.25,3,.05],['spin','Rotație max (°/s)',0,720,5],['lift','Accelerație verticală',-6,8,.1],['variance','Variație dimensiune',0,.65,.025],['motion','Flux',0,2,1],['damping','Amortizare',0,12,.1],['attack','Fade-in (fracție viață)',0,.5,.025],['shape','Domeniu',0,2,1],['shell','Distribuție pe înveliș',0,.98,.05],['angleSpread','Unghi inițial ±°',0,180,5],['peakAt','Moment dimensiune maximă',.08,.7,.01],['alpha','Opacitate start',0,1,.05],['alpha2','Opacitate final',0,1,.05]];
  const kinds=['Fum turbulent','Cenușă fracturată','Impuls difuz','Fâșie turbulentă','Particulă luminoasă','Ceață organică','Văl rupt de umbră','Filamente vii','Cerneală fragmentată','Membrană spectrală','Fulger scurt ramificat','Fum dens multilobat'],shapes=['Box','Sphere','Cylinder'],motions=['Derivă','Contracție spre centru','Expansiune'];
  const fresh=(kind=0)=>({kind,count:65,life:.65,delay:0,radius:.4,height:.75,z:.95,speed:.7,size0:.22,peak:.68,size1:.8,aspect:1,spin:100,lift:.3,variance:.30,shape:1,color:'#074b18',color2:'#000902',alpha:.85,alpha2:.55,enabled:true,phase:1,window:0,motion:0,damping:1,attack:.10,shell:0,angleSpread:180,peakAt:.32});
- const preset=window.OWNER_VOID_PRESET;
+ let preset=structuredClone(window.OWNER_VOID_PRESET);
  let layers=structuredClone(preset.layers);
  let phase=1,chosen=0,bytes=null,compiledName='',timer=null;
  function setReport(t,ok=false){id('creatorReport').textContent=t;id('creatorReport').className='asset-report '+(ok?'ok':'failed');}
@@ -54,11 +54,41 @@
  const {manifest,lua,readme}=window.makeNativeExport({...project(),name:n},s.scale);
  download(zip([[folder+'stream/'+n+'.ypt',bytes],[folder+'fxmanifest.lua',manifest],[folder+'client.lua',lua],[folder+'README.txt',readme],[folder+'project.json',JSON.stringify(project(),null,2)]]),n+'_preview.zip','application/zip');};
  id('saveProject').onclick=()=>download(JSON.stringify(project(),null,2),'vfx-project.json','application/json');
- id('openProject').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Project too large');const v=JSON.parse(await f.text());if(!['fivem-vfx-project-v1','fivem-vfx-project-v2','fivem-vfx-project-v3'].includes(v.format)||!Array.isArray(v.layers)||v.layers.length<1||v.layers.length>(v.format==='fivem-vfx-project-v3'?16:8)||!Number.isFinite(v.duration)||v.duration<.1||v.duration>4||!/^[a-z0-9_]{1,48}$/.test(v.name))throw Error('Format proiect invalid');const next=v.layers.map(l=>{let o=fresh();for(const [key,,min,max] of schema){if(['shell','angleSpread','peakAt'].includes(key)&&l[key]===undefined)continue;if(v.format!=='fivem-vfx-project-v3'&&['window','motion','damping','attack'].includes(key)&&l[key]===undefined)continue;if(v.format==='fivem-vfx-project-v1'&&['peak','aspect','spin','lift','variance'].includes(key)&&l[key]===undefined){o[key]=key==='peak'?Math.max(l.size0,l.size1):key==='aspect'?1:0;continue}if(!Number.isFinite(l[key])||l[key]<min||l[key]>max)throw Error('Valori layer invalide');o[key]=l[key]}for(const key of ['color','color2']){if(!/^#[0-9a-f]{6}$/i.test(l[key]))throw Error('Culoare invalidă');o[key]=l[key]}o.enabled=l.enabled!==false;if(v.format==='fivem-vfx-project-v3'){if(![1,2].includes(l.phase))throw Error('Fază invalidă');o.phase=l.phase;}if(typeof l.label==='string')o.label=l.label.slice(0,40);return o});layers=v.format==='fivem-vfx-project-v3'?next:[...next.map(l=>({...l,phase:1})),...next.map(l=>({...l,phase:2}))];if(![1,2].every(ph=>layers.filter(l=>l.phase===ph).length>=1&&layers.filter(l=>l.phase===ph).length<=8))throw Error('Phase must have 1–8 layers');phase=1;chosen=layers.findIndex(l=>l.phase===phase);id('nativeLight').checked=v.nativeLight===true;id('creatorName').value=v.name;id('creatorDuration').value=v.duration;if(v.blink)applyBlink(v.blink);render();build()}catch(e){setReport(e.message)}finally{e.target.value=''}};
+ // Parsing is shared by file import, immutable library projects and local snapshots.
+ function normalizeProject(v){
+  if(!v||!['fivem-vfx-project-v1','fivem-vfx-project-v2','fivem-vfx-project-v3'].includes(v.format)||!Array.isArray(v.layers)||v.layers.length<1||v.layers.length>(v.format==='fivem-vfx-project-v3'?16:8)||!Number.isFinite(v.duration)||v.duration<.1||v.duration>4||typeof v.name!=='string'||!/^[a-z0-9_]{1,48}$/.test(v.name))throw Error('Format proiect invalid');
+  const next=v.layers.map(l=>{
+   if(!l||typeof l!=='object')throw Error('Layer invalid');
+   let o=fresh();
+   for(const [key,,min,max] of schema){
+    if(['shell','angleSpread','peakAt'].includes(key)&&l[key]===undefined)continue;
+    if(v.format!=='fivem-vfx-project-v3'&&['window','motion','damping','attack'].includes(key)&&l[key]===undefined)continue;
+    if(v.format==='fivem-vfx-project-v1'&&['peak','aspect','spin','lift','variance'].includes(key)&&l[key]===undefined){o[key]=key==='peak'?Math.max(l.size0,l.size1):key==='aspect'?1:0;continue}
+    if(!Number.isFinite(l[key])||l[key]<min||l[key]>max)throw Error('Valori layer invalide: '+key);o[key]=l[key];
+   }
+   for(const key of ['color','color2']){if(typeof l[key]!=='string'||!/^#[0-9a-f]{6}$/i.test(l[key]))throw Error('Culoare invalidă');o[key]=l[key]}
+   o.enabled=l.enabled!==false;
+   if(v.format==='fivem-vfx-project-v3'){if(![1,2].includes(l.phase))throw Error('Fază invalidă');o.phase=l.phase;}
+   if(typeof l.label==='string')o.label=l.label.slice(0,80);return o;
+  });
+  const result=v.format==='fivem-vfx-project-v3'?next:[...next.map(l=>({...l,phase:1})),...next.map(l=>({...l,phase:2}))];
+  if(![1,2].every(ph=>result.filter(l=>l.phase===ph).length>=1&&result.filter(l=>l.phase===ph).length<=8&&result.some(l=>l.phase===ph&&l.enabled)))throw Error('Fiecare fază necesită 1–8 layere, dintre care unul activ.');
+  const b=v.blink||{},num=(n,d,min,max)=>Number.isFinite(n)?clamp(n,min,max):d;
+  return {format:'fivem-vfx-project-v3',name:v.name,duration:v.duration,blink:{enabled:b.enabled===true,distance:num(b.distance,3.5,1.2,6),delay:num(b.delay,.24,.05,.6)},nativeLight:v.nativeLight===true,layers:result};
+ }
+ function loadProject(v,{asBaseline=true,title=''}={}){
+  const next=normalizeProject(v); if(asBaseline)preset=structuredClone(next);
+  layers=structuredClone(next.layers);phase=1;chosen=layers.findIndex(l=>l.phase===phase);
+  id('nativeLight').checked=next.nativeLight;id('creatorName').value=next.name;id('creatorDuration').value=next.duration;applyBlink(next.blink);
+  if(id('workspaceName'))id('workspaceName').textContent=title||next.name;render();build();
+  return next;
+ }
+ id('openProject').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Proiect prea mare');loadProject(JSON.parse(await f.text()))}catch(e){setReport(e.message)}finally{e.target.value=''}};
  id('addLayer').onclick=()=>{if(layers.filter(x=>x.phase===phase).length<8){layers.push({...fresh(layers.length%12),phase});chosen=layers.length-1;render();markDirty()}};
  for(const [el,ph] of [['phaseDeparture',1],['phaseArrival',2]])id(el).onclick=()=>{phase=ph;chosen=layers.findIndex(l=>l.phase===phase);render();inspectFrame(phase===1?'departure':'arrival')};
  function applyBlink(b){s.nativeBlink=b.enabled===true;s.blinkDistance=clamp(Number(b.distance)||3.5,1.2,6);s.blinkDelay=clamp(Number(b.delay)||.24,.05,.6);id('nativeBlink').checked=s.nativeBlink;id('blinkParams').hidden=!s.nativeBlink;id('blinkDistance').value=s.blinkDistance;id('blinkDelay').value=s.blinkDelay;syncNativeTimeline();setCamera(s.nativeBlink);}
- id('resetPreset').onclick=()=>{layers=structuredClone(preset.layers);phase=1;chosen=0;id('nativeLight').checked=preset.nativeLight===true;id('creatorName').value=preset.name;id('creatorDuration').value=preset.duration;applyBlink(preset.blink);render();build()};
+ id('resetPreset').onclick=()=>loadProject(preset,{asBaseline:false,title:id('workspaceName')?.textContent||''});
+ window.VFXCreator=Object.freeze({snapshot:()=>normalizeProject(project()),validate:normalizeProject,load:loadProject,download,zip});
  id('creatorName').value=preset.name;id('creatorDuration').value=preset.duration;applyBlink(preset.blink);
  id('buildEffect').onclick=build;id('creatorName').onchange=id('creatorDuration').onchange=markDirty;render();if(module)build();else window.addEventListener('ragekit-ready',build,{once:true});
 })();

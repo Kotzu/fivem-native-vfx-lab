@@ -1,0 +1,161 @@
+{
+  "format": "fivem-vfx-catalog-v1",
+  "items": [
+    {
+      "id": "void-v6",
+      "title": "Owner Void V6",
+      "subtitle": "Dark Implosion",
+      "version": "v6",
+      "release": "v10",
+      "desc": "Contracție rapidă, impuls electric verde, materializare și val de fum la sol.",
+      "tags": [
+        "Fum",
+        "Fulger",
+        "Blink"
+      ],
+      "latest": true,
+      "ms": 300,
+      "layers": 16,
+      "edit": true,
+      "sample": 0.23,
+      "ypt": "fivemro_owner_void_v6.ypt",
+      "thumb": "thumbs/void-v6.webp",
+      "bytes": 366739,
+      "sha256": "ce6f6a7ebf604ed97056247c29a11dbf5aa17491c6ef1e37a62f9d0f387cfc87",
+      "project": "projects/void-v6.json",
+      "zip": "fivemro-owner-void-v6-preview.zip"
+    },
+    {
+      "id": "void-v5",
+      "title": "Owner Void V5",
+      "subtitle": "Black Smoke",
+      "version": "v5",
+      "release": "v9",
+      "desc": "Fum negru dominant, scântei și descărcări verzi scurte.",
+      "tags": [
+        "Fum",
+        "Fulger",
+        "Blink"
+      ],
+      "ms": 250,
+      "layers": 16,
+      "edit": true,
+      "sample": 0.14,
+      "ypt": "fivemro_owner_void_v5.ypt",
+      "thumb": "thumbs/void-v5.webp",
+      "bytes": 382328,
+      "sha256": "72d57727b2f0cb56328deb4e285a36c6a01a56f5fbb1e8af91a6d0a585872984",
+      "project": "projects/void-v5.json",
+      "zip": "fivemro-owner-void-v5-preview.zip"
+    },
+    {
+      "id": "void-v4",
+      "title": "Owner Void V4",
+      "subtitle": "Spectral Void",
+      "version": "v4",
+      "release": "v8",
+      "desc": "Văluri întunecate fracturate, filamente smarald și energie spectrală.",
+      "tags": [
+        "Filamente",
+        "Blink"
+      ],
+      "ms": 250,
+      "layers": 16,
+      "edit": true,
+      "sample": 0.16,
+      "ypt": "fivemro_owner_void_v4.ypt",
+      "thumb": "thumbs/void-v4.webp",
+      "bytes": 314927,
+      "sha256": "5fb5ba80b6f160a228687b2ef80fc66dbc477c69a91eb60500126efce1507092",
+      "project": "projects/void-v4.json",
+      "zip": "fivemro-owner-void-v4-preview.zip"
+    },
+    {
+      "id": "void-v3",
+      "title": "Owner Void V3",
+      "subtitle": "Void Collapse",
+      "version": "v3",
+      "release": "v7",
+      "desc": "Contracție neagră, plasmă smarald și materializare expansivă.",
+      "tags": [
+        "Fum",
+        "Blink"
+      ],
+      "ms": 290,
+      "layers": 14,
+      "edit": true,
+      "migrated": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void_v3.ypt",
+      "thumb": "thumbs/void-v3.webp",
+      "bytes": 288964,
+      "sha256": "069b29215920f9dc3ae356ffb43773ccc90f126a52734c961c6a99b3eba5fdd8",
+      "project": "projects/void-v3.json",
+      "zip": "fivemro-owner-void-v3-preview.zip"
+    },
+    {
+      "id": "void-v2",
+      "title": "Owner Void V2",
+      "subtitle": "Green Krackle",
+      "version": "v2",
+      "release": "v6",
+      "desc": "Fum turbulent cu krackle verde; generația cu o singură regulă de efect.",
+      "tags": [
+        "Fum",
+        "Krackle",
+        "Blink"
+      ],
+      "ms": 240,
+      "layers": 8,
+      "edit": true,
+      "migrated": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void_v2.ypt",
+      "thumb": "thumbs/void-v2.webp",
+      "bytes": 166524,
+      "sha256": "b623ec1417939a13f2e9dc0e0f80762f39b9da8835d4da1c8c313f8783e92243",
+      "project": "projects/void-v2.json",
+      "zip": "fivemro-owner-void-v2-preview.zip"
+    },
+    {
+      "id": "void-v1-1",
+      "title": "Owner Void V1.1",
+      "subtitle": "Native Burst+",
+      "version": "v1.1",
+      "release": "v51",
+      "desc": "Revizia originală a efectului nativ cu fum, krackle și impuls.",
+      "tags": [
+        "Fum",
+        "Krackle",
+        "Arhivă"
+      ],
+      "layers": 4,
+      "legacy": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void.ypt",
+      "thumb": "thumbs/void-v1-1.webp",
+      "bytes": 7516,
+      "sha256": "a38fa54217fd61f417d3a15eec439e8e8a0a3f5014c5d118304f2988a754b6a8"
+    },
+    {
+      "id": "void-v1",
+      "title": "Owner Void V1",
+      "subtitle": "Native Burst",
+      "version": "v1",
+      "release": "v5",
+      "desc": "Primul dicționar YPT din laborator, păstrat cu editorul său original.",
+      "tags": [
+        "Fum",
+        "Krackle",
+        "Arhivă"
+      ],
+      "layers": 4,
+      "legacy": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void.ypt",
+      "thumb": "thumbs/void-v1.webp",
+      "bytes": 7136,
+      "sha256": "66e4f286ed0937a1f5c55f6cb05edf75bdf0982442704033a4b1dddc61dd517c"
+    }
+  ]
+}
