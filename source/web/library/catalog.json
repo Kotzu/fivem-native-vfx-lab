@@ -2,6 +2,34 @@
   "format": "fivem-vfx-catalog-v1",
   "items": [
     {
+      "id": "heal-bandage-hands-v2",
+      "title": "Self Heal · Bandage",
+      "subtitle": "Green Hands",
+      "version": "v2",
+      "release": "v18",
+      "desc": "Glow verde compact pe ambele mâini, micro-cruci medicale și un puls fin. Atașare nativă pe oasele mâinilor.",
+      "tags": [
+        "Heal",
+        "Bandaj",
+        "Mâini",
+        "Bone PTFX",
+        "Verde",
+        "+"
+      ],
+      "playback": "heal",
+      "latest": true,
+      "layers": 6,
+      "edit": true,
+      "sample": 0.62,
+      "ypt": "fivemro_heal_bandage_hands_v2.ypt",
+      "zip": "fivemro-heal-bandage-hands-v2-preview.zip",
+      "preset": "heal-bandage-hands-preset.js",
+      "thumb": "thumbs/heal-bandage-hands-v2.webp",
+      "bytes": 33959,
+      "sha256": "88a7f606392a1105b5d1664513a206b458ca303fb4c2a0dac155fce7f71e0248",
+      "project": "projects/heal-bandage-hands-v2.json"
+    },
+    {
       "id": "heal-bandage-v1",
       "title": "Self Heal · Bandage",
       "subtitle": "Green Mend",
@@ -15,7 +43,7 @@
         "+"
       ],
       "playback": "heal",
-      "latest": true,
+      "latest": false,
       "layers": 6,
       "edit": true,
       "sample": 0.65,

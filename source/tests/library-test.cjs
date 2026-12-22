@@ -8,7 +8,7 @@ const ctx=vm.createContext({window:{OWNER_VOID_PRESET:require(path.join(w,'void-
 vm.runInContext(fs.readFileSync(path.join(w,'creator.js'),'utf8'),ctx);
 const api=ctx.window.VFXCreator;
 const catalogue=JSON.parse(fs.readFileSync(path.join(w,'library/catalog.json')));
-assert.equal(catalogue.items.length,14);
+assert.equal(catalogue.items.length,15);
 for(const e of catalogue.items){
  const dir=path.join(releaseRoot,e.release),data=fs.readFileSync(path.join(dir,e.ypt));assert.equal(data.length,e.bytes);assert.equal(crypto.createHash('sha256').update(data).digest('hex'),e.sha256);assert.equal(data.slice(0,4).toString(),'RSC7');
  assert(fs.existsSync(path.join(dir,'index.html')));assert(fs.existsSync(path.join(w,'library',e.thumb)));
@@ -20,6 +20,7 @@ const reward3=api.validate(require(path.join(w,'reward-radiance-preset.js')));ap
 const reward4=api.validate(require(path.join(w,'reward-flow-preset.js')));api.load(reward4);assert.equal(api.snapshot().playback,'reward');assert.equal(api.snapshot().sequenceDelay,.30);assert.equal(reward4.layers.length,10);assert(api.snapshot().layers.every(l=>l.sprite));
 const reward5=api.validate(require(path.join(w,'reward-beacon-preset.js')));api.load(reward5);assert.equal(api.snapshot().layers.length,12);assert.equal(api.snapshot().layers.at(-1).peak,19.5);assert.equal(api.snapshot().layers.at(-1).z,9.75);assert.equal(api.snapshot().layers.at(-1).aspect,.031);
 for(const kind of ['bandage','medkit']){const h=api.validate(require(path.join(w,'heal-'+kind+'-preset.js')));api.load(h);assert.equal(api.snapshot().playback,'heal');assert.equal(api.snapshot().healKind,kind);assert(api.snapshot().layers.some(l=>l.sprite==='medplus'));assert(!api.snapshot().blink.enabled);}
+const hands=api.validate(require(path.join(w,'heal-bandage-hands-preset.js')));api.load(hands);assert.equal(api.snapshot().healKind,'bandagehands');assert.equal(api.snapshot().layers.length,6);
 const nativeReward=require(path.join(w,'native-export.js'))(reward);
 assert(nativeReward.lua.includes("StartParticleFxNonLoopedOnEntity"));
 assert(nativeReward.lua.includes("source ~= 65535"));assert(!nativeReward.lua.includes("SetEntityCoords"));assert(!nativeReward.lua.includes("TriggerServerEvent"));
@@ -31,4 +32,4 @@ const reload=lib.create(storage,api.validate);assert.equal(reload.list().length,
 const fail={getItem:()=>map.get(lib.KEY),setItem:()=>{throw Error('quota')}};const failing=lib.create(fail,api.validate);assert.throws(()=>failing.save(p,'x'),/quota/);assert.equal(failing.list().length,3);
 const original=map.get(lib.KEY);assert.throws(()=>reload.merge({format:lib.FORMAT,entries:[{project:{name:'bad'}}]}));assert.equal(map.get(lib.KEY),original,'invalid import is atomic');
 const corrupted=lib.create({getItem:()=>'{broken',setItem(){throw Error('should not write')}},api.validate);assert(corrupted.error());assert.throws(()=>corrupted.save(p,'x'),/invalide/);
-console.log('PASS: 14 release YPT hashes, original viewers, all 12 graph copies validated/loaded, local snapshot persistence, idempotent backup, collision-safe merge, invalid/failed writes preserved.');
+console.log('PASS: 15 release YPT hashes, original viewers, all 13 graph copies validated/loaded, local snapshot persistence, idempotent backup, collision-safe merge, invalid/failed writes preserved.');

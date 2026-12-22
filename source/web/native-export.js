@@ -4,6 +4,7 @@
 function nativeExport(p,rawScale=1){
  const n=p.name;if(!/^[a-z0-9_]{1,48}$/.test(n))throw Error('Invalid dictionary name');
  const finite=(v,min,max,d)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;
+ if(p.playback==='heal'&&p.healKind==='bandagehands')return handExport(p,rawScale);
  if(['reward','heal'].includes(p.playback))return rewardExport(p,rawScale);
  const dual=p.format==='fivem-vfx-project-v3',nativeLight=p.nativeLight===true,blink=p.blink?.enabled===true,distance=finite(p.blink?.distance,1.2,6,3.5),at=Math.round(finite(p.blink?.delay,.05,.6,.24)*1000),scale=finite(rawScale,.05,4,1);
  const manifest="fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n";
@@ -91,6 +92,128 @@ AddEventHandler('onResourceStop', function(resource)
 end)
 `;
  const readme='Experimental Legacy RSC7/68 YPT. RageKit readback verified; engine shader/native runtime not verified. Do not deploy in production. In an isolated development server: place folder in resources, setr vfx_preview_enabled 1, ensure '+n+'_preview, use /vfxpreview from flat ground to create a temporary local Freemode ped. The compiled departure rule is played at ground height at departure'+(blink?' and the distinct arrival rule plays with '+at+' ms transition and '+distance+' m distance.':' only.')+' No Qbox/QBCore dependencies. No player teleport or owner permissions. Native timing is quantized by game ticks. Dynamic world light is optional and native-only; it is not shown in the browser preview.\n';
+ return {manifest,lua,readme};
+}
+
+// Two instances of the same palm-local YPT rule, attached to SKEL_L/R_Hand.
+function handExport(p,rawScale){
+ const n=p.name,scale=Number.isFinite(rawScale)?Math.max(.05,Math.min(4,rawScale)):1;
+ const delay=Math.round(1000*(Number.isFinite(p.sequenceDelay)?Math.max(.05,Math.min(.6,p.sequenceDelay)):.36));
+ const tail=Math.ceil(1000*(Math.max(p.duration,...p.layers.filter(l=>l.enabled!==false).map(l=>Math.min(l.delay+l.window,p.duration)+l.life*(1+l.variance*.28)))+delay/1000+.25));
+ const manifest="fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n";
+ const lua=`-- FiveM standalone: visual-only palm glow, one compact PTFX graph per hand.
+local dict = '${n}'
+local firstRule, secondRule = dict..'_departure', dict..'_arrival'
+local phaseDelay, totalMs, scale = ${delay}, ${tail}, ${scale.toFixed(3)}
+local dynamicLight = ${p.nativeLight===true}
+-- Cfx ped bone IDs, not model-specific array indices:
+-- SKEL_L_Hand, SKEL_L_Finger20; SKEL_R_Hand, SKEL_R_Finger20
+local hands = { {0x49D9,0x67F4}, {0xDEAD,0xE5F4} }
+local busy, loaded = false, false
+local function release()
+    if loaded then RemoveNamedPtfxAsset(dict); loaded = false end
+    busy = false
+end
+local function bonePos(ped, id, x, y, z)
+    return GetPedBoneCoords(ped, id, x or 0.0, y or 0.0, z or 0.0)
+end
+local function palm(ped, hand)
+    local wrist = bonePos(ped, hand[1])
+    if GetPedBoneIndex(ped, hand[2]) < 0 then return wrist end
+    local midFinger = bonePos(ped, hand[2])
+    local delta = midFinger - wrist
+    if #(delta) > 0.22 then return wrist end
+    return wrist + delta * 0.65
+end
+-- Transform the palm midpoint into the hand's local space using its live bone basis.
+local function localPalmOffset(ped, hand)
+    local id = hand[1]
+    local o = bonePos(ped, id)
+    local d = palm(ped, hand) - o
+    local x = bonePos(ped,id,1.0,0.0,0.0)-o
+    local y = bonePos(ped,id,0.0,1.0,0.0)-o
+    local z = bonePos(ped,id,0.0,0.0,1.0)-o
+    local function project(v)
+        local dd = v.x*v.x+v.y*v.y+v.z*v.z
+        if dd < 0.01 then return 0.0 end
+        return math.max(-0.15,math.min(0.15,(d.x*v.x+d.y*v.y+d.z*v.z)/dd))
+    end
+    return project(x),project(y),project(z)
+end
+local function pulse(t,rise,fall)
+    if t<0 or t>rise+fall then return 0 end
+    local v = t<rise and t/rise or 1-(t-rise)/fall
+    return v*v
+end
+local function play()
+    if busy then return end
+    busy=true
+    CreateThread(function()
+        local ok,err=pcall(function()
+            local ped=PlayerPedId()
+            if ped==0 or not DoesEntityExist(ped) or IsEntityDead(ped) then return end
+            for _,hand in ipairs(hands) do
+                if GetPedBoneIndex(ped,hand[1]) < 0 then return end
+            end
+            RequestNamedPtfxAsset(dict); loaded=true
+            local deadline=GetGameTimer()+5000
+            while not HasNamedPtfxAssetLoaded(dict) and GetGameTimer()<deadline do Wait(0) end
+            if not HasNamedPtfxAssetLoaded(dict) then error('Hand YPT failed to load') end
+            if ped~=PlayerPedId() or not DoesEntityExist(ped) or IsEntityDead(ped) then return end
+            local function burst(rule)
+                for _,hand in ipairs(hands) do
+                    local x,y,z=localPalmOffset(ped,hand)
+                    UseParticleFxAssetNextCall(dict)
+                    -- START_PARTICLE_FX_NON_LOOPED_ON_PED_BONE uses ped bone ID
+                    -- (Cfx reference example passes SKEL_Head = 31086).
+                    local started=StartParticleFxNonLoopedOnPedBone(rule,ped,x,y,z,0.0,0.0,0.0,hand[1],scale,false,false,false)
+                    if not started or started==0 then error('Hand PTFX start failed: '..rule) end
+                end
+            end
+            local start=GetGameTimer()
+            burst(firstRule)
+            local playedSecond=false
+            while GetGameTimer()-start<totalMs do
+                if ped~=PlayerPedId() or not DoesEntityExist(ped) or IsEntityDead(ped) then return end
+                local ms=GetGameTimer()-start
+                if not playedSecond and ms>=phaseDelay then burst(secondRule);playedSecond=true end
+                if dynamicLight then
+                    local power=1.45*pulse(ms,160,590)+0.85*pulse(ms-phaseDelay,170,490)
+                    if power>0 then
+                        for _,hand in ipairs(hands) do
+                            local pos=palm(ped,hand)
+                            DrawLightWithRange(pos.x,pos.y,pos.z,52,255,100,0.28*scale,power)
+                        end
+                    end
+                end
+                Wait(0)
+            end
+        end)
+        release()
+        if not ok then print('[Bandage Hands VFX] '..tostring(err)) end
+    end)
+end
+RegisterNetEvent('fivemro:healVfx:bandagehands',function()
+    if source~=65535 then return end
+    play()
+end)
+RegisterCommand('healhandsvfx',function()
+    if GetConvarInt('vfx_heal_preview_enabled',0)==1 then play() end
+end,false)
+AddEventHandler('onResourceStop',function(resource)
+    if resource==GetCurrentResourceName() then release() end
+end)
+`;
+ const readme=`Bandage V2 · Green Hands. Visual only; no health, inventory or task changes.
+Install on an isolated FiveM development server first. Qbox/QBCore independent.
+Ensure the resource; setr vfx_heal_preview_enabled 1; /healhandsvfx.
+TriggerClientEvent('fivemro:healVfx:bandagehands', playerSource) from trusted server logic.
+This is an alternate visual; trigger either bandage or bandagehands, not both.
+Each non-looped rule is attached to the palm of both hands using GTA V ped bone IDs.
+Optional tiny native point lights follow real palm centres every frame. This illuminates nearby skin/gloves and surfaces; it does not replace the hand material with an emissive shader.
+The browser shows fixed reference-model anchors, not animated skeleton tracking or GTA's light/shaders. Native attachment, shader response and visual movement must be tested in FiveM. Recipient-local only; no observer sync. The original body bandage and medkit remain separate resources.
+Legacy RSC7/68 YPT validated via RageKit.
+`;
  return {manifest,lua,readme};
 }
 

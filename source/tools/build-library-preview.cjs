@@ -12,8 +12,9 @@ try{for(const e of catalog.items.filter(e=>!process.argv[2]||e.id===process.argv
  if(!m._rk_load(p,data.length))throw Error(e.id+': '+m.UTF8ToString(m._rk_error()));m._free(p);
  const names=JSON.parse(m.UTF8ToString(m._rk_names()));m.ccall('rk_select','number',['string'],[names.find(n=>n.endsWith('_departure'))??names[0]]);
  if(!m._rk_seek(e.sample,1))throw Error(e.id+': seek failed');
- const rows=JSON.parse(m.UTF8ToString(m._rk_frame()));
+ let rows=JSON.parse(m.UTF8ToString(m._rk_frame()));
  if(['reward','heal'].includes(e.playback)&&e.project){const graph=JSON.parse(fs.readFileSync(path.join(lib,e.project)));const t=e.sample-(graph.sequenceDelay??.46);if(t>=0){m.ccall('rk_select','number',['string'],[names.find(n=>n.endsWith('_arrival'))]);if(!m._rk_seek(t,1))throw Error(e.id+': second pulse seek failed');rows.push(...JSON.parse(m.UTF8ToString(m._rk_frame())));}}
+ if(e.id==='heal-bandage-hands-v2')rows=[-.318,.318].flatMap(x=>rows.map(r=>{let a=r.slice();a[0]+=x;a[1]-=.023;a[2]+=.861;return a}));
  fs.writeFileSync(path.join(dest,'frames.json'),JSON.stringify(rows));
  for(const tex of new Set(rows.map(r=>r[15]).filter(Boolean))){const len=m.ccall('rk_texture','number',['string'],[tex]);if(len)fs.writeFileSync(path.join(dest,tex+'.png'),m.HEAPU8.slice(m._rk_image(),m._rk_image()+len));}
  console.log(e.id+': '+rows.length+' particles');
