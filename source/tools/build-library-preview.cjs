@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'),w=path.join(root,'web'),lib=path.join(w,
 const releaseRoot=fs.existsSync(path.join(root,'public','v10'))?path.join(root,'public'):path.resolve(root,'..');
 const create=require(path.join(w,'ragekit-lab.js'));
 (async()=>{const m=await create({wasmBinary:fs.readFileSync(path.join(w,'ragekit-lab.wasm'))});const temp=fs.mkdtempSync(path.join(os.tmpdir(),'fivem-library-'));
-try{for(const e of catalog.items){
+try{for(const e of catalog.items.filter(e=>!process.argv[2]||e.id===process.argv[2])){
  const dest=path.join(temp,e.id);fs.mkdirSync(dest,{recursive:true});
  const data=fs.readFileSync(path.join(releaseRoot,e.release,e.ypt)),p=m._malloc(data.length);m.HEAPU8.set(data,p);
  if(!m._rk_load(p,data.length))throw Error(e.id+': '+m.UTF8ToString(m._rk_error()));m._free(p);

@@ -2,6 +2,31 @@
   "format": "fivem-vfx-catalog-v1",
   "items": [
     {
+      "id": "reward-ascension-v1",
+      "title": "Reward Ascension",
+      "subtitle": "Golden Rare Drop",
+      "version": "v1",
+      "release": "v12",
+      "desc": "Impuls auriu la sol, raze ascendente și scântei albe de confirmare. Personajul rămâne vizibil și se poate mișca.",
+      "tags": [
+        "Reward",
+        "Level-up",
+        "Auriu"
+      ],
+      "playback": "reward",
+      "latest": true,
+      "layers": 13,
+      "edit": true,
+      "sample": 0.32,
+      "ypt": "fivemro_reward_ascension_v1.ypt",
+      "zip": "fivemro-reward-ascension-v1-preview.zip",
+      "preset": "reward-preset.js",
+      "thumb": "thumbs/reward-ascension-v1.webp",
+      "bytes": 119428,
+      "sha256": "e4fe446dc619aea62a71a3cf4da39608efe860f58ba0b272643b4fd85da671ac",
+      "project": "projects/reward-ascension-v1.json"
+    },
+    {
       "id": "void-v6",
       "title": "Owner Void V6",
       "subtitle": "Dark Implosion",
@@ -13,7 +38,6 @@
         "Fulger",
         "Blink"
       ],
-      "latest": true,
       "ms": 300,
       "layers": 16,
       "edit": true,

@@ -41,7 +41,7 @@
   }catch(e){setReport(e.message)}finally{if(p)module._free(p)}
  }
  function download(data,name,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);}
- function project(){return {format:'fivem-vfx-project-v3',name:id('creatorName').value,duration:Number(id('creatorDuration').value),blink:{enabled:s.nativeBlink,distance:s.blinkDistance,delay:s.blinkDelay},nativeLight:id('nativeLight').checked,layers}}
+ function project(){return {format:'fivem-vfx-project-v3',name:id('creatorName').value,duration:Number(id('creatorDuration').value),blink:{enabled:s.nativeBlink,distance:s.blinkDistance,delay:s.blinkDelay},nativeLight:id('nativeLight').checked,...(s.rewardSequence?{playback:'reward',sequenceDelay:s.sequenceDelay}:{}),layers}}
  // Minimal ZIP (stored entries, CRC32); no remote dependency.
  function zip(entries){const enc=new TextEncoder(),bufs=[],central=[];let offset=0,len=0;function crc(a){let x=-1;for(const b of a){x^=b;for(let j=0;j<8;j++)x=(x>>>1)^((x&1)?0xedb88320:0);}return (x^-1)>>>0}
  for(const [name,value] of entries){const n=enc.encode(name),data=typeof value==='string'?enc.encode(value):value,c=crc(data),h=new Uint8Array(30+n.length),v=new DataView(h.buffer),ce=new Uint8Array(46+n.length),w=new DataView(ce.buffer);
@@ -74,21 +74,34 @@
   const result=v.format==='fivem-vfx-project-v3'?next:[...next.map(l=>({...l,phase:1})),...next.map(l=>({...l,phase:2}))];
   if(![1,2].every(ph=>result.filter(l=>l.phase===ph).length>=1&&result.filter(l=>l.phase===ph).length<=8&&result.some(l=>l.phase===ph&&l.enabled)))throw Error('Fiecare fază necesită 1–8 layere, dintre care unul activ.');
   const b=v.blink||{},num=(n,d,min,max)=>Number.isFinite(n)?clamp(n,min,max):d;
-  return {format:'fivem-vfx-project-v3',name:v.name,duration:v.duration,blink:{enabled:b.enabled===true,distance:num(b.distance,3.5,1.2,6),delay:num(b.delay,.24,.05,.6)},nativeLight:v.nativeLight===true,layers:result};
+  const reward=v.playback==='reward';
+  return {format:'fivem-vfx-project-v3',name:v.name,duration:v.duration,...(reward?{playback:'reward',sequenceDelay:num(v.sequenceDelay,.46,.05,.6)}:{}),blink:{enabled:!reward&&b.enabled===true,distance:num(b.distance,3.5,1.2,6),delay:num(b.delay,.24,.05,.6)},nativeLight:v.nativeLight===true,layers:result};
  }
  function loadProject(v,{asBaseline=true,title=''}={}){
   const next=normalizeProject(v); if(asBaseline)preset=structuredClone(next);
   layers=structuredClone(next.layers);phase=1;chosen=layers.findIndex(l=>l.phase===phase);
-  id('nativeLight').checked=next.nativeLight;id('creatorName').value=next.name;id('creatorDuration').value=next.duration;applyBlink(next.blink);
+  id('nativeLight').checked=next.nativeLight;id('creatorName').value=next.name;id('creatorDuration').value=next.duration;applyPlayback(next);
   if(id('workspaceName'))id('workspaceName').textContent=title||next.name;render();build();
   return next;
  }
  id('openProject').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Proiect prea mare');loadProject(JSON.parse(await f.text()))}catch(e){setReport(e.message)}finally{e.target.value=''}};
  id('addLayer').onclick=()=>{if(layers.filter(x=>x.phase===phase).length<8){layers.push({...fresh(layers.length%12),phase});chosen=layers.length-1;render();markDirty()}};
  for(const [el,ph] of [['phaseDeparture',1],['phaseArrival',2]])id(el).onclick=()=>{phase=ph;chosen=layers.findIndex(l=>l.phase===phase);render();inspectFrame(phase===1?'departure':'arrival')};
+ function applyPlayback(p){
+  s.rewardSequence=p.playback==='reward';s.sequenceDelay=p.sequenceDelay??.46;
+  applyBlink({...p.blink,enabled:!s.rewardSequence&&p.blink.enabled});updateRewardControls();
+ }
+ function updateRewardControls(){
+  const labels=s.rewardSequence?['Impuls inițial','Ascensiune','Confirmare','Scântei','Strălucire','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
+  ['charge','departure','transition','arrival','reveal','tail'].forEach((x,i)=>id('inspect-'+x).textContent=labels[i]);
+  id('phaseDeparture').textContent=s.rewardSequence?'Ascensiune':'Plecarea';id('phaseArrival').textContent=s.rewardSequence?'Confirmare':'Sosirea';
+  id('nativeBlink').disabled=s.rewardSequence;id('rewardInfo').hidden=!s.rewardSequence;
+  id('studioIntro').textContent=s.rewardSequence?' · Previzualizare reward pe personaj, fără teleportare. Exportă YPT sau Resource ZIP.':' · Editează layerele, verifică blink-ul pe modelul 3D și exportă YPT.';
+ }
+ window.updateRewardControls=updateRewardControls;
  function applyBlink(b){s.nativeBlink=b.enabled===true;s.blinkDistance=clamp(Number(b.distance)||3.5,1.2,6);s.blinkDelay=clamp(Number(b.delay)||.24,.05,.6);id('nativeBlink').checked=s.nativeBlink;id('blinkParams').hidden=!s.nativeBlink;id('blinkDistance').value=s.blinkDistance;id('blinkDelay').value=s.blinkDelay;syncNativeTimeline();setCamera(s.nativeBlink);}
  id('resetPreset').onclick=()=>loadProject(preset,{asBaseline:false,title:id('workspaceName')?.textContent||''});
  window.VFXCreator=Object.freeze({snapshot:()=>normalizeProject(project()),validate:normalizeProject,load:loadProject,download,zip});
- id('creatorName').value=preset.name;id('creatorDuration').value=preset.duration;applyBlink(preset.blink);
+ id('creatorName').value=preset.name;id('creatorDuration').value=preset.duration;applyPlayback(preset);
  id('buildEffect').onclick=build;id('creatorName').onchange=id('creatorDuration').onchange=markDirty;render();if(module)build();else window.addEventListener('ragekit-ready',build,{once:true});
 })();

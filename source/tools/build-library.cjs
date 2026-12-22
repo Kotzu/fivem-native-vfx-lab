@@ -5,7 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..'),lib=path.join(root,'web/library');
 const releaseRoot=fs.existsSync(path.join(root,'public','v10'))?path.join(root,'public'):path.resolve(root,'..');
 const items=[
- {id:'void-v6',title:'Owner Void V6',subtitle:'Dark Implosion',version:'v6',release:'v10',desc:'Contracție rapidă, impuls electric verde, materializare și val de fum la sol.',tags:['Fum','Fulger','Blink'],latest:true,ms:300,layers:16,edit:true},
+ {id:'reward-ascension-v1',title:'Reward Ascension',subtitle:'Golden Rare Drop',version:'v1',release:'v12',desc:'Impuls auriu la sol, raze ascendente și scântei albe de confirmare. Personajul rămâne vizibil și se poate mișca.',tags:['Reward','Level-up','Auriu'],playback:'reward',latest:true,layers:13,edit:true,sample:.32,ypt:'fivemro_reward_ascension_v1.ypt',zip:'fivemro-reward-ascension-v1-preview.zip',preset:'reward-preset.js'},
+ {id:'void-v6',title:'Owner Void V6',subtitle:'Dark Implosion',version:'v6',release:'v10',desc:'Contracție rapidă, impuls electric verde, materializare și val de fum la sol.',tags:['Fum','Fulger','Blink'],ms:300,layers:16,edit:true},
  {id:'void-v5',title:'Owner Void V5',subtitle:'Black Smoke',version:'v5',release:'v9',desc:'Fum negru dominant, scântei și descărcări verzi scurte.',tags:['Fum','Fulger','Blink'],ms:250,layers:16,edit:true},
  {id:'void-v4',title:'Owner Void V4',subtitle:'Spectral Void',version:'v4',release:'v8',desc:'Văluri întunecate fracturate, filamente smarald și energie spectrală.',tags:['Filamente','Blink'],ms:250,layers:16,edit:true},
  {id:'void-v3',title:'Owner Void V3',subtitle:'Void Collapse',version:'v3',release:'v7',desc:'Contracție neagră, plasmă smarald și materializare expansivă.',tags:['Fum','Blink'],ms:290,layers:14,edit:true,migrated:true},
@@ -15,12 +16,12 @@ const items=[
 ];
 fs.mkdirSync(path.join(lib,'projects'),{recursive:true});
 for(const e of items){
- e.sample=({'v6':.23,'v5':.14,'v4':.16,'v3':.18,'v2':.18,'v1.1':.18,'v1':.18})[e.version]??.15;
+ e.sample=e.sample??({'v6':.23,'v5':.14,'v4':.16,'v3':.18,'v2':.18,'v1.1':.18,'v1':.18})[e.version]??.15;
  const current=path.join(releaseRoot,e.release),dict=e.legacy?'fivemro_owner_void':'fivemro_owner_void_'+e.version;
- e.ypt=dict+'.ypt'; e.thumb='thumbs/'+e.id+'.webp';e.bytes=fs.statSync(path.join(current,e.ypt)).size;e.sha256=crypto.createHash('sha256').update(fs.readFileSync(path.join(current,e.ypt))).digest('hex');
+ e.ypt=e.ypt??dict+'.ypt'; e.thumb='thumbs/'+e.id+'.webp';e.bytes=fs.statSync(path.join(current,e.ypt)).size;e.sha256=crypto.createHash('sha256').update(fs.readFileSync(path.join(current,e.ypt))).digest('hex');
  if(!e.legacy){
-  const graph=require(path.join(current,'void-preset.js'));e.project='projects/'+e.id+'.json';
-  e.zip='fivemro-owner-void-'+e.version+'-preview.zip';
+  const graph=require(path.join(current,e.preset??'void-preset.js'));e.project='projects/'+e.id+'.json';
+  e.zip=e.zip??'fivemro-owner-void-'+e.version+'-preview.zip';
   fs.writeFileSync(path.join(lib,e.project),JSON.stringify(graph,null,2)+'\n');
   if(!fs.existsSync(path.join(current,e.zip)))throw Error(e.zip);
  }

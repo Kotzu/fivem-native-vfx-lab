@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const web=path.resolve(__dirname,'../web'),p=require(path.join(web,'reward-preset.js')),create=require(path.join(web,'ragekit-lab.js'));
+(async()=>{
+ const m=await create({wasmBinary:fs.readFileSync(path.join(web,'ragekit-lab.wasm'))});
+ const data=fs.readFileSync(path.join(web,p.name+'.ypt')),ptr=m._malloc(data.length);m.HEAPU8.set(data,ptr);
+ assert.equal(m._rk_load(ptr,data.length),1);m._free(ptr);
+ const names=JSON.parse(m.UTF8ToString(m._rk_names()));assert.deepEqual(new Set(names),new Set([p.name+'_departure',p.name+'_arrival']));
+ const sample=(rule,t)=>{assert.equal(m.ccall('rk_select','number',['string'],[rule]),1);assert.equal(m._rk_seek(t,1),1);return JSON.parse(m.UTF8ToString(m._rk_frame()));};
+ const first=t=>sample(p.name+'_departure',t),second=t=>sample(p.name+'_arrival',t);
+ const initial=first(.10),mid=first(.32),peak=first(.55).concat(second(.09)),tail=first(1.7).concat(second(1.24));
+ assert(initial.length>20);assert(mid.length>100);assert(peak.length>100);assert.equal(tail.length,0);
+ assert([initial,mid,peak].flat().every(r=>r.slice(0,15).every(Number.isFinite)));
+ const span=rows=>[Math.min(...rows.map(r=>r[2]-r[4]*.5)),Math.max(...rows.map(r=>r[2]+r[4]*.5))];
+ const [z0,z1]=span(mid);assert(z0<.25&&z1>2,'covers ground to head');
+ const all=[.08,.2,.4,.6,.85].flatMap(t=>first(t).concat(second(t)));
+ assert.equal(new Set(all.map(r=>r[15])).size,p.layers.length);
+ assert(mid.some(r=>r[6]>.85&&r[7]>.65&&r[8]>.35));assert.equal(p.blink.enabled,false);
+ const again=first(.32);assert.deepEqual(again,mid,'repeatable decoded native playback');
+ console.log('PASS Reward Ascension: '+initial.length+' initial, '+mid.length+' ascension, '+peak.length+' overlapping particles, span '+z0.toFixed(2)+'..'+z1.toFixed(2)+'m, 13 textures, dissipates, deterministic reimport.');
+})().catch(err=>{console.error(err);process.exit(1)});
