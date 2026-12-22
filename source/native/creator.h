@@ -112,7 +112,7 @@ inline Texture texture(const std::string& n,int style,unsigned seed){
    float pockets=smooth((cloud-.40f)*11.f);
    a=mask*pockets*smooth((1-r)*7)*(0.55f+0.45f*f);
    lum=.05f+.27f*smooth((cloud-.5f)*4.0f);
-  } else { // spectral ribbon, translucent membrane with thin wrinkled energy strata.
+  } else if(style==9){ // spectral ribbon, translucent membrane with thin wrinkled energy strata.
    float bend=.33f*std::sin(v*3.0f+seed*.023f)+.09f*std::sin(v*9.f+seed*.17f)+.15f*(qx-.5f);
    float w=u-bend, taper=smooth((1-std::abs(v))*3.5f)*smooth((1-r)*7);
    float width=.23f+.2f*f+.06f*std::sin(v*6.2f);
@@ -121,6 +121,35 @@ inline Texture texture(const std::string& n,int style,unsigned seed){
    float discontinuity=smooth((fine-.23f)*5.5f);
    a=folds*taper*discontinuity*(.16f+.65f*stria);
    lum=.26f+.74f*stria;
+  } else if(style==10){ // Short forked electrical discharges; no ribbons or continuous orbit.
+   // Fixed points per sprite, deterministic per seed, with angular kinks and small branches.
+   std::array<std::array<float,2>,6> pts;
+   for(int k=0;k<6;k++){pts[k]={-.26f+.52f*hash2(k,11,seed),-.76f+.304f*k};}
+   auto dseg=[&](auto A,auto B){float dx=B[0]-A[0],dy=B[1]-A[1];float t=saturate(((u-A[0])*dx+(v-A[1])*dy)/(dx*dx+dy*dy+.00001f));return std::hypot(u-A[0]-t*dx,v-A[1]-t*dy);};
+   float dist=2,branch=2;
+   for(int k=0;k<5;k++)dist=std::min(dist,dseg(pts[k],pts[k+1]));
+   for(int k:{1,3}){float side=k==1?1.f:-1.f;
+    std::array<float,2> tip={pts[k][0]+side*.25f,pts[k][1]+.17f},tip2={tip[0]-side*.10f,tip[1]+.18f};
+    branch=std::min({branch,dseg(pts[k],tip),dseg(tip,tip2)});
+   }
+   float core=std::max(std::exp(-std::pow(dist/.025f,2.f)),.67f*std::exp(-std::pow(branch/.018f,2.f)));
+   float glow=std::exp(-std::pow(std::min(dist,branch)/.10f,2.f));
+   a=saturate(core+.27f*glow)*smooth((1-r)*9);
+   lum=.43f+.57f*core;
+  } else { // Billowing multi-lobed smoke: folded turbulent density with softly eroded edges.
+   const float wu=u+.28f*(qx-.5f),wv=v+.28f*(qy-.5f);
+   float mass=0;
+   for(int k=0;k<5;k++){
+    float theta=6.283185f*(float(k)/5.f+hash2(k,39,seed)*.10f);
+    float rad=.20f+.23f*hash2(k,41,seed);
+    float cx=std::cos(theta)*rad,cy=std::sin(theta)*rad;
+    float rr=.39f+.19f*hash2(k,43,seed);
+    mass=std::max(mass,smooth((rr-std::hypot(wu-cx,wv-cy)+.18f*(f-.5f))*5.8f));
+   }
+   float folds=fbm(u*6.6f+2.4f*qx,v*6.6f+2.4f*qy,seed+551);
+   float pores=smooth((folds-.21f)*3.9f);
+   a=mass*pores*smooth((1-r)*7)*(.60f+.40f*fine);
+   lum=.25f+.75f*smooth((f*.75f+folds*.25f-.15f)*1.6f);
   }
   auto i=(y*S+x)*4;t.data[i]=t.data[i+1]=t.data[i+2]=uint8_t(saturate(lum)*255);t.data[i+3]=uint8_t(saturate(a)*255);
  }return t;
@@ -146,7 +175,7 @@ inline Bytes create(const std::string& n,const float* rows,int num,float dur){
   const float* f=rows+i*stride;for(int j=0;j<stride;j++)if(!std::isfinite(f[j]))throw std::runtime_error("Non-finite layer");
   auto cl=[&](int j,float lo,float hi){return std::clamp(f[j],lo,hi);};
   if(int(cl(24,1,2))!=phase)continue;
-  int kind=int(cl(0,0,9));float count=cl(1,1,400),life=cl(2,.05,4),delay=cl(3,0,dur-.035f),radius=cl(4,0,4),height=cl(5,0,4),z=cl(6,-2,4),speed=cl(7,0,12),size0=cl(8,.01,4),size1=cl(9,.01,4);
+  int kind=int(cl(0,0,11));float count=cl(1,1,400),life=cl(2,.05,4),delay=cl(3,0,dur-.035f),radius=cl(4,0,4),height=cl(5,0,4),z=cl(6,-2,4),speed=cl(7,0,12),size0=cl(8,.01,4),size1=cl(9,.01,4);
   float peak=cl(19,.01,4),aspect=cl(20,.25,3),spin=cl(21,0,720),lift=cl(22,-6,8),variance=cl(23,0,.65f),window=cl(25,0,.4f),damping=cl(27,0,12),attack=cl(28,0,.5f);int motion=int(cl(26,0,2));float shell=cl(29,0,.98f),angleSpread=cl(30,0,180),peakAt=cl(31,.08f,.7f);
   window=std::min(window,dur-delay);if(window<.02f)window=0;
   V a{cl(10,0,1),cl(11,0,1),cl(12,0,1),cl(13,0,1)},c{cl(14,0,1),cl(15,0,1),cl(16,0,1),cl(17,0,1)};
