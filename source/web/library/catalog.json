@@ -2,6 +2,32 @@
   "format": "fivem-vfx-catalog-v1",
   "items": [
     {
+      "id": "reward-ascension-v2",
+      "title": "Reward Ascension V2",
+      "subtitle": "Golden Triumph",
+      "version": "v2",
+      "release": "v13",
+      "desc": "Flash auriu, două unde radiale, raze ascendente și o coroană explozivă, urmată de ploaie de scântei.",
+      "tags": [
+        "Reward",
+        "Level-up",
+        "Auriu",
+        "Celebration"
+      ],
+      "playback": "reward",
+      "latest": true,
+      "layers": 16,
+      "edit": true,
+      "sample": 0.65,
+      "ypt": "fivemro_reward_ascension_v2.ypt",
+      "zip": "fivemro-reward-ascension-v2-preview.zip",
+      "preset": "reward-celebration-preset.js",
+      "thumb": "thumbs/reward-ascension-v2.webp",
+      "bytes": 150073,
+      "sha256": "9b17e4e7b226032f8bca359e4f807f380bd63c6d0c2aa319a9e146ef962009d0",
+      "project": "projects/reward-ascension-v2.json"
+    },
+    {
       "id": "reward-ascension-v1",
       "title": "Reward Ascension",
       "subtitle": "Golden Rare Drop",
@@ -14,7 +40,6 @@
         "Auriu"
       ],
       "playback": "reward",
-      "latest": true,
       "layers": 13,
       "edit": true,
       "sample": 0.32,

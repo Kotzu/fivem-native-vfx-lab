@@ -92,7 +92,7 @@
   applyBlink({...p.blink,enabled:!s.rewardSequence&&p.blink.enabled});updateRewardControls();
  }
  function updateRewardControls(){
-  const labels=s.rewardSequence?['Impuls inițial','Ascensiune','Confirmare','Scântei','Strălucire','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
+  const labels=s.rewardSequence?['Flash','Ascensiune','Explozie','Coroană','Ploaie aurie','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
   ['charge','departure','transition','arrival','reveal','tail'].forEach((x,i)=>id('inspect-'+x).textContent=labels[i]);
   id('phaseDeparture').textContent=s.rewardSequence?'Ascensiune':'Plecarea';id('phaseArrival').textContent=s.rewardSequence?'Confirmare':'Sosirea';
   id('nativeBlink').disabled=s.rewardSequence;id('rewardInfo').hidden=!s.rewardSequence;

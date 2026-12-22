@@ -135,10 +135,15 @@ local function play()
                 if ped ~= PlayerPedId() or not DoesEntityExist(ped) or IsEntityDead(ped) then return end
                 local ms = GetGameTimer() - start
                 if not playedSecond and ms >= phaseDelay then burst(secondRule); playedSecond = true end
-                if dynamicLight and ms < 850 then
+                if dynamicLight then
                     local pos = GetEntityCoords(ped)
-                    local power = math.max(0, 1-ms/850)
-                    DrawLightWithRange(pos.x,pos.y,pos.z,255,194,88,3.0*scale,1.4*power*power)
+                    local function pulse(t, rise, fall)
+                        if t < 0 or t > rise + fall then return 0 end
+                        local power = t < rise and t / rise or 1 - (t - rise) / fall
+                        return power * power
+                    end
+                    local power = 2.3*pulse(ms, 70, 430) + 2.8*pulse(ms-phaseDelay, 65, 560)
+                    if power > 0 then DrawLightWithRange(pos.x,pos.y,pos.z+0.20,255,199,92,4.0*scale,power) end
                 end
                 Wait(0)
             end
@@ -163,7 +168,7 @@ Experimental Legacy RSC7/68 YPT validated via RageKit; not tested in native GTA/
 Place this folder in resources, then ensure the folder. For development testing only: setr vfx_reward_preview_enabled 1 and run /rewardvfx.
 After the actual reward is credited successfully on the SERVER, use:
   TriggerClientEvent('fivemro:rewardVfx:play', playerSource)
-Target only the recipient, never -1. This resource does not award money or items and never registers a server event, calculates chance, changes inventory, controls the ped or teleports. It uses local non-looped PTFX attached to the recipient ped, not synchronized to observers. If a second visual arrives during the first it is ignored (the actual reward is unaffected).
+Target only the recipient, never -1. Enable only one reward VFX resource at a time; all reward revisions use the same event name. This resource does not award money or items and never registers a server event, calculates chance, changes inventory, controls the ped or teleports. It uses local non-looped PTFX attached to the recipient ped, not synchronized to observers. If a second visual arrives during the first it is ignored (the actual reward is unaffected).
 Two pulses ${delay} ms apart; the same YPT was decoded in the browser. Actual shader appearance, attachment height and movement must be verified inside FiveM.
 Disable the convar for production (after native validation). Optional golden dynamic light is native-only.
 `;
