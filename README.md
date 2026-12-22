@@ -1,8 +1,8 @@
-# FiveM Native VFX Lab v0.13
+# FiveM Native VFX Lab v0.14
 Browser-based native particle authoring laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No proprietary Rockstar asset, existing server resource or private Owner Blink atlas is distributed.
 
 ## VFX Library
-The main workspace opens the library of nine distinct published native YPT effects/revisions (Reward Ascension V1 and V2 plus Owner Void V1, V1.1, V2, V3, V4, V5, V6). Every card links to its original immutable release inspector and original YPT; V2–V6 also provide the original editable JSON and test resource ZIP. Their native YPT SHA-256 values are in `web/library/catalog.json`; the thumbnails are effect-only, auto-fit stills decoded from the corresponding YPT, not GTA gameplay. V2 and V3 can migrate into the latest editor as editable copies; the original assets are never overwritten. The old technical demo and original local atlas workflow remain available separately without publishing private textures.
+The main workspace opens the library of ten distinct published native YPT effects/revisions (Reward Ascension V1, V2, V3 plus Owner Void V1, V1.1, V2, V3, V4, V5, V6). Every card links to its original immutable release inspector and original YPT; V2–V6 also provide the original editable JSON and test resource ZIP. Their native YPT SHA-256 values are in `web/library/catalog.json`; the thumbnails are effect-only, auto-fit stills decoded from the corresponding YPT, not GTA gameplay. V2 and V3 can migrate into the latest editor as editable copies; the original assets are never overwritten. The old technical demo and original local atlas workflow remain available separately without publishing private textures.
 
 The library supports search, published/personal filters, opening editable copies, saving new local snapshots from the editor, downloading each raw project, importing project or backup JSON, collision-safe merges, and downloading a complete archive of published binaries/projects/resources plus all local project snapshots. Personal projects are stored only in this browser (localStorage); export backups to preserve them across devices or browser resets. Adding a published effect is done by adding an immutable release directory and an entry in `tools/build-library.cjs`; build and test using the commands below.
 
@@ -13,6 +13,9 @@ The Reward Ascension Resource ZIP uses non-networked PTFX attached to the recipi
  
 ### Reward Ascension V2 — Golden Triumph
 The high-impact celebratory version has 16 emitters, a dual floor spark wave, a bright white-gold flash, ascending rays, an aerial crown and falling golden embers. The two rules play on the same player, 540 ms apart. Optional golden dynamic light is enabled by default in the native export only. Direct preview: `/v13/?effect=reward-ascension-v2`. V1 remains immutable at `/v12/?effect=reward-ascension-v1`. No economy logic or sync to observers is implemented. Use an isolated FiveM test environment and never enable both reward preview resources concurrently since they listen to the same event. Native engine validation still required.
+ 
+### Reward Ascension V3 — Radiant Coronation
+Replaces granular fireworks with cohesive white-gold shafts, clean luminous rings, a rising halo and a crown arc. Thirteen emitters and around 31 concurrent large, smooth sprites in the sample frames. The six authored, supersampled analytic sprite types are embedded as RGBA pixels in the generated Legacy YPT (four-times subpixel sampling per axis, no Rockstar textures). The editor exposes each smooth sprite type and recompiles, patches the GENERATED dictionary using validated size/offset fields, then decodes that exact output via RageKit before enabling export. The native ZIP includes the same binary. The rings are billboard textures, not actual 3D ground decals. Direct preview: `/v14/?effect=reward-ascension-v3`. Older versions remain immutable. Optional native-only golden illumination remains enabled; GTA runtime and shader validation remain necessary.
  
 ## Native VFX Workbench
 The separate `native-lab/fivem_vfx_native_lab` resource uses the actual GTA world, Freemode male/female peds, particle natives and scripted camera. Compose stock or streamed particle effects, test departure/arrival movement of a client-local NPC, adjust native scale/tint/alpha/rotation/timing, and save native playback presets. Production server files are untouched. Download the ZIP from the browser editor or source in this repository. Read the included README for isolated, opt-in installation and validation. Mocked Lua 5.4 tests pass; the actual game has NOT been executed. This is not a replacement for the GTA runtime or an assertion of native visual parity.
@@ -48,6 +51,8 @@ node tools/compile-effect.cjs web/reward-preset.js
 node tests/reward-test.cjs
 node tools/compile-effect.cjs web/reward-celebration-preset.js
 node tests/reward-v2-test.cjs
+node tools/compile-effect.cjs web/reward-radiance-preset.js
+node tests/reward-v3-test.cjs
 node tools/build-library.cjs
 node tools/build-library-preview.cjs  # Python Pillow required
 node tests/library-test.cjs
@@ -55,7 +60,7 @@ python tests/run-lua-test.py
 node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v6_preview
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v13/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v14/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
 
 ## References to native tooling
 - [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) — official native particle editor, node graph, keyframes and Legacy/Enhanced exports. Import the generated YPT for validation; this lab does not claim Catalyst validation has been performed.

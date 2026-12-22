@@ -9,36 +9,54 @@
  const fresh=(kind=0)=>({kind,count:65,life:.65,delay:0,radius:.4,height:.75,z:.95,speed:.7,size0:.22,peak:.68,size1:.8,aspect:1,spin:100,lift:.3,variance:.30,shape:1,color:'#074b18',color2:'#000902',alpha:.85,alpha2:.55,enabled:true,phase:1,window:0,motion:0,damping:1,attack:.10,shell:0,angleSpread:180,peakAt:.32});
  let preset=structuredClone(window.OWNER_VOID_PRESET);
  let layers=structuredClone(preset.layers);
- let phase=1,chosen=0,bytes=null,compiledName='',timer=null;
+ let phase=1,chosen=0,bytes=null,compiledName='',timer=null,buildSerial=0;
+ const smoothTextures=window.VFXSmoothTextures;
  function setReport(t,ok=false){id('creatorReport').textContent=t;id('creatorReport').className='asset-report '+(ok?'ok':'failed');}
- function markDirty(){bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;id('creatorReport').textContent='Modificări necompilate';id('creatorReport').className='asset-report';clearTimeout(timer);timer=setTimeout(build,350);}
+ function markDirty(){++buildSerial;bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;id('creatorReport').textContent='Modificări necompilate';id('creatorReport').className='asset-report';clearTimeout(timer);timer=setTimeout(build,350);}
  function drawList(){
-  id('layerList').replaceChildren(...layers.map((l,i)=>{if(l.phase!==phase)return null;const box=document.createElement('div');box.className='layerrow'+(i===chosen?' selected':'');const sw=document.createElement('span');sw.className='swatch';sw.style.background=l.color;const b=document.createElement('button');b.textContent=(l.label||kinds[l.kind])+' · '+l.count;b.title=kinds[l.kind];b.onclick=()=>{chosen=i;render();};const chk=document.createElement('input');chk.type='checkbox';chk.checked=l.enabled;chk.setAttribute('aria-label','Enable layer '+(i+1));chk.onchange=()=>{l.enabled=chk.checked;markDirty()};const del=document.createElement('button');del.textContent='×';del.title='Elimină layer';del.disabled=layers.filter(x=>x.phase===phase).length===1;del.onclick=()=>{layers.splice(i,1);chosen=layers.findIndex(x=>x.phase===phase);render();markDirty()};box.append(sw,b,chk,del);return box}).filter(Boolean));
+  id('layerList').replaceChildren(...layers.map((l,i)=>{if(l.phase!==phase)return null;const box=document.createElement('div');box.className='layerrow'+(i===chosen?' selected':'');const sw=document.createElement('span');sw.className='swatch';sw.style.background=l.color;const b=document.createElement('button');b.textContent=(l.label||kinds[l.kind])+' · '+l.count;b.title=l.sprite?smoothTextures?.sprites[l.sprite]||l.sprite:kinds[l.kind];b.onclick=()=>{chosen=i;render();};const chk=document.createElement('input');chk.type='checkbox';chk.checked=l.enabled;chk.setAttribute('aria-label','Enable layer '+(i+1));chk.onchange=()=>{l.enabled=chk.checked;markDirty()};const del=document.createElement('button');del.textContent='×';del.title='Elimină layer';del.disabled=layers.filter(x=>x.phase===phase).length===1;del.onclick=()=>{layers.splice(i,1);chosen=layers.findIndex(x=>x.phase===phase);render();markDirty()};box.append(sw,b,chk,del);return box}).filter(Boolean));
   id('addLayer').disabled=layers.filter(x=>x.phase===phase).length>=8;id('phaseDeparture').classList.toggle('selected',phase===1);id('phaseArrival').classList.toggle('selected',phase===2);
  }
  function render(){
   drawList();const l=layers[chosen],wrap=document.createElement('div');wrap.className='layerprops';
+  if(smoothTextures){
+   const lb=document.createElement('label'),sel=document.createElement('select');lb.textContent='Sprite neted';
+   for(const [key,text] of [['','Textură procedurală'],...Object.entries(smoothTextures.sprites)]){const o=document.createElement('option');o.value=key;o.textContent=text;sel.append(o)}
+   sel.value=l.sprite||'';sel.onchange=()=>{if(sel.value)l.sprite=sel.value;else delete l.sprite;render();markDirty()};lb.append(sel);wrap.append(lb);
+  }
   for(const [key,label,min,max,step] of schema){const lb=document.createElement('label');lb.textContent=label;let inp;
    if(['kind','shape','motion'].includes(key)){inp=document.createElement('select');(key==='kind'?kinds:key==='shape'?shapes:motions).forEach((t,i)=>{let o=document.createElement('option');o.textContent=t;o.value=i;inp.append(o)});}
    else{inp=document.createElement('input');inp.type='number';inp.min=min;inp.max=max;inp.step=step;}
-   inp.value=l[key];inp.onchange=()=>{let v=Number(inp.value);if(!Number.isFinite(v))v=l[key];l[key]=Math.max(min,Math.min(max,v));if(key==='kind')delete l.label;inp.value=l[key];drawList();markDirty()};lb.append(inp);wrap.append(lb);
+   if(key==='kind'&&l.sprite)inp.disabled=true;inp.value=l[key];inp.onchange=()=>{let v=Number(inp.value);if(!Number.isFinite(v))v=l[key];l[key]=Math.max(min,Math.min(max,v));if(key==='kind')delete l.label;inp.value=l[key];drawList();markDirty()};lb.append(inp);wrap.append(lb);
   }
   for(const [key,t] of [['color','Culoare start'],['color2','Culoare sfârșit']]){let lb=document.createElement('label');lb.textContent=t;let inp=document.createElement('input');inp.type='color';inp.value=l[key];inp.oninput=()=>{l[key]=inp.value;drawList();markDirty()};lb.append(inp);wrap.append(lb)}
   id('layerEditor').replaceChildren(wrap);
  }
  const rgb=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255);
- function build(){
-  clearTimeout(timer);if(!module)return;const n=id('creatorName').value.trim(),d=Number(id('creatorDuration').value),on=layers.filter(x=>x.enabled);let p=0;bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;
+ async function build(){
+  clearTimeout(timer);if(!module)return;const serial=++buildSerial;const n=id('creatorName').value.trim(),d=Number(id('creatorDuration').value),on=layers.filter(x=>x.enabled);let p=0;bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;
   try{
    if(!/^[a-z0-9_]{1,48}$/.test(n))throw Error('Nume: a-z, 0-9, underscore (max 48).');
    if(!Number.isFinite(d)||d<.1||d>4||![1,2].every(ph=>on.some(x=>x.phase===ph)))throw Error('Durată .1–4 s și cel puțin un layer activ per fază.');
    const rows=new Float32Array(on.flatMap(l=>[l.kind,l.count,l.life,l.delay,l.radius,l.height,l.z,l.speed,l.size0,l.size1,...rgb(l.color),l.alpha,...rgb(l.color2),l.alpha2,l.shape,l.peak,l.aspect,l.spin,l.lift,l.variance,l.phase,l.window,l.motion,l.damping,l.attack,l.shell,l.angleSpread,l.peakAt]));
    p=module._malloc(rows.byteLength);if(!p)throw Error('Memorie insuficientă');module.HEAPU8.set(new Uint8Array(rows.buffer),p);
-   const length=module.ccall('rk_create','number',['string','number','number','number'],[n,p,on.length,d]);if(!length)throw Error(nativeError());
-   bytes=module.HEAPU8.slice(module._rk_created_data(),module._rk_created_data()+length);compiledName=n;
+   let length=module.ccall('rk_create','number',['string','number','number','number'],[n,p,on.length,d]);if(!length)throw Error(nativeError());
+   let generated=module.HEAPU8.slice(module._rk_created_data(),module._rk_created_data()+length);
+   module._free(p);p=0;
+   if(on.some(x=>x.sprite)){
+    if(!smoothTextures)throw Error('Modulul de texturi netede lipsește.');
+    setReport('Încorporez sprite-urile netede în YPT…');s.playing=false;
+    generated=await smoothTextures.patch(generated,n,on);
+    if(serial!==buildSerial)return;
+    const ptr=module._malloc(generated.length);if(!ptr)throw Error('Memorie insuficientă');
+    try{module.HEAPU8.set(generated,ptr);if(!module._rk_load(ptr,generated.length))throw Error(nativeError())}finally{module._free(ptr)}
+    length=generated.length;
+   }
+   if(serial!==buildSerial)return;
+   bytes=generated;compiledName=n;
    setMode('native');id('mode').value='native';loadOptions();syncNativeTimeline(Math.min(7,Math.max(d,...on.map(l=>Math.min(l.delay+l.window,d)+l.life*(1+l.variance*.28)))+.19));s.time=0;s.playing=true;id('pause').textContent='Pauză';id('modeBadge').textContent='YPT · RSC7 / 68';id('yptFile').textContent=n+'.ypt (generat)';id('exportYpt').disabled=id('exportResource').disabled=false;
    setReport('RSC7 / 68 · 2 reguli · '+on.length+' emitters · '+(length/1024).toFixed(1)+' KB · decodare RageKit OK. Test FiveM necesar.',true);
-  }catch(e){setReport(e.message)}finally{if(p)module._free(p)}
+  }catch(e){if(serial===buildSerial)setReport(e.message)}finally{if(p)module._free(p)}
  }
  function download(data,name,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);}
  function project(){return {format:'fivem-vfx-project-v3',name:id('creatorName').value,duration:Number(id('creatorDuration').value),blink:{enabled:s.nativeBlink,distance:s.blinkDistance,delay:s.blinkDelay},nativeLight:id('nativeLight').checked,...(s.rewardSequence?{playback:'reward',sequenceDelay:s.sequenceDelay}:{}),layers}}
@@ -69,7 +87,7 @@
    for(const key of ['color','color2']){if(typeof l[key]!=='string'||!/^#[0-9a-f]{6}$/i.test(l[key]))throw Error('Culoare invalidă');o[key]=l[key]}
    o.enabled=l.enabled!==false;
    if(v.format==='fivem-vfx-project-v3'){if(![1,2].includes(l.phase))throw Error('Fază invalidă');o.phase=l.phase;}
-   if(typeof l.label==='string')o.label=l.label.slice(0,80);return o;
+   if(l.sprite!==undefined){if(typeof l.sprite!=='string'||!smoothTextures||!Object.hasOwn(smoothTextures.sprites,l.sprite))throw Error('Sprite neted invalid');o.sprite=l.sprite;}if(typeof l.label==='string')o.label=l.label.slice(0,80);return o;
   });
   const result=v.format==='fivem-vfx-project-v3'?next:[...next.map(l=>({...l,phase:1})),...next.map(l=>({...l,phase:2}))];
   if(![1,2].every(ph=>result.filter(l=>l.phase===ph).length>=1&&result.filter(l=>l.phase===ph).length<=8&&result.some(l=>l.phase===ph&&l.enabled)))throw Error('Fiecare fază necesită 1–8 layere, dintre care unul activ.');
@@ -88,11 +106,11 @@
  id('addLayer').onclick=()=>{if(layers.filter(x=>x.phase===phase).length<8){layers.push({...fresh(layers.length%12),phase});chosen=layers.length-1;render();markDirty()}};
  for(const [el,ph] of [['phaseDeparture',1],['phaseArrival',2]])id(el).onclick=()=>{phase=ph;chosen=layers.findIndex(l=>l.phase===phase);render();inspectFrame(phase===1?'departure':'arrival')};
  function applyPlayback(p){
-  s.rewardSequence=p.playback==='reward';s.sequenceDelay=p.sequenceDelay??.46;
+  s.rewardSequence=p.playback==='reward';s.smoothReward=s.rewardSequence&&p.layers.some(l=>l.sprite);s.sequenceDelay=p.sequenceDelay??.46;
   applyBlink({...p.blink,enabled:!s.rewardSequence&&p.blink.enabled});updateRewardControls();
  }
  function updateRewardControls(){
-  const labels=s.rewardSequence?['Flash','Ascensiune','Explozie','Coroană','Ploaie aurie','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
+  const labels=s.smoothReward?['Inel inițial','Ascensiune','Coroană','Halou ascendent','Lumină reziduală','Disipare']:s.rewardSequence?['Flash','Ascensiune','Explozie','Coroană','Ploaie aurie','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
   ['charge','departure','transition','arrival','reveal','tail'].forEach((x,i)=>id('inspect-'+x).textContent=labels[i]);
   id('phaseDeparture').textContent=s.rewardSequence?'Ascensiune':'Plecarea';id('phaseArrival').textContent=s.rewardSequence?'Confirmare':'Sosirea';
   id('nativeBlink').disabled=s.rewardSequence;id('rewardInfo').hidden=!s.rewardSequence;
@@ -101,7 +119,7 @@
  window.updateRewardControls=updateRewardControls;
  function applyBlink(b){s.nativeBlink=b.enabled===true;s.blinkDistance=clamp(Number(b.distance)||3.5,1.2,6);s.blinkDelay=clamp(Number(b.delay)||.24,.05,.6);id('nativeBlink').checked=s.nativeBlink;id('blinkParams').hidden=!s.nativeBlink;id('blinkDistance').value=s.blinkDistance;id('blinkDelay').value=s.blinkDelay;syncNativeTimeline();setCamera(s.nativeBlink);}
  id('resetPreset').onclick=()=>loadProject(preset,{asBaseline:false,title:id('workspaceName')?.textContent||''});
- window.VFXCreator=Object.freeze({snapshot:()=>normalizeProject(project()),validate:normalizeProject,load:loadProject,download,zip});
+ window.VFXCreator=Object.freeze({snapshot:()=>normalizeProject(project()),validate:normalizeProject,load:loadProject,download,zip,cancelBuild:()=>{++buildSerial;clearTimeout(timer);bytes=null;id('exportYpt').disabled=id('exportResource').disabled=true;}});
  id('creatorName').value=preset.name;id('creatorDuration').value=preset.duration;applyPlayback(preset);
  id('buildEffect').onclick=build;id('creatorName').onchange=id('creatorDuration').onchange=markDirty;render();if(module)build();else window.addEventListener('ragekit-ready',build,{once:true});
 })();

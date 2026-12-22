@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),zlib=require('node:zlib');
+const w=path.resolve(__dirname,'../web'),p=require(path.join(w,'reward-radiance-preset.js')),smooth=require(path.join(w,'custom-textures.js')),create=require(path.join(w,'ragekit-lab.js'));
+(async()=>{const m=await create({wasmBinary:fs.readFileSync(path.join(w,'ragekit-lab.wasm'))});const data=fs.readFileSync(path.join(w,p.name+'.ypt'));
+ assert.equal(data.subarray(0,4).toString(),'RSC7');assert.equal(data.readUInt32LE(4),68);
+ const raw=zlib.inflateRawSync(data.subarray(16));for(const l of p.layers)assert(raw.includes(Buffer.from(smooth.paint(l.sprite))),'smooth pixels embedded');
+ const a=m._malloc(data.length);m.HEAPU8.set(data,a);assert(m._rk_load(a,data.length));m._free(a);
+ const names=JSON.parse(m.UTF8ToString(m._rk_names()));assert.deepEqual(new Set(names),new Set([p.name+'_departure',p.name+'_arrival']));
+ const sample=(rule,t)=>{if(t<0)return [];assert(m.ccall('rk_select','number',['string'],[rule]));assert(m._rk_seek(t,1));return JSON.parse(m.UTF8ToString(m._rk_frame()))};
+ const all=[.10,.24,.40,.65,.82,1.05,1.40,1.85,2.50].map(t=>sample(p.name+'_departure',t).concat(sample(p.name+'_arrival',t-p.sequenceDelay)));
+ assert(all[4].length<40&&all[4].length>=20);assert.equal(all.at(-1).length,0);assert.equal(new Set(all.flat().map(r=>r[15])).size,p.layers.length);
+ assert(all.flat().every(r=>r.slice(0,15).every(Number.isFinite)));
+ const patchedAgain=await smooth.patch(new Uint8Array(data),p.name,p.layers);assert.deepEqual(zlib.inflateRawSync(patchedAgain.slice(16)),raw,'idempotent pixel patch');
+ await assert.rejects(smooth.patch(new Uint8Array(data),'badname',p.layers),/uniquely resolve/);
+ assert.equal(p.blink.enabled,false);assert.equal(p.sequenceDelay,.56);
+ console.log('PASS smooth V3: all '+p.layers.length+' textures embedded; two rules; peak sample '+all[4].length+' sprites; deterministic idempotent patch, invalid mapping rejected; successful native-format decoding and full dissipation.');
+})().catch(err=>{console.error(err);process.exit(1)});

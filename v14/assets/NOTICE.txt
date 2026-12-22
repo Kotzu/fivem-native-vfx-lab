@@ -1,0 +1,4 @@
+Reference male GLB: "Realistic Human" from Mint (https://mint.gg/free-3d-models/realistic-human?download=glb).
+Source license: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+Original downloaded GLB bytes, unmodified; no Rockstar or FiveM game asset is included.
+The viewer normalizes the model's floor position, not its proportions.

@@ -7,6 +7,6 @@ const rgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255);
 const active=graph.layers.filter(l=>l.enabled),rows=new Float32Array(active.flatMap(l=>[l.kind,l.count,l.life,l.delay,l.radius,l.height,l.z,l.speed,l.size0,l.size1,...rgb(l.color),l.alpha,...rgb(l.color2),l.alpha2,l.shape,l.peak,l.aspect,l.spin,l.lift,l.variance,l.phase,l.window,l.motion,l.damping,l.attack,l.shell,l.angleSpread,l.peakAt]));
 const p=m._malloc(rows.byteLength);m.HEAPU8.set(new Uint8Array(rows.buffer),p);
 const n=m.ccall('rk_create','number',['string','number','number','number'],[graph.name,p,active.length,graph.duration]);if(!n)throw Error(m.UTF8ToString(m._rk_error()));m._free(p);
-const data=m.HEAPU8.slice(m._rk_created_data(),m._rk_created_data()+n);fs.writeFileSync(path.join(web,graph.name+'.ypt'),data);
-console.log(graph.name+': '+n+' bytes · '+active.length+' emitters');
+let data=m.HEAPU8.slice(m._rk_created_data(),m._rk_created_data()+n);if(active.some(l=>l.sprite)){data=await require(path.join(web,'custom-textures.js')).patch(data,graph.name,active);const ptr=m._malloc(data.length);m.HEAPU8.set(data,ptr);try{if(!m._rk_load(ptr,data.length))throw Error(m.UTF8ToString(m._rk_error()));}finally{m._free(ptr)}}fs.writeFileSync(path.join(web,graph.name+'.ypt'),data);
+console.log(graph.name+': '+data.length+' bytes · '+active.length+' emitters');
 })().catch(err=>{console.error(err);process.exit(1)});

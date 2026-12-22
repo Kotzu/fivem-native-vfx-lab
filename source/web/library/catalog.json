@@ -2,6 +2,32 @@
   "format": "fivem-vfx-catalog-v1",
   "items": [
     {
+      "id": "reward-ascension-v3",
+      "title": "Reward Ascension V3",
+      "subtitle": "Radiant Coronation",
+      "version": "v3",
+      "release": "v14",
+      "desc": "Halouri aurii netede, inele de lumină și coloane ascendente. Fără artificii, fără granulație.",
+      "tags": [
+        "Reward",
+        "Level-up",
+        "Auriu",
+        "Smooth"
+      ],
+      "playback": "reward",
+      "latest": true,
+      "layers": 13,
+      "edit": true,
+      "sample": 0.65,
+      "ypt": "fivemro_reward_ascension_v3.ypt",
+      "zip": "fivemro-reward-ascension-v3-preview.zip",
+      "preset": "reward-radiance-preset.js",
+      "thumb": "thumbs/reward-ascension-v3.webp",
+      "bytes": 83221,
+      "sha256": "12f898a67838c57b5d7344be946a302852e20fc84801012fb80d0816b5deb614",
+      "project": "projects/reward-ascension-v3.json"
+    },
+    {
       "id": "reward-ascension-v2",
       "title": "Reward Ascension V2",
       "subtitle": "Golden Triumph",
@@ -15,7 +41,6 @@
         "Celebration"
       ],
       "playback": "reward",
-      "latest": true,
       "layers": 16,
       "edit": true,
       "sample": 0.65,
