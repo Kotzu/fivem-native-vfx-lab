@@ -72,7 +72,10 @@ async function loadPed(sex,file=null){
  const res=file?null:await fetch(sourceUrl(sex),{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)});if(res&&!res.ok)throw Error('Sursa externă: HTTP '+res.status);const data=file?await file.arrayBuffer():await res.arrayBuffer();if(data.byteLength>50*1024*1024)throw Error('GLB depășește 50 MB');const gltf=await loader.parseAsync(data,'');const root=gltf.scene;
  if(token!==modelRequest){disposeObject(root);return}
  // GLB is already Y-up. Read the actual skinned bounding box, preserve its original metre scale.
- root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root,true);if(box.isEmpty()||!Number.isFinite(box.min.y))throw Error('Model fără geometrie');
+ root.updateMatrixWorld(true);
+ // GTAX's baked mesh positions are GTA Z-up within a Y-up parent, while the shipped inverse binds require reconstruction using the actual rest skeleton. Do not rebind arbitrary local GLBs.
+ if(!file){const visited=new Set();root.traverse(o=>{if(o.isSkinnedMesh){o.bind(o.skeleton);if(!visited.has(o.skeleton)){visited.add(o.skeleton);o.skeleton.calculateInverses();}}});root.updateMatrixWorld(true);}
+ const box=new THREE.Box3().setFromObject(root,true);if(box.isEmpty()||!Number.isFinite(box.min.y))throw Error('Model fără geometrie');
  if(state.ped){poseRoot.remove(state.ped);disposeObject(state.ped)}
  const holder=new THREE.Group();holder.add(root);holder.position.set(-(box.min.x+box.max.x)/2,-box.min.y,-(box.min.z+box.max.z)/2);poseRoot.add(holder);state.ped=holder;state.sex=sex||'local';state.pedName=label;state.pose='idle';$('pose').value='idle';
  const mesh=setupSkeleton(root);$('clips').textContent=gltf.animations.length;
