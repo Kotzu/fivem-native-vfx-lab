@@ -8,11 +8,12 @@ const select=n=>assert.equal(m.ccall('rk_select','number',['string'],[n]),1);
 const seek=t=>{assert.equal(m._rk_seek(t,1),1);return JSON.parse(m.UTF8ToString(m._rk_frame()));};
 const bounds=(pts,i)=>[Math.min(...pts.map(r=>r[i]-r[i===2?4:3]/2)),Math.max(...pts.map(r=>r[i]+r[i===2?4:3]/2))];
 const inspect=(phase,at)=>{
- select(preset.name+'_'+phase);const early=seek(.035);const particles=seek(at);assert(particles.length>150,phase+' sufficient particles: '+particles.length);assert(particles.length>early.length,phase+' staggered emission');assert(particles.every(row=>row.slice(0,15).every(Number.isFinite)));assert.equal(new Set(particles.map(row=>row[15])).size,8);
+ select(preset.name+'_'+phase);const early=seek(.035);const particles=seek(at);assert(particles.length>150,phase+' sufficient particles: '+particles.length);assert(particles.length>early.length,phase+' staggered emission');assert(particles.every(row=>row.slice(0,15).every(Number.isFinite)));const textures=new Set([.035,.10,.18,.26,.34,.45].flatMap(t=>seek(t).map(row=>row[15])));assert.equal(textures.size,8,'all 8 staged textures are active over the sequence');
  const [loZ,hiZ]=bounds(particles,2),[loX,hiX]=bounds(particles,0);assert(hiZ-loZ>1.8,phase+' body coverage');assert(hiX-loX>1.25,phase+' width');assert(new Set(particles.map(r=>Math.round(r[5]))).size>30,phase+' random rotation');const later=seek(.4);assert.notDeepEqual(later,particles);assert(seek(1.3).length===0,'fade ends');
  console.log(phase+': '+particles.length+' particles at '+at+'s, approx '+(hiX-loX).toFixed(2)+' m wide x '+(hiZ-loZ).toFixed(2)+' m tall.');return particles;
 };
-const departure=inspect('departure',.18),arrival=inspect('arrival',.15);assert.notDeepEqual(departure,arrival);
+assert(preset.layers.every(l=>![7,9].includes(l.kind)),'no filament or ribbon sprites in default preset');
+const departure=inspect('departure',.21),arrival=inspect('arrival',.12);assert.notDeepEqual(departure,arrival);
 // A separate deterministic sample from the start verifies byte-for-byte import playback. 
 select(preset.name+'_departure');const frame=seek(.18);
 for(let i=0;i<preset.layers.length;i++){let size=m.ccall('rk_texture','number',['string'],[preset.name+'_t'+i]);assert(size>100);let png=m.HEAPU8.slice(m._rk_image(),m._rk_image()+size);assert.deepEqual(Array.from(png.slice(0,4)),[137,80,78,71]);assert.equal(new DataView(png.buffer).getUint32(16),128);assert.equal(new DataView(png.buffer).getUint32(20),128);if(process.env.VFX_TEXTURES)fs.writeFileSync(path.join(process.env.VFX_TEXTURES,'texture-'+i+'.png'),png);}

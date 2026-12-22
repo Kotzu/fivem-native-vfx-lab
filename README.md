@@ -1,11 +1,11 @@
-# FiveM Native VFX Lab v0.9
+# FiveM Native VFX Lab v0.10
 Browser-based native particle authoring laboratory, separate from the Qbox/QBCore server resource. No server or game client is needed for the preview. No proprietary Rockstar asset, existing server resource or private Owner Blink atlas is distributed.
 
 ## Native VFX Workbench
 The separate `native-lab/fivem_vfx_native_lab` resource uses the actual GTA world, Freemode male/female peds, particle natives and scripted camera. Compose stock or streamed particle effects, test departure/arrival movement of a client-local NPC, adjust native scale/tint/alpha/rotation/timing, and save native playback presets. Production server files are untouched. Download the ZIP from the browser editor or source in this repository. Read the included README for isolated, opt-in installation and validation. Mocked Lua 5.4 tests pass; the actual game has NOT been executed. This is not a replacement for the GTA runtime or an assertion of native visual parity.
 
-## Owner Void V5 / Native VFX Creator (experimental)
-A distinct original smoke-dominant blink, with charcoal clouds as the primary mass and brief green electrical accents within them. The 16 native emitters (8 per phase) contain multi-lobed smoke with eroded edges, charcoal billows, drifting ash, localized internal green glows, short jagged forked discharges (105 ms particle lifetime), fine sparks and dissipating floor fog. Green filaments and ribbons are excluded from this preset. Collapse at departure, outward burst on arrival, 250 ms blink. No copied film images or Rockstar assets. Readback at 180 ms departure: 272 particles, approximately 2.99 × 3.06 m; at 150 ms arrival: 310 particles, approximately 2.78 × 3.86 m. These are simulation bounds, not in-game measurements. V3 and V4 releases remain available at /v7/ and /v8/.
+## Owner Void V6 / Native VFX Creator (experimental)
+A cinematic refinement of V5: distinct charge, contraction, electrical implosion, blink, erupting arrival, reveal and residual smoke phases. The 16 native emitters (8 per phase) preserve a black-dominant cloud. Smoke travels inward faster with staggered growth and shrinkage; brief forked 95–105 ms electrical arcs and fine glowing sparks peak before the 300 ms transition. Arrival has a short dense burst that breaks into larger outward rolling veils, an ash ejection, and a low ground smoke wave. No ribbon or filament sprites in the preset, no copied film imagery or Rockstar assets. Timeline buttons preview charge, implosion, blink, arrival, reveal and dissipation. V3, V4, and V5 remain at /v7/, /v8/, /v9/.
 
 The browser plays the two decoded native rules at 3.5 m separation with a 90 ms NPC visibility gap. The departure/arrival tabs edit their own rule, and timeline inspection buttons focus each phase. All 128px sprite textures are embedded in the exported YPT; none are browser-only visual decorations. The native ZIP includes the same binary and local Freemode NPC sequence. Optional native dynamic light remains disabled by default (not rendered in browser). No player teleport, no owner permission changes. V1/V2 projects migrate to paired rules; V3 imports default the new shell/spread/peak controls when absent. Qbox/QBCore independent.
 
@@ -32,10 +32,10 @@ cd ..
 node tests/wasm-test.cjs
 node tests/creator-test.cjs
 python tests/run-lua-test.py
-node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v5_preview
+node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v6_preview
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v9/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v10/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
 
 ## References to native tooling
 - [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) — official native particle editor, node graph, keyframes and Legacy/Enhanced exports. Import the generated YPT for validation; this lab does not claim Catalyst validation has been performed.
