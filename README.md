@@ -23,6 +23,9 @@ GTA-inspired white-gold to cash-green reward feedback. Ten emitters, three addit
 ### Reward Ascension V5 — Cashflow · Loot Beacon
 Preserves V4's ten body emitters and adds two tall loot-beam sprites: a soft cash-green sheath and a warm white/gold core. The 19.5 m geometric height with centre at 9.75 m yields about 18 m of luminous extent including feathered edges. The extended dimensions are patched directly into verified named generated Legacy YPT size keyframes and creation-domain position; therefore no extra browser overlay is needed. The editor allows extended dimensions only for the lootbeam sprite. Wide framing fits the complete beam; Close-up preserves V4's body framing. Direct preview: `/v16/?effect=reward-ascension-v5`. The effect is a billboard, not actual volumetric lighting; verify native GTA shader, bounds/culling, attachment in a test client. No reward logic or changes to the production server.
 
+## Self Heal · Bandage and Medkit
+Two separate original GTA-style VFX designs, inspired by the common green healing glow and upward medical plus-sign visual vocabulary. Bandage is a localized waist/torso pulse (6 emitters); Medkit is a more pronounced full-body green pulse, multiple ascending plus symbols and a larger confirmation cross (10 emitters). Both use a mathematically authored, antialiased rounded medical plus sprite embedded in the streamed native YPT and editable particle graph. No copied images. Previews: `/v17/?effect=heal-bandage-v1` and `/v17/?effect=heal-medkit-v1`. Independent visual-only resources use server-origin events `fivemro:healVfx:bandage` and `fivemro:healVfx:medkit` after the trusted heal logic completes. Health, inventory, item use and player animations are not modified; local recipient only. For development, enable `setr vfx_heal_preview_enabled 1` and use `/healbandagevfx` or `/healmedkitvfx`. Native GTA visuals, shader and attachment still need testing. Previous Reward and Owner Void versions remain unchanged.
+
 ## Native VFX Workbench
 The separate `native-lab/fivem_vfx_native_lab` resource uses the actual GTA world, Freemode male/female peds, particle natives and scripted camera. Compose stock or streamed particle effects, test departure/arrival movement of a client-local NPC, adjust native scale/tint/alpha/rotation/timing, and save native playback presets. Production server files are untouched. Download the ZIP from the browser editor or source in this repository. Read the included README for isolated, opt-in installation and validation. Mocked Lua 5.4 tests pass; the actual game has NOT been executed. This is not a replacement for the GTA runtime or an assertion of native visual parity.
 
@@ -63,6 +66,9 @@ node tools/compile-effect.cjs web/reward-flow-preset.js
 node tests/reward-v4-test.cjs
 node tools/compile-effect.cjs web/reward-beacon-preset.js
 node tests/reward-v5-test.cjs
+node tools/compile-effect.cjs web/heal-bandage-preset.js
+node tools/compile-effect.cjs web/heal-medkit-preset.js
+node tests/heal-test.cjs
 node tools/build-library.cjs
 node tools/build-library-preview.cjs  # Python Pillow required
 node tests/library-test.cjs
@@ -70,7 +76,7 @@ python tests/run-lua-test.py
 node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v6_preview
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v16/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v17/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
 
 ## References to native tooling
 - [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) — official native particle editor, node graph, keyframes and Legacy/Enhanced exports. Import the generated YPT for validation; this lab does not claim Catalyst validation has been performed.

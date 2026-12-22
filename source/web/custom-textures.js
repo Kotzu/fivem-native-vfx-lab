@@ -3,7 +3,7 @@
 // No proprietary game image or external overlay. The bytes are embedded in the streamed texture.
 (function(){
  const sprites=Object.freeze({
-  halo:'Halou auriu neted',column:'Coloană luminoasă',ribbon:'Val de lumină',ring:'Inel eliptic neted',crown:'Arc superior',glint:'Reflex stelat fin',surge:'Undă de lumină fluidă',wash:'Lumină ambientală soft',silk:'Văl de lumină fluid',lootbeam:'Rază verticală · Loot Beacon'
+  halo:'Halou auriu neted',column:'Coloană luminoasă',ribbon:'Val de lumină',ring:'Inel eliptic neted',crown:'Arc superior',glint:'Reflex stelat fin',surge:'Undă de lumină fluidă',wash:'Lumină ambientală soft',silk:'Văl de lumină fluid',lootbeam:'Rază verticală · Loot Beacon',medplus:'Cruce medicală + netedă'
  });
  const S=128,PIX=S*S*4,cl=(x)=>Math.max(0,Math.min(1,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},gauss=(x,w)=>Math.exp(-((x/w)**2));
  function paint(style){
@@ -48,6 +48,13 @@
      const width=.29+.13*gauss(v+.18,.62);
      const tip=sm((1-Math.abs(v))*2.6)*sm((1-Math.abs(u))*3.8);
      a=(.69*gauss(w,width)+.29*gauss(w,width*1.72))*tip;
+    }
+    if(style==='medplus'){
+     // Original rounded mathematical cross. Thin feathered outline and restrained glow.
+     const sd=(x,y,bx,by,rr)=>{const a=Math.abs(x)-bx+rr,b=Math.abs(y)-by+rr;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-rr};
+     const d=Math.min(sd(u,v,.19,.61,.045),sd(u,v,.61,.19,.045));
+     const core=sm((.024-d)/.048),glow=gauss(Math.max(0,d),.125)*.23;
+     a=(core*.95+glow*(1-core))*sm((1-r)*6);
     }
     if(style==='lootbeam'){
      // Taper and feather both tips (native sprites may mirror their UVs).

@@ -4,7 +4,7 @@
 function nativeExport(p,rawScale=1){
  const n=p.name;if(!/^[a-z0-9_]{1,48}$/.test(n))throw Error('Invalid dictionary name');
  const finite=(v,min,max,d)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;
- if(p.playback==='reward')return rewardExport(p,rawScale);
+ if(['reward','heal'].includes(p.playback))return rewardExport(p,rawScale);
  const dual=p.format==='fivem-vfx-project-v3',nativeLight=p.nativeLight===true,blink=p.blink?.enabled===true,distance=finite(p.blink?.distance,1.2,6,3.5),at=Math.round(finite(p.blink?.delay,.05,.6,.24)*1000),scale=finite(rawScale,.05,4,1);
  const manifest="fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n";
  const lua=`-- Experimental development-only visual preview. Local NPC only; no player teleport.
@@ -99,9 +99,14 @@ function rewardExport(p,rawScale){
  const finite=(v,min,max,d)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;
  const scale=finite(rawScale,.05,4,1),delay=Math.round(finite(p.sequenceDelay,.05,.6,.46)*1000),nativeLight=p.nativeLight===true;
  const flow=p.layers.some(l=>l.sprite==='surge');
+ const heal=p.playback==='heal';if(heal&&!['bandage','medkit'].includes(p.healKind))throw Error('Invalid heal kind');
+ const kit=p.healKind==='medkit',event=heal?'fivemro:healVfx:'+p.healKind:'fivemro:rewardVfx:play',command=heal?(kit?'healmedkitvfx':'healbandagevfx'):'rewardvfx',convar=heal?'vfx_heal_preview_enabled':'vfx_reward_preview_enabled';
+ const category=heal?(kit?'Medkit':'Bandage'):'Reward';
+ const power=heal?(kit?'1.45*pulse(ms, 150, 750) + 1.0*pulse(ms-phaseDelay, 180, 680)':'0.85*pulse(ms, 150, 490) + 0.45*pulse(ms-phaseDelay, 160, 510)'):(flow?'1.45*pulse(ms, 130, 630) + 1.15*pulse(ms-phaseDelay, 180, 640)':'2.3*pulse(ms, 70, 430) + 2.8*pulse(ms-phaseDelay, 65, 560)');
+ const lightColor=heal?'104,255,158':flow?'218,244,154':'255,199,92',lightRange=heal?(kit?'3.0':'1.8'):flow?'3.2':'4.0';
  const tail=Math.ceil(1000*(Math.max(p.duration,...p.layers.filter(l=>l.enabled!==false).map(l=>Math.min(l.delay+l.window,p.duration)+l.life*(1+l.variance*.28)))+delay/1000+.25));
  const manifest="fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n";
- const lua=`-- Visual-only experimental reward confirmation. No economy, inventory or roll logic.
+ const lua=`-- Visual-only experimental ${category} confirmation. No health, economy or inventory modifications.
 local dict = '${n}'
 local firstRule, secondRule = '${n}_departure', '${n}_arrival'
 local phaseDelay, totalMs, scale = ${delay}, ${tail}, ${scale.toFixed(3)}
@@ -121,13 +126,13 @@ local function play()
             RequestNamedPtfxAsset(dict); loaded = true
             local deadline = GetGameTimer() + 5000
             while not HasNamedPtfxAssetLoaded(dict) and GetGameTimer() < deadline do Wait(0) end
-            if not HasNamedPtfxAssetLoaded(dict) then error('Reward YPT failed to load') end
+            if not HasNamedPtfxAssetLoaded(dict) then error('${category} YPT failed to load') end
             if ped ~= PlayerPedId() or IsEntityDead(ped) then return end
             -- Ped origin is above the feet; offset the ground-authored graph down.
             local function burst(rule)
                 UseParticleFxAssetNextCall(dict)
                 local started = StartParticleFxNonLoopedOnEntity(rule, ped, 0.0, 0.0, -0.90, 0.0, 0.0, 0.0, scale, false, false, false)
-                if not started or started == 0 then error('Reward rule failed: '..rule) end
+                if not started or started == 0 then error('${category} rule failed: '..rule) end
             end
             local start = GetGameTimer()
             burst(firstRule)
@@ -143,28 +148,35 @@ local function play()
                         local power = t < rise and t / rise or 1 - (t - rise) / fall
                         return power * power
                     end
-                    local power = ${flow?'1.45*pulse(ms, 130, 630) + 1.15*pulse(ms-phaseDelay, 180, 640)':'2.3*pulse(ms, 70, 430) + 2.8*pulse(ms-phaseDelay, 65, 560)'}
-                    if power > 0 then DrawLightWithRange(pos.x,pos.y,pos.z+0.20,${flow?'218,244,154':'255,199,92'},${flow?'3.2':'4.0'}*scale,power) end
+                    local power = ${power}
+                    if power > 0 then DrawLightWithRange(pos.x,pos.y,pos.z+0.20,${lightColor},${lightRange}*scale,power) end
                 end
                 Wait(0)
             end
         end)
         release()
-        if not ok then print('[Reward VFX] '..tostring(err)) end
+        if not ok then print('[${category} VFX] '..tostring(err)) end
     end)
 end
-RegisterNetEvent('fivemro:rewardVfx:play', function()
+RegisterNetEvent('${event}', function()
     if source ~= 65535 then return end
     play()
 end)
-RegisterCommand('rewardvfx', function()
-    if GetConvarInt('vfx_reward_preview_enabled', 0) == 1 then play() end
+RegisterCommand('${command}', function()
+    if GetConvarInt('${convar}', 0) == 1 then play() end
 end, false)
 AddEventHandler('onResourceStop', function(resource)
     if resource == GetCurrentResourceName() then release() end
 end)
 `;
- const readme=`Reward Ascension · visual-only / Qbox & QBCore independent.
+ const readme=heal?`${category} self-heal · VISUAL ONLY / standalone, Qbox and QBCore independent.
+Legacy RSC7/68 YPT validated via RageKit; native engine validation still required.
+On a development server: ensure the folder, setr ${convar} 1, use /${command}.
+After the trusted medical/item server logic has finished validating and applying healing successfully, trigger:
+  TriggerClientEvent('${event}', playerSource)
+This resource makes NO health, inventory, item, progress bar or ped animation changes. The two medical resources use separate events and may be enabled together. The effect is recipient-local only, not synchronized to observers; optional green dynamic light is native-only. Duplicate plays of the same effect while busy are ignored. Test the actual visual placement, shaders, attachment and timing in FiveM before production.
+Disable the preview convar after testing.
+`:`Reward Ascension · visual-only / Qbox & QBCore independent.
 Experimental Legacy RSC7/68 YPT validated via RageKit; not tested in native GTA/FiveM. Use an isolated development server first.
 Place this folder in resources, then ensure the folder. For development testing only: setr vfx_reward_preview_enabled 1 and run /rewardvfx.
 After the actual reward is credited successfully on the SERVER, use:

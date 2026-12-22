@@ -2,6 +2,58 @@
   "format": "fivem-vfx-catalog-v1",
   "items": [
     {
+      "id": "heal-bandage-v1",
+      "title": "Self Heal · Bandage",
+      "subtitle": "Green Mend",
+      "version": "v1",
+      "release": "v17",
+      "desc": "Puls verde discret la nivelul trunchiului, cruci medicale luminoase care urcă și se estompează.",
+      "tags": [
+        "Heal",
+        "Bandaj",
+        "Verde",
+        "+"
+      ],
+      "playback": "heal",
+      "latest": true,
+      "layers": 6,
+      "edit": true,
+      "sample": 0.65,
+      "ypt": "fivemro_heal_bandage_v1.ypt",
+      "zip": "fivemro-heal-bandage-v1-preview.zip",
+      "preset": "heal-bandage-preset.js",
+      "thumb": "thumbs/heal-bandage-v1.webp",
+      "bytes": 38501,
+      "sha256": "23081dde15f64f59defa8139febb31acada647313e6898eeef9522b15670d88d",
+      "project": "projects/heal-bandage-v1.json"
+    },
+    {
+      "id": "heal-medkit-v1",
+      "title": "Self Heal · Medkit",
+      "subtitle": "Emerald Recovery",
+      "version": "v1",
+      "release": "v17",
+      "desc": "Aură verde amplă, unde de vindecare în jurul corpului, cruci ascendente și o cruce principală de confirmare.",
+      "tags": [
+        "Heal",
+        "Trusă medicală",
+        "Verde",
+        "+"
+      ],
+      "playback": "heal",
+      "latest": true,
+      "layers": 10,
+      "edit": true,
+      "sample": 0.9,
+      "ypt": "fivemro_heal_medkit_v1.ypt",
+      "zip": "fivemro-heal-medkit-v1-preview.zip",
+      "preset": "heal-medkit-preset.js",
+      "thumb": "thumbs/heal-medkit-v1.webp",
+      "bytes": 70635,
+      "sha256": "4a8a08d93cf964ad3e52d50ffc5d95107c1ddb799d0597ed37e21d3a216f75b7",
+      "project": "projects/heal-medkit-v1.json"
+    },
+    {
       "id": "reward-ascension-v5",
       "title": "Reward Ascension V5",
       "subtitle": "Cashflow · Loot Beacon",
@@ -15,7 +67,6 @@
         "19.5 m"
       ],
       "playback": "reward",
-      "latest": true,
       "layers": 12,
       "edit": true,
       "sample": 0.48,

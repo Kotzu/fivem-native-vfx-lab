@@ -24,10 +24,10 @@
   img.src=localUrl(e.thumb);img.alt='Cadru din efectul '+e.title+' · '+e.subtitle;img.loading='lazy';media.append(img,node('span','lib-version',e.version.toUpperCase()));
   if(e.latest)media.append(node('span','lib-latest','CEA MAI NOUĂ'));
   const body=node('div','lib-card-body'),head=node('div','lib-card-title'),title=node('div');title.append(node('h3','',e.title),node('p','',e.subtitle));head.append(title);
-  body.append(head,node('p','lib-card-desc',e.desc),tags(e.tags),meta([e.layers+' emitters',e.playback==='reward'?'Reward · fără blink':e.ms?e.ms+' ms blink':'YPT original',Math.round(e.bytes/1024)+' KB']));
+  body.append(head,node('p','lib-card-desc',e.desc),tags(e.tags),meta([e.layers+' emitters',e.playback==='heal'?'Self heal':e.playback==='reward'?'Reward · fără blink':e.ms?e.ms+' ms blink':'YPT original',Math.round(e.bytes/1024)+' KB']));
   const actions=node('div','lib-card-actions'),foot=node('div','lib-card-foot');
   // Original releases stay immutable and use their own original inspector/compiler.
-  actions.append(anchor('Previzualizează',e.playback==='reward'?new URL('?effect='+encodeURIComponent(e.id),release(e)):release(e),{cls:'lib-open'}));
+  actions.append(anchor('Previzualizează',['reward','heal'].includes(e.playback)?new URL('?effect='+encodeURIComponent(e.id),release(e)):release(e),{cls:'lib-open'}));
   if(e.edit)actions.append(btn(e.migrated?'Editează copie*':'Editează copie',()=>openPublished(e)));
   foot.append(anchor('YPT original',new URL(e.ypt,release(e)),{download:e.ypt}));
   if(e.zip)foot.append(anchor('Resource ZIP',new URL(e.zip,release(e)),{download:e.zip}));
@@ -42,7 +42,7 @@
   const body=node('div','lib-card-body'),head=node('div','lib-card-title'),title=node('div');
   title.append(node('h3','',e.title),node('p','',e.project.name));head.append(title);
   const description='Salvat '+date(e.createdAt)+'. Copia rămâne independentă de efectele publicate.';
-  body.append(head,node('p','lib-card-desc',description),tags(['Proiect personal']),meta([e.project.layers.length+' layere',e.project.playback==='reward'?'Reward · 2 impulsuri':e.project.blink.enabled?Math.round(e.project.blink.delay*1000)+' ms blink':'Fără blink']));
+  body.append(head,node('p','lib-card-desc',description),tags(['Proiect personal']),meta([e.project.layers.length+' layere',e.project.playback==='heal'?'Self heal · 2 impulsuri':e.project.playback==='reward'?'Reward · 2 impulsuri':e.project.blink.enabled?Math.round(e.project.blink.delay*1000)+' ms blink':'Fără blink']));
   const actions=node('div','lib-card-actions');actions.append(btn('Deschide în Studio',()=>{try{loadGraph(e.project,e.title);report('Proiect local deschis. Salvează o nouă copie pentru orice modificări.','ok')}catch(err){report(err.message,'failed')}},'primary'),btn('Export JSON',()=>api.download(JSON.stringify(e.project,null,2),e.project.name+'.json','application/json')));
   body.append(actions);card.append(media,body);return card;
  }
