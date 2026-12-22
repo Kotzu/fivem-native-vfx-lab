@@ -110,10 +110,11 @@
   applyBlink({...p.blink,enabled:!s.rewardSequence&&p.blink.enabled});updateRewardControls();
  }
  function updateRewardControls(){
-  const labels=s.smoothReward?['Inel inițial','Ascensiune','Coroană','Halou ascendent','Lumină reziduală','Disipare']:s.rewardSequence?['Flash','Ascensiune','Explozie','Coroană','Ploaie aurie','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
+  const flow=s.smoothReward&&layers.some(l=>l.sprite==='surge');
+  const labels=flow?['Impuls la sol','Mai multă lumină','Val ascendent','Ecou de lumină','Estompare','Disipare']:s.smoothReward?['Inel inițial','Ascensiune','Coroană','Halou ascendent','Lumină reziduală','Disipare']:s.rewardSequence?['Flash','Ascensiune','Explozie','Coroană','Ploaie aurie','Disipare']:['Încărcare','Implozie · inspect','Blink · inspect','Sosirea · inspect','Reapariție','Disipare · inspect'];
   ['charge','departure','transition','arrival','reveal','tail'].forEach((x,i)=>id('inspect-'+x).textContent=labels[i]);
   id('phaseDeparture').textContent=s.rewardSequence?'Ascensiune':'Plecarea';id('phaseArrival').textContent=s.rewardSequence?'Confirmare':'Sosirea';
-  id('nativeBlink').disabled=s.rewardSequence;id('rewardInfo').hidden=!s.rewardSequence;
+  id('nativeBlink').disabled=s.rewardSequence;id('rewardInfo').hidden=!s.rewardSequence;id('rewardInfo').textContent=flow?'Reward · impulsuri suprapuse, fără întrerupere sau deplasare.':'Reward · 2 impulsuri pe același personaj; fără deplasare.';
   id('studioIntro').textContent=s.rewardSequence?' · Previzualizare reward pe personaj, fără teleportare. Exportă YPT sau Resource ZIP.':' · Editează layerele, verifică blink-ul pe modelul 3D și exportă YPT.';
  }
  window.updateRewardControls=updateRewardControls;

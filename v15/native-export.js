@@ -1,0 +1,180 @@
+'use strict';
+// Export the SAME decoded YPT and browser timing as an isolated, local NPC preview.
+(function(){
+function nativeExport(p,rawScale=1){
+ const n=p.name;if(!/^[a-z0-9_]{1,48}$/.test(n))throw Error('Invalid dictionary name');
+ const finite=(v,min,max,d)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;
+ if(p.playback==='reward')return rewardExport(p,rawScale);
+ const dual=p.format==='fivem-vfx-project-v3',nativeLight=p.nativeLight===true,blink=p.blink?.enabled===true,distance=finite(p.blink?.distance,1.2,6,3.5),at=Math.round(finite(p.blink?.delay,.05,.6,.24)*1000),scale=finite(rawScale,.05,4,1);
+ const manifest="fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n";
+ const lua=`-- Experimental development-only visual preview. Local NPC only; no player teleport.
+local dict = '${n}'
+local blink = ${blink}
+local departureRule, arrivalRule = '${dual?n+'_departure':n}', '${dual?n+'_arrival':n}'
+local nativeLight = ${nativeLight}
+local distance, blinkAt, scale = ${distance.toFixed(3)}, ${at}, ${scale.toFixed(3)}
+local ped, busy, loaded = 0, false, false
+local function cleanup()
+    if ped ~= 0 and DoesEntityExist(ped) then DeleteEntity(ped) end
+    ped = 0
+    if loaded then RemoveNamedPtfxAsset(dict); loaded = false end
+end
+local function ground(p)
+    local found, z = GetGroundZFor_3dCoord(p.x, p.y, p.z + 2.0, false)
+    if not found then error('Ground not loaded; test outside in a clear area') end
+    return vector3(p.x, p.y, z)
+end
+local function burst(p, rule)
+    UseParticleFxAssetNextCall(dict)
+    local ok = StartParticleFxNonLoopedAtCoord(rule, p.x, p.y, p.z, 0.0, 0.0, 0.0, scale, false, false, false)
+    print('[VFX preview] '..rule..' native PTFX start = '..tostring(ok))
+    if not ok or ok == 0 then error('Native particle did not start') end
+end
+RegisterCommand('vfxpreview', function()
+    if GetConvarInt('vfx_preview_enabled', 0) ~= 1 or busy then return end
+    busy = true
+    local ok, err = pcall(function()
+        cleanup()
+        local hash = joaat('mp_m_freemode_01')
+        RequestModel(hash)
+        local deadline = GetGameTimer() + 5000
+        while not HasModelLoaded(hash) and GetGameTimer() < deadline do Wait(0) end
+        if not HasModelLoaded(hash) then SetModelAsNoLongerNeeded(hash); error('Freemode model failed to load') end
+        local me = PlayerPedId()
+        local a = ground(GetOffsetFromEntityInWorldCoords(me, blink and -distance/2 or 0.0, 4.0, 0.0))
+        local b = blink and ground(GetOffsetFromEntityInWorldCoords(me, distance/2, 4.0, 0.0)) or a
+        ped = CreatePed(4, hash, a.x, a.y, a.z+0.03, GetEntityHeading(me) + 180.0, false, false)
+        SetModelAsNoLongerNeeded(hash)
+        if ped == 0 or not DoesEntityExist(ped) then error('Ped failed to spawn') end
+        SetPedDefaultComponentVariation(ped)
+        SetEntityAsMissionEntity(ped, true, true)
+        SetEntityInvincible(ped, true)
+        SetBlockingOfNonTemporaryEvents(ped, true)
+        SetEntityCollision(ped, false, false)
+        FreezeEntityPosition(ped, true)
+        RequestNamedPtfxAsset(dict); loaded = true
+        deadline = GetGameTimer() + 5000
+        while not HasNamedPtfxAssetLoaded(dict) and GetGameTimer() < deadline do Wait(0) end
+        if not HasNamedPtfxAssetLoaded(dict) then error('VFX asset failed to load: '..dict) end
+        Wait(350)
+        local start = GetGameTimer()
+        local function lights(ms)
+            if not nativeLight then return end
+            local function pulse(point,t,rise,fall)
+                if t<0 or t>rise+fall then return end
+                local intensity=t<rise and t/rise or math.max(0,1-(t-rise)/fall)
+                intensity=intensity*intensity
+                DrawLightWithRange(point.x,point.y,point.z+1.05,55,225,110,3.8*scale,2.1*intensity)
+            end
+            pulse(a,ms,120,190)
+            if blink then pulse(b,ms-blinkAt,38,280) end
+        end
+        local function untilMs(ms)
+            while GetGameTimer() - start < ms do lights(GetGameTimer()-start);Wait(0) end
+            if not DoesEntityExist(ped) then error('Preview ped no longer exists') end
+        end
+        burst(a, departureRule)
+        if blink then
+            local offset = GetEntityCoords(ped).z - a.z
+            untilMs(math.max(0,blinkAt-45)); SetEntityVisible(ped, false, false)
+            untilMs(blinkAt); SetEntityCoordsNoOffset(ped, b.x, b.y, b.z+offset, false, false, false); burst(b, arrivalRule)
+            untilMs(blinkAt+45); SetEntityVisible(ped, true, false)
+        end
+        untilMs(blinkAt+720)
+        Wait(1800)
+    end)
+    cleanup(); busy = false
+    if not ok then print('[VFX preview] '..tostring(err)) end
+end, false)
+AddEventHandler('onResourceStop', function(resource)
+    if resource == GetCurrentResourceName() then cleanup() end
+end)
+`;
+ const readme='Experimental Legacy RSC7/68 YPT. RageKit readback verified; engine shader/native runtime not verified. Do not deploy in production. In an isolated development server: place folder in resources, setr vfx_preview_enabled 1, ensure '+n+'_preview, use /vfxpreview from flat ground to create a temporary local Freemode ped. The compiled departure rule is played at ground height at departure'+(blink?' and the distinct arrival rule plays with '+at+' ms transition and '+distance+' m distance.':' only.')+' No Qbox/QBCore dependencies. No player teleport or owner permissions. Native timing is quantized by game ticks. Dynamic world light is optional and native-only; it is not shown in the browser preview.\n';
+ return {manifest,lua,readme};
+}
+
+function rewardExport(p,rawScale){
+ const n=p.name;
+ const finite=(v,min,max,d)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;
+ const scale=finite(rawScale,.05,4,1),delay=Math.round(finite(p.sequenceDelay,.05,.6,.46)*1000),nativeLight=p.nativeLight===true;
+ const flow=p.layers.some(l=>l.sprite==='surge');
+ const tail=Math.ceil(1000*(Math.max(p.duration,...p.layers.filter(l=>l.enabled!==false).map(l=>Math.min(l.delay+l.window,p.duration)+l.life*(1+l.variance*.28)))+delay/1000+.25));
+ const manifest="fx_version 'cerulean'\ngame 'gta5'\nclient_script 'client.lua'\n";
+ const lua=`-- Visual-only experimental reward confirmation. No economy, inventory or roll logic.
+local dict = '${n}'
+local firstRule, secondRule = '${n}_departure', '${n}_arrival'
+local phaseDelay, totalMs, scale = ${delay}, ${tail}, ${scale.toFixed(3)}
+local dynamicLight = ${nativeLight}
+local busy, loaded = false, false
+local function release()
+    if loaded then RemoveNamedPtfxAsset(dict); loaded = false end
+    busy = false
+end
+local function play()
+    if busy then return end
+    busy = true
+    CreateThread(function()
+        local ok, err = pcall(function()
+            local ped = PlayerPedId()
+            if ped == 0 or not DoesEntityExist(ped) or IsEntityDead(ped) then return end
+            RequestNamedPtfxAsset(dict); loaded = true
+            local deadline = GetGameTimer() + 5000
+            while not HasNamedPtfxAssetLoaded(dict) and GetGameTimer() < deadline do Wait(0) end
+            if not HasNamedPtfxAssetLoaded(dict) then error('Reward YPT failed to load') end
+            if ped ~= PlayerPedId() or IsEntityDead(ped) then return end
+            -- Ped origin is above the feet; offset the ground-authored graph down.
+            local function burst(rule)
+                UseParticleFxAssetNextCall(dict)
+                local started = StartParticleFxNonLoopedOnEntity(rule, ped, 0.0, 0.0, -0.90, 0.0, 0.0, 0.0, scale, false, false, false)
+                if not started or started == 0 then error('Reward rule failed: '..rule) end
+            end
+            local start = GetGameTimer()
+            burst(firstRule)
+            local playedSecond = false
+            while GetGameTimer() - start < totalMs do
+                if ped ~= PlayerPedId() or not DoesEntityExist(ped) or IsEntityDead(ped) then return end
+                local ms = GetGameTimer() - start
+                if not playedSecond and ms >= phaseDelay then burst(secondRule); playedSecond = true end
+                if dynamicLight then
+                    local pos = GetEntityCoords(ped)
+                    local function pulse(t, rise, fall)
+                        if t < 0 or t > rise + fall then return 0 end
+                        local power = t < rise and t / rise or 1 - (t - rise) / fall
+                        return power * power
+                    end
+                    local power = ${flow?'1.45*pulse(ms, 130, 630) + 1.15*pulse(ms-phaseDelay, 180, 640)':'2.3*pulse(ms, 70, 430) + 2.8*pulse(ms-phaseDelay, 65, 560)'}
+                    if power > 0 then DrawLightWithRange(pos.x,pos.y,pos.z+0.20,${flow?'218,244,154':'255,199,92'},${flow?'3.2':'4.0'}*scale,power) end
+                end
+                Wait(0)
+            end
+        end)
+        release()
+        if not ok then print('[Reward VFX] '..tostring(err)) end
+    end)
+end
+RegisterNetEvent('fivemro:rewardVfx:play', function()
+    if source ~= 65535 then return end
+    play()
+end)
+RegisterCommand('rewardvfx', function()
+    if GetConvarInt('vfx_reward_preview_enabled', 0) == 1 then play() end
+end, false)
+AddEventHandler('onResourceStop', function(resource)
+    if resource == GetCurrentResourceName() then release() end
+end)
+`;
+ const readme=`Reward Ascension · visual-only / Qbox & QBCore independent.
+Experimental Legacy RSC7/68 YPT validated via RageKit; not tested in native GTA/FiveM. Use an isolated development server first.
+Place this folder in resources, then ensure the folder. For development testing only: setr vfx_reward_preview_enabled 1 and run /rewardvfx.
+After the actual reward is credited successfully on the SERVER, use:
+  TriggerClientEvent('fivemro:rewardVfx:play', playerSource)
+Target only the recipient, never -1. Enable only one reward VFX resource at a time; all reward revisions use the same event name. This resource does not award money or items and never registers a server event, calculates chance, changes inventory, controls the ped or teleports. It uses local non-looped PTFX attached to the recipient ped, not synchronized to observers. If a second visual arrives during the first it is ignored (the actual reward is unaffected).
+Two pulses ${delay} ms apart; the same YPT was decoded in the browser. Actual shader appearance, attachment height and movement must be verified inside FiveM.
+Disable the convar for production (after native validation). Optional dynamic light is native-only.
+`;
+ return {manifest,lua,readme};
+}
+
+if(typeof window!=='undefined')window.makeNativeExport=nativeExport;else module.exports=nativeExport;
+})();

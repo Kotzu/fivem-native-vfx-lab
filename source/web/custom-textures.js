@@ -3,7 +3,7 @@
 // No proprietary game image or external overlay. The bytes are embedded in the streamed texture.
 (function(){
  const sprites=Object.freeze({
-  halo:'Halou auriu neted',column:'Coloană luminoasă',ribbon:'Val de lumină',ring:'Inel eliptic neted',crown:'Arc superior',glint:'Reflex stelat fin'
+  halo:'Halou auriu neted',column:'Coloană luminoasă',ribbon:'Val de lumină',ring:'Inel eliptic neted',crown:'Arc superior',glint:'Reflex stelat fin',surge:'Undă de lumină fluidă',wash:'Lumină ambientală soft',silk:'Văl de lumină fluid'
  });
  const S=128,PIX=S*S*4,cl=(x)=>Math.max(0,Math.min(1,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},gauss=(x,w)=>Math.exp(-((x/w)**2));
  function paint(style){
@@ -34,6 +34,20 @@
      const ax=u/.82,ay=(v+.17)/.62,e=Math.hypot(ax,ay),d=e-1;
      const upper=sm((-.10-v)*5.5),edge=sm((1-Math.abs(u))*6.5);
      a=(.91*gauss(d,.045)+.40*gauss(d,.12))*upper*edge*sm((1-Math.abs(v))*7);
+    }
+    if(style==='surge'){
+     const e=Math.hypot(u/.83,v/.57),d=e-1;
+     const weight=.52+.48*sm((v+.45)/.85);
+     a=(.77*gauss(d,.085)+.42*gauss(d,.22)+.14*gauss(e,.78))*weight*sm((1-Math.abs(u))*6)*sm((1-Math.abs(v))*6);
+    }
+    if(style==='wash'){
+     a=(.43*gauss(r,.66)+.22*gauss(u,.45)*gauss(v,.72))*sm((1-r)*3.2);
+    }
+    if(style==='silk'){
+     const mid=.19*Math.sin(v*2.35+.2),w=u-mid;
+     const width=.29+.13*gauss(v+.18,.62);
+     const tip=sm((1-Math.abs(v))*2.6)*sm((1-Math.abs(u))*3.8);
+     a=(.69*gauss(w,width)+.29*gauss(w,width*1.72))*tip;
     }
     if(style==='glint'){
      // Small soft central highlight, no noisy grain or hard pixel edges.

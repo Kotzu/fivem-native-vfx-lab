@@ -2,6 +2,32 @@
   "format": "fivem-vfx-catalog-v1",
   "items": [
     {
+      "id": "reward-ascension-v4",
+      "title": "Reward Ascension V4",
+      "subtitle": "Cashflow",
+      "version": "v4",
+      "release": "v15",
+      "desc": "Val alb-auriu și verde cash, ascensiune lină și ecou suprapus. Texturi difuze, fără scântei sau coroană.",
+      "tags": [
+        "Reward",
+        "GTA",
+        "Verde cash",
+        "Fluid"
+      ],
+      "playback": "reward",
+      "latest": true,
+      "layers": 10,
+      "edit": true,
+      "sample": 0.6,
+      "ypt": "fivemro_reward_ascension_v4.ypt",
+      "zip": "fivemro-reward-ascension-v4-preview.zip",
+      "preset": "reward-flow-preset.js",
+      "thumb": "thumbs/reward-ascension-v4.webp",
+      "bytes": 84031,
+      "sha256": "6125aa26675f0c2fb17e7004fa83891e1a1f98e9f30fdf4e15d6295b079ad366",
+      "project": "projects/reward-ascension-v4.json"
+    },
+    {
       "id": "reward-ascension-v3",
       "title": "Reward Ascension V3",
       "subtitle": "Radiant Coronation",
@@ -15,7 +41,6 @@
         "Smooth"
       ],
       "playback": "reward",
-      "latest": true,
       "layers": 13,
       "edit": true,
       "sample": 0.65,

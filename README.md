@@ -17,6 +17,9 @@ The high-impact celebratory version has 16 emitters, a dual floor spark wave, a 
 ### Reward Ascension V3 — Radiant Coronation
 Replaces granular fireworks with cohesive white-gold shafts, clean luminous rings, a rising halo and a crown arc. Thirteen emitters and around 31 concurrent large, smooth sprites in the sample frames. The six authored, supersampled analytic sprite types are embedded as RGBA pixels in the generated Legacy YPT (four-times subpixel sampling per axis, no Rockstar textures). The editor exposes each smooth sprite type and recompiles, patches the GENERATED dictionary using validated size/offset fields, then decodes that exact output via RageKit before enabling export. The native ZIP includes the same binary. The rings are billboard textures, not actual 3D ground decals. Direct preview: `/v14/?effect=reward-ascension-v3`. Older versions remain immutable. Optional native-only golden illumination remains enabled; GTA runtime and shader validation remain necessary.
  
+### Reward Ascension V4 — Cashflow
+GTA-inspired white-gold to cash-green reward feedback. Ten emitters, three additional smooth analytic sprite styles (soft surge, silk and wash), no fireworks, crown or scattered sparkles. Two native rules overlap at the same origin with a 300 ms delay so the secondary wave follows the first from feet to upper body. Optional native-only complementary green-white illumination. The moving ellipses are billboard textures, not planar decals. Direct preview: `/v15/?effect=reward-ascension-v4`. Existing releases remain unchanged; real GTA engine validation is still required. Visual-only resource, no award logic or production changes.
+
 ## Native VFX Workbench
 The separate `native-lab/fivem_vfx_native_lab` resource uses the actual GTA world, Freemode male/female peds, particle natives and scripted camera. Compose stock or streamed particle effects, test departure/arrival movement of a client-local NPC, adjust native scale/tint/alpha/rotation/timing, and save native playback presets. Production server files are untouched. Download the ZIP from the browser editor or source in this repository. Read the included README for isolated, opt-in installation and validation. Mocked Lua 5.4 tests pass; the actual game has NOT been executed. This is not a replacement for the GTA runtime or an assertion of native visual parity.
 
@@ -53,6 +56,8 @@ node tools/compile-effect.cjs web/reward-celebration-preset.js
 node tests/reward-v2-test.cjs
 node tools/compile-effect.cjs web/reward-radiance-preset.js
 node tests/reward-v3-test.cjs
+node tools/compile-effect.cjs web/reward-flow-preset.js
+node tests/reward-v4-test.cjs
 node tools/build-library.cjs
 node tools/build-library-preview.cjs  # Python Pillow required
 node tests/library-test.cjs
@@ -60,7 +65,7 @@ python tests/run-lua-test.py
 node tools/make-native-preview.cjs /tmp/fivemro_owner_void_v6_preview
 python tools/pack.py --output standalone.html
 ```
-For the hosted site the root index references assets under v14/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
+For the hosted site the root index references assets under v15/; those files are compiled artifacts and source web/ contains the original HTML/CSS/JS. On a static host serve the WASM from the same directory as the engine JS. The source licenses are preserved.
 
 ## References to native tooling
 - [Cfx Catalyst](https://docs.fivem.net/docs/catalyst/) — official native particle editor, node graph, keyframes and Legacy/Enhanced exports. Import the generated YPT for validation; this lab does not claim Catalyst validation has been performed.
