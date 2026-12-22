@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {makeSoftwareRenderer} from './software.js';
 
 const $=id=>document.getElementById(id);
 const note=(s='',error=false)=>{$('notice').textContent=s;$('notice').classList.toggle('error',error)};
@@ -12,7 +13,7 @@ const state={sex:null,ped:null,bones:new Map(),rest:[],item:null,rule:'',names:[
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x171b21);scene.fog=new THREE.Fog(0x171b21,13,39);
 const camera=new THREE.PerspectiveCamera(47,1,.045,100);camera.position.set(3.2,2.1,5.6);
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$('canvas'),antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.4));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;}catch(e){note('WebGL indisponibil: '+e.message,true);throw e}
+try{renderer=new THREE.WebGLRenderer({canvas:$('canvas'),antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.4));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;}catch(e){renderer=makeSoftwareRenderer($('canvas'),()=>({arena,actor,fxGroup,skelGroup,lightMode:state.light}));note('WebGL indisponibil. Preview software al geometriei reale și YPT; calitate redusă.');}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;controls.dampingFactor=.1;controls.minDistance=1.1;controls.maxDistance=32;controls.maxPolarAngle=Math.PI*.48;controls.enablePan=true;controls.update();
 const ambient=new THREE.HemisphereLight(0xd0e1ff,0x353942,1.3);scene.add(ambient);
 const key=new THREE.DirectionalLight(0xe4eeff,3.8);key.position.set(-4,7,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:35});key.shadow.normalBias=.025;key.shadow.bias=-.00015;scene.add(key,key.target);
@@ -78,7 +79,7 @@ async function loadPed(sex,file=null){
  mixer=gltf.animations.length?new THREE.AnimationMixer(root):null;for(const o of Array.from($('pose').options).filter(o=>o.value.startsWith('clip:')))o.remove();gltf.animations.forEach((c,i)=>$('pose').add(new Option(c.name||'Clip '+(i+1),'clip:'+i)));state.clips=gltf.animations;
  $('pedBadge').textContent=label+' · '+state.bones.size+' bones';$('pedStatus').textContent=label+' · '+mesh+' skinned/mesh · '+state.bones.size+' bones · '+(file?'local':'GTAX, sursă externă');$('empty').hidden=true;
  document.querySelectorAll('[data-ped]').forEach(x=>x.classList.toggle('selected',x.dataset.ped===sex));
- note('Model încărcat. Atașamentele folosesc transformările skeleton-ului; animațiile procedurale sunt doar pentru test.');
+ note('Model încărcat. Atașamentele folosesc bone-urile reale. '+(renderer.isSoftware?'CPU preview: texturi eșantionate și umbre aproximate.':'Animațiile procedurale sunt doar pentru test.'));
  cameraPreset('front');
  }catch(e){if(token!==modelRequest)return;$('pedStatus').textContent='Import eșuat · '+e.message;$('empty').hidden=!!state.ped;note('Nu pot încărca '+label+'. Dacă sursa blochează CORS, importă un GLB autorizat local. '+e.message,true);}
  finally{if(token===modelRequest)state.loading=false;}
@@ -185,7 +186,7 @@ async function loadEffect(item,localFile=null){
 }
 $('yptFile').onchange=e=>{const f=e.target.files[0];if(f)loadEffect({id:'local-'+Date.now(),title:f.name,subtitle:'Local import',ypt:f.name},f);e.target.value=''};
 async function bootEngine(){
- try{engine=await createRageKit({locateFile:n=>'../v12/'+n});$('engine').textContent='RageKit WASM · ready';$('engineDot').classList.add('ready');const r=await fetch(catalogURL);if(!r.ok)throw Error('Catalog HTTP '+r.status);const data=await r.json();state.items=data.items.filter(x=>x.ypt&&x.release);renderLibrary();const first=state.items.find(i=>i.id==='heal-bandage-hands-v2')||state.items[0];if(first)await loadEffect(first);state.playing=false;state.time=0;updatePlay();}
+ try{engine=await createRageKit({locateFile:n=>'../v12/'+n});$('engine').textContent='RageKit WASM · '+(renderer.isSoftware?'CPU preview':'WebGL');$('engineDot').classList.add('ready');const r=await fetch(catalogURL);if(!r.ok)throw Error('Catalog HTTP '+r.status);const data=await r.json();state.items=data.items.filter(x=>x.ypt&&x.release);renderLibrary();const first=state.items.find(i=>i.id==='heal-bandage-hands-v2')||state.items[0];if(first)await loadEffect(first);state.playing=false;state.time=0;updatePlay();}
  catch(e){$('engine').textContent=engine?'Catalog unavailable':'RageKit unavailable';note('Inițializare: '+e.message,true);}
 }
 function nativeConfig(){const item=state.item;const ids=anchorIds().map(x=>x==='root'?null:Number(x));if(ids.some(x=>x!==null&&!Number.isInteger(x)))throw Error('Bone-ul selectat nu are un ID numeric GTA.');return {format:'fivem-ro-devkit-attachment-v1',dictionary:item.ypt.replace(/\.ypt$/i,''),effect:state.rule,rules:state.pair&&$('sequence').checked?state.pair:[state.rule],secondDelay:state.pair&&$('sequence').checked?sequenceDelay():0,model:state.sex==='male'?'mp_m_freemode_01':state.sex==='female'?'mp_f_freemode_01':'custom',bones:ids,offset:offsetGTA().toArray(),scale:state.scale,followBoneRotation:$('followRotation').checked,previewOnly:true};}
@@ -209,7 +210,7 @@ let last=performance.now(),fpsAt=last,frames=0;
 function tick(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
  const moving=movement(dt);updatePose(dt,moving);controls.update();skeletonFrame();
  if(state.playing){state.time+=dt*Number($('speed').value);if(state.time>state.total){if($('loop').checked)state.time%=state.total;else{state.time=state.total;state.playing=false;updatePlay()}}}
- drawFX();renderer.render(scene,camera);$('time').textContent=state.time.toFixed(2)+'s';$('seek').value=Math.round(state.time*1000);$('coords').textContent='X '+actor.position.x.toFixed(2)+' · Y '+(-actor.position.z).toFixed(2)+' · Z '+actor.position.y.toFixed(2);frames++;if(now-fpsAt>700){$('fps').textContent=Math.round(1000*frames/(now-fpsAt))+' FPS';frames=0;fpsAt=now;}
+ drawFX();const rendered=renderer.render(scene,camera);$('time').textContent=state.time.toFixed(2)+'s';$('seek').value=Math.round(state.time*1000);$('coords').textContent='X '+actor.position.x.toFixed(2)+' · Y '+(-actor.position.z).toFixed(2)+' · Z '+actor.position.y.toFixed(2);if(rendered!==false)frames++;if(now-fpsAt>700){$('fps').textContent=Math.round(1000*frames/(now-fpsAt))+' FPS';frames=0;fpsAt=now;}
  requestAnimationFrame(tick);
 }
 window.__devkit={state,scene,camera,actor,anchor:boneAnchor,sample:sampleRule,fxCount:()=>frameCount,config:nativeConfig}; // inspect only; used by automated local QA.
