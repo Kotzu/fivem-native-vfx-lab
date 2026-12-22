@@ -85,3 +85,6 @@ For the hosted site the root index references assets under v17/; those files are
 
 ### Bandage V2 — Green Hands
 New independent palm-local YPT preset, 6 emitters per hand. The native resource starts the same finite rules on each hand bone and updates two small optional green lights at the live palm midpoints. The reference browser positions are estimated from the bundled CC0 GLB palm vertices; animated skeleton and GTA lighting are not simulated. Use `/v18/?effect=heal-bandage-hands-v2` and the separate server-origin `fivemro:healVfx:bandagehands` event (alternate to V1). Native runtime validation still required; no health or item logic. Original Bandage V1 and Medkit preserved.
+
+### Ember Steps — world-space trail lab
+Separate test scene and resource at `/footsteps/`: original heat/scorch textures, shared browser/FiveM JS trail core, 10-mark ring, world-space quad projection and age/rank fade. Browser uses procedural movement of bundled CC0 GLB and flat/ramp reference geometry; it does not emulate GTA animation, collision, shaders or the native client. Node tests cover the same core and execute the real client wrapper with mocked Cfx APIs. Test `/embersteps` on an isolated GTA client before production. No gameplay or server changes. The ZIP is separate from the YPT catalogue.

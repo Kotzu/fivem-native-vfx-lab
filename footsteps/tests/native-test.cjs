@@ -1,0 +1,31 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+let time=0,ray=0,frame=[],max=0,vehicle=false,teleport=0,stop=false,enabled=false,hook,commands={},raycasts=new Map();
+const period=.94,speed=1.28;
+function foot(bone){
+ const side=bone===0x3779||bone===0x083c?0:.5,phase=time/period+side,cycle=Math.floor(phase),u=phase-cycle,base=(cycle-side)*period;
+ let y=speed*base+.29*period*speed,h=.035;
+ if(u>.58){let k=(u-.58)/.42;y+=period*speed*k*k*(3-2*k);h+=.235*Math.sin(Math.PI*k);}
+ const toe=bone===0x83c||bone===0x512d;return [side===0?-.135:.135,y+(toe?.1:0)+teleport,.12*(y+teleport)+h+(toe?0:.06)];
+}
+const ctx=vm.createContext({
+ console:{log(){},warn(){throw Error('texture failure')}},
+ GetGameTimer:()=>Math.round(time*1000),PlayerPedId:()=>1,DoesEntityExist:()=>true,IsEntityDead:()=>false,GetEntityCoords:()=>[0,speed*time+teleport,.12*(speed*time+teleport)],GetEntitySpeed:()=>stop?0:speed,
+ IsPedInAnyVehicle:()=>vehicle,IsPedRagdoll:()=>false,IsPedSwimming:()=>false,IsPedFalling:()=>false,IsPedJumping:()=>false,IsEntityInAir:()=>false,
+ GetPedBoneIndex:()=>1,GetPedBoneCoords:(_p,b)=>foot(b),GetEntityForwardVector:()=>[0,1,0],
+ StartShapeTestLosProbe:(x,y,z)=>{let id=++ray;raycasts.set(id,[x,y,z]);return id;},
+ GetShapeTestResult:id=>{const p=raycasts.get(id);raycasts.delete(id);return [2,true,[p[0],p[1],.12*p[1]],[0,-.119145,.992876],0];},
+ CreateRuntimeTxd:()=>123,CreateRuntimeTextureFromImage:()=>456,DrawTexturedPoly:(...args)=>{assert(args.slice(0,9).every(Number.isFinite));assert(args[12]>=0&&args[12]<=255);frame.push(args);},
+ setTick:fn=>{hook=fn;return 5;},clearTick(){},RegisterCommand:(n,fn)=>commands[n]=fn,GetConvarInt:()=>1,exports:(n,fn)=>{enabled=fn;},on(){},GetCurrentResourceName:()=>'resource'
+});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../trail-core.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../native/client.js'),'utf8'),ctx);
+commands.embersteps();
+for(let i=0;i<900;i++){time=i/60;frame=[];hook();max=Math.max(max,frame.length);assert(frame.length<=40,'10 * 4 triangle calls');}
+assert.equal(max,40,'cap of ten visible slots reached');
+stop=true; for(let i=900;i<1400;i++){time=i/60;frame=[];hook();}
+assert.equal(frame.length,0,'all marks fade while stationary');
+stop=false;for(let i=1400;i<1460;i++){time=i/60;frame=[];hook();}
+teleport=40;time+=.017;frame=[];hook();assert.equal(frame.length,0,'teleport clears trail in world');
+enabled(false);frame=[];hook();assert.equal(frame.length,0);
+console.log('PASS: actual client wrapper executed against mocked Cfx APIs; async shape hits, 10-slot cap, 40 triangle cap, stop/expiry, teleport cleanup and disable.');
