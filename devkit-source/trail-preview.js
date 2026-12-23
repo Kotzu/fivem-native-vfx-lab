@@ -12,7 +12,10 @@ export function createTrailPreview(THREE,core,group){
  }
  async function load(){
   if(!loadPromise)loadPromise=Promise.all(['scorch','heat'].map(name=>loader.loadAsync('../footsteps/assets/'+name+'.png'))).then(maps=>{
-   maps.forEach(t=>{t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;});
+   // Shared core UVs are image-space (v=0 at the toe/top of both PNGs).
+   // TextureLoader defaults to flipY=true, which would place the toe at the heel.
+   // Preserve the native image-space convention just like GLTFLoader does.
+   maps.forEach(t=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;});
    for(let i=0;i<core.CONFIG.limit;i++)slots.push({scorch:makeQuad(maps[0],10+(core.CONFIG.limit-i)*2),hot:makeQuad(maps[1],11+(core.CONFIG.limit-i)*2)});
    ready=true;
   }).catch(e=>{error=e;throw e;});

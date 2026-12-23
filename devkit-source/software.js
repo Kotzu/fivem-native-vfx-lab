@@ -31,7 +31,7 @@ export function makeSoftwareRenderer(oldCanvas,getGroups){
   for(const o of group.children.filter(x=>x.visible).sort((a,b)=>a.renderOrder-b.renderOrder)){
    const m=o.material,im=m.map&&tint(m.map,m.color);if(!im||!m.opacity)continue;
    const uv=o.geometry.attributes.uv,vertices=Array.from({length:4},(_,i)=>vertexCamera(o,i,view));if(vertices.some(v=>v[2]<=.055))continue;
-   const points=vertices.map(v=>project(v,f)),src=Array.from({length:4},(_,i)=>[uv.getX(i)*im.width,(1-uv.getY(i))*im.height]);
+   const points=vertices.map(v=>project(v,f)),src=Array.from({length:4},(_,i)=>[uv.getX(i)*im.width,(m.map.flipY?1-uv.getY(i):uv.getY(i))*im.height]);
    for(const ids of [[0,1,2],[0,2,3]]){
     const [a,b,c]=ids.map(i=>src[i]),[A,B,C]=ids.map(i=>points[i]),u=b[0]-a[0],v=b[1]-a[1],x=c[0]-a[0],y=c[1]-a[1],det=u*y-v*x;if(Math.abs(det)<1e-8)continue;
     const ax=((B[0]-A[0])*y-(C[0]-A[0])*v)/det,ay=((B[1]-A[1])*y-(C[1]-A[1])*v)/det,bx=((C[0]-A[0])*u-(B[0]-A[0])*x)/det,by=((C[1]-A[1])*u-(B[1]-A[1])*x)/det;

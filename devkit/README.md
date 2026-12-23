@@ -21,3 +21,5 @@ QA: all 15 published YPT SHA-256 values match, every dictionary decodes and samp
 0.3 changes: responsive viewport-first layout, independent collapsible library and inspector on desktop, mobile drawers, Effect/Ped/Scene tabs, touch movement buttons and dedicated Ground camera. Original 16 YPT entries and resources remain intact. Ember Steps is integrated as a separate world-space effect using the same shared `footsteps/trail-core.js`, same texture assets, 10-print cap, 7.2-second lifetime, 2.4-second age fade. Browser demo uses procedural gait phase and actual rig foot positions projected onto the flat arena, not the native GTA animation/raycast system. Native resource ZIP unchanged. Software fallback draws projected textured ground quads.
 
 0.3 automated tests: JS bundle compiles; HTML/JS ID bindings verified; shared trail integration tested walking/running contact cadence, maximum 10 prints, fade and reset. Native GTA/FiveM render parity remains unverified.
+
+0.3.1 fix: Ember Steps uses image-space texture UVs (toe/top = v0) in the WebGL and software paths. Native UV and GLTF Trail Lab were already image-space; the native ZIP remains unchanged.
