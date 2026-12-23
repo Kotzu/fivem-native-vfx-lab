@@ -1,4 +1,4 @@
-# FiveM.ro DevKit — Playground 0.2
+# FiveM.ro DevKit — Playground 0.3
 
 Independent browser playground for development of FiveM visual effects and standalone NUI. Separate from all existing native YPT and Qbox resources; no changes to production.
 
@@ -16,3 +16,8 @@ Model selection is intentionally opt-in; no third-party model is redistributed. 
 QA: all 15 published YPT SHA-256 values match, every dictionary decodes and sampled rules / embedded textures load. Both GTAX GLBs parse to five skinned meshes and 128 bones after their rest-skin rebind. Live browser verification: Male/Female selection, hand attachment (22 visible sprite instances at 624 ms), Reward Ascension, NUI SendNUIMessage and mock callback, Lua bone-index export, and WASD movement. Live browser lacked WebGL; GPU render parity and native FiveM runtime are untested.
 
 0.2 changes: stable arm pose across blink (shoulder side measured in pose-root coordinates, not actor coordinates); timeline updated before posing. Reward Ascension V6 (Clear Beacon) is a new independent graph with embedded smooth textures, 17.5 m main vertical beam starting at 2.60 m above the authored floor, low-alpha perimeter emitters and ground halos. V5 preserved. The new YPT decoded both rules successfully; 128 bones on both Freemode references were grouped and hand bone local positions matched before/after blink in a regression test. The browser does not guarantee RAGE shader parity.
+
+
+0.3 changes: responsive viewport-first layout, independent collapsible library and inspector on desktop, mobile drawers, Effect/Ped/Scene tabs, touch movement buttons and dedicated Ground camera. Original 16 YPT entries and resources remain intact. Ember Steps is integrated as a separate world-space effect using the same shared `footsteps/trail-core.js`, same texture assets, 10-print cap, 7.2-second lifetime, 2.4-second age fade. Browser demo uses procedural gait phase and actual rig foot positions projected onto the flat arena, not the native GTA animation/raycast system. Native resource ZIP unchanged. Software fallback draws projected textured ground quads.
+
+0.3 automated tests: JS bundle compiles; HTML/JS ID bindings verified; shared trail integration tested walking/running contact cadence, maximum 10 prints, fade and reset. Native GTA/FiveM render parity remains unverified.
