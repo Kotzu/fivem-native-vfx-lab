@@ -52,20 +52,61 @@ const manager=new THREE.LoadingManager();manager.setURLModifier(u=>{if(/^(blob:|
 const loader=new GLTFLoader(manager);
 const vtmp=new THREE.Vector3(),qtmp=new THREE.Quaternion(), boneMarkerGeom=new THREE.SphereGeometry(.027,8,6),boneMat=new THREE.MeshBasicMaterial({color:0x66d4e5,transparent:true,opacity:.75,depthTest:false}),selMat=new THREE.MeshBasicMaterial({color:0xaaffb7,depthTest:false});
 let selectedMarkers=[],boneLines=null,boneDots=[],modelRequest=0,mixer=null;
+const attachmentPreferences=new Map();
+const bonePairs={bothHands:['18905','57005'],bothFeet:['14201','52301'],bothForearms:['61163','28252'],bothShoulders:['64729','10706'],bothCalves:['63931','36864']};
+const pairLabels={bothHands:'Both hands',bothFeet:'Both feet',bothForearms:'Both forearms',bothShoulders:'Both shoulders',bothCalves:'Both calves'};
+const groupOrder=['Head & face','Spine & pelvis','Left arm & hand','Right arm & hand','Left leg & foot','Right leg & foot','Fingers','Helpers / clothing'];
+function boneGroup(b){
+ const n=b.name;
+ if(/Finger/i.test(n))return 'Fingers';
+ if(/Head|Neck|Hair|^FB_|^FACIAL/i.test(n))return 'Head & face';
+ if(/^SKEL_(?:ROOT|Spine|Pelvis)|^IK_Root/i.test(n))return 'Spine & pelvis';
+ if(/(?:Arm|Clavicle|Hand|Elbow)/i.test(n))return /_L_/i.test(n)?'Left arm & hand':'Right arm & hand';
+ if(/(?:Thigh|Calf|Foot|Toe|Knee)/i.test(n))return /_L_/i.test(n)?'Left leg & foot':'Right leg & foot';
+ return 'Helpers / clothing';
+}
+function validAnchor(id){return id==='root'||(bonePairs[id]?bonePairs[id].every(x=>state.bones.has(x)):state.bones.has(id))}
+function defaultAnchor(){return attachmentPreferences.get(state.item?.id)||(state.item?.id==='heal-bandage-hands-v2'?'bothHands':'root')}
+function renderBoneMenu(){
+ const select=$('bone'),query=$('boneSearch').value.trim().toLowerCase();
+ select.replaceChildren(new Option('Full body · centered at feet','root'));
+ const pairGroup=document.createElement('optgroup');pairGroup.label='Paired attachments';
+ for(const [id,ids] of Object.entries(bonePairs))if(validAnchor(id)&&(!query||pairLabels[id].toLowerCase().includes(query)||ids.some(x=>x.includes(query))||id===state.selectedBone))pairGroup.append(new Option(pairLabels[id]+' · '+ids.join(' + '),id));
+ if(pairGroup.children.length)select.append(pairGroup);
+ const entries=[...state.bones.values()].sort((a,b)=>a.name.localeCompare(b.name));let matched=0;
+ for(const name of groupOrder){
+  const group=document.createElement('optgroup');group.label=name;
+  for(const b of entries)if(boneGroup(b)===name&&(!query||b.name.toLowerCase().includes(query)||b.id.includes(query)||name.toLowerCase().includes(query)||state.selectedBone===b.id)){
+   group.append(new Option(b.name+' · '+b.id,b.id));matched++;
+  }
+  if(group.children.length)select.append(group);
+ }
+ select.value=state.selectedBone;$('boneMatches').textContent=state.bones.size?matched+' / '+state.bones.size+' bones':'Load a ped';
+}
+
 function disposeObject(root){const gs=new Set(),ms=new Set(),ts=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v)}});for(const t of ts)t.dispose();for(const m of ms)m.dispose();for(const g of gs)g.dispose();}
 function clearSkeleton(){skelGroup.clear();if(boneLines)boneLines.geometry.dispose();boneLines=null;boneDots=[];selectedMarkers=[];}
 function boneKey(o){const m=/^(\d+);(.+)$/.exec(o.name);return m?{id:m[1],name:m[2]}:{id:o.name,name:o.name};}
 function setupSkeleton(root){
  state.bones.clear();state.rest=[];let mesh=0;root.traverse(o=>{if(o.isMesh){mesh++;o.castShadow=true;o.receiveShadow=true;}if(o.isBone){const b=boneKey(o);if(!state.bones.has(b.id))state.bones.set(b.id,{...b,o});state.rest.push({o,q:o.quaternion.clone(),p:o.position.clone()});}});
- clearSkeleton();const entries=[...state.bones.values()].sort((a,b)=>a.name.localeCompare(b.name));$('bone').replaceChildren(new Option('Ped origin / ground','root'),...entries.map(b=>new Option(b.name+' · '+b.id,b.id)));if(state.bones.has('57005')&&state.bones.has('18905'))$('bone').add(new Option('Both hands · root pair','bothHands'));
+ clearSkeleton();const entries=[...state.bones.values()].sort((a,b)=>a.name.localeCompare(b.name));
  for(const b of entries){const m=new THREE.Mesh(boneMarkerGeom,boneMat);m.userData.bone=b.id;m.renderOrder=10;skelGroup.add(m);boneDots.push({b,m});}
  const arr=new Float32Array(entries.filter(b=>b.o.parent?.isBone).length*6);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(arr,3));boneLines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x62bed9,transparent:true,opacity:.65,depthTest:false}));boneLines.frustumCulled=false;boneLines.renderOrder=9;skelGroup.add(boneLines);
  for(let i=0;i<2;i++){let m=new THREE.Mesh(boneMarkerGeom,selMat);m.scale.setScalar(1.7);m.renderOrder=12;skelGroup.add(m);m.visible=false;selectedMarkers.push(m);}
  $('meshes').textContent=mesh;$('bones').textContent=entries.length;
- setBone(state.item?.id==='heal-bandage-hands-v2'&&state.bones.has('57005')?'bothHands':'root');
+ $('boneSearch').value='';setBone(defaultAnchor(),false);
  return mesh;
 }
-function setBone(id){if(id!=='root'&&id!=='bothHands'&&!state.bones.has(id))id='root';if(id==='bothHands'&&(!state.bones.has('57005')||!state.bones.has('18905')))id='root';state.selectedBone=id;$('bone').value=id;if($('blinkMovement'))$('blinkMovement').disabled=id!=='root';$('boneId').textContent=id==='root'?'Entity origin':id==='bothHands'?'18905 + 57005':'Bone ID '+id;for(const b of document.querySelectorAll('[data-bone]')){b.disabled=b.dataset.bone!=='root'&&(b.dataset.bone==='bothHands'?!state.bones.has('57005')||!state.bones.has('18905'):!state.bones.has(b.dataset.bone));b.classList.toggle('selected',b.dataset.bone===id)}}
+function setBone(id,remember=true){
+ if(!validAnchor(id))id='root';state.selectedBone=id;
+ if(remember&&state.item)attachmentPreferences.set(state.item.id,id);
+ $('blinkMovement').disabled=id!=='root';
+ $('boneId').textContent=id==='root'?'Full body · ground center':bonePairs[id]?bonePairs[id].join(' + '):'Bone ID '+id;
+ for(const b of document.querySelectorAll('[data-bone]')){b.disabled=!validAnchor(b.dataset.bone);b.classList.toggle('selected',b.dataset.bone===id)}
+ $('attachmentMode').value=id==='root'?'full':'bone';
+ $('boneControls').hidden=id==='root';
+ renderBoneMenu();
+}
 async function loadPed(sex,file=null){
  let token=++modelRequest;state.loading=true;let label=file?file.name:'Freemode '+(sex==='male'?'Male':'Female');$('pedStatus').textContent='Încarc '+label+'...';note('Încarc modelul 3D și skin-urile…');$('empty').hidden=!!state.ped;
  try{
@@ -83,13 +124,16 @@ async function loadPed(sex,file=null){
  $('pedBadge').textContent=label+' · '+state.bones.size+' bones';$('pedStatus').textContent=label+' · '+mesh+' skinned/mesh · '+state.bones.size+' bones · '+(file?'local':'GTAX, sursă externă');$('empty').hidden=true;
  document.querySelectorAll('[data-ped]').forEach(x=>x.classList.toggle('selected',x.dataset.ped===sex));
  note('Model încărcat. Atașamentele folosesc bone-urile reale. '+(renderer.isSoftware?'CPU preview: texturi eșantionate și umbre aproximate.':'Animațiile procedurale sunt doar pentru test.'));
- cameraPreset('front');
+ cameraPreset(['reward-ascension-v5','reward-ascension-v6'].includes(state.item?.id)?'wide':'front');
  }catch(e){if(token!==modelRequest)return;$('pedStatus').textContent='Import eșuat · '+e.message;$('empty').hidden=!!state.ped;note('Nu pot încărca '+label+'. Dacă sursa blochează CORS, importă un GLB autorizat local. '+e.message,true);}
  finally{if(token===modelRequest)state.loading=false;}
 }
 document.querySelectorAll('[data-ped]').forEach(b=>b.onclick=()=>loadPed(b.dataset.ped));
 $('pedFile').onchange=e=>{let f=e.target.files[0];if(f)loadPed(null,f);e.target.value=''};
-$('bone').onchange=e=>setBone(e.target.value);document.querySelectorAll('[data-bone]').forEach(b=>b.onclick=()=>setBone(b.dataset.bone));setBone('root');
+$('bone').onchange=e=>setBone(e.target.value);document.querySelectorAll('[data-bone]').forEach(b=>b.onclick=()=>setBone(b.dataset.bone));
+$('boneSearch').oninput=renderBoneMenu;
+$('attachmentMode').onchange=e=>{if(e.target.value==='full'){setBone('root');return}if(!state.bones.size){note('Selectează mai întâi un ped.',true);setBone('root',false);return}const prior=attachmentPreferences.get(state.item?.id);setBone(prior&&prior!=='root'&&validAnchor(prior)?prior:state.bones.has('24818')?'24818':[...state.bones.keys()][0]);$('boneSearch').focus()};
+setBone('root');
 function byName(n){for(const b of state.bones.values())if(b.name===n)return b.o;return null;}
 function worldV(axis){return axis.clone().applyQuaternion(actor.quaternion);}
 function worldRotate(o,axis,angle){if(!o||!o.parent||!angle)return;o.parent.getWorldQuaternion(qtmp);const local=worldV(axis).applyQuaternion(qtmp.invert()).normalize();o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(local,angle));o.updateMatrixWorld(true);}
@@ -97,14 +141,14 @@ function aim(name,childName,direction){const o=byName(name),c=byName(childName);
 const X=new THREE.Vector3(1,0,0), Y=new THREE.Vector3(0,1,0);
 function updatePose(dt,moving){
  if(!state.ped)return;poseRoot.position.x=blinkActive()?(state.time<sequenceDelay()?-1.75:1.75):0;state.ped.visible=!blinkActive()||Math.abs(state.time-sequenceDelay())>.045;
- if(state.pose.startsWith('clip:')&&mixer){mixer.update(dt);return;}
+ if(state.pose.startsWith('clip:')&&mixer){mixer.update(dt);actor.updateMatrixWorld(true);return;}
  for(const r of state.rest){r.o.quaternion.copy(r.q);r.o.position.copy(r.p);}
  poseRoot.position.y=0;actor.updateMatrixWorld(true);
  let mode=moving?(keys.has('shift')?'run':'walk'):state.pose;
  if(mode==='rest')return;
  state.elapsed+=dt;const running=mode==='run',walking=mode==='walk'||running,phase=state.elapsed*(running?10:6),amp=running?.65:.42,sw=walking?Math.sin(phase):0;
  for(const side of ['L','R']){
- const sign=side==='L'?1:-1;const shoulder=byName('SKEL_'+side+'_UpperArm');if(!shoulder)continue;const sx=shoulder.getWorldPosition(new THREE.Vector3()).sub(actor.position).applyQuaternion(actor.quaternion.clone().invert()).x;const actualSide=Math.sign(sx)||sign;
+ const sign=side==='L'?1:-1;const shoulder=byName('SKEL_'+side+'_UpperArm');if(!shoulder)continue;const sx=poseRoot.worldToLocal(shoulder.getWorldPosition(new THREE.Vector3())).x;const actualSide=Math.sign(sx)||sign;
  if(mode==='hands'){
  aim('SKEL_'+side+'_UpperArm','SKEL_'+side+'_Forearm',new THREE.Vector3(actualSide*.26,-.80,.48));aim('SKEL_'+side+'_Forearm','SKEL_'+side+'_Hand',new THREE.Vector3(-actualSide*.55,.08,.75));
  }else{
@@ -123,18 +167,18 @@ function updatePose(dt,moving){
  actor.updateMatrixWorld(true);
 }
 $('pose').onchange=e=>{state.pose=e.target.value;if(mixer)mixer.stopAllAction();for(const r of state.rest){r.o.position.copy(r.p);r.o.quaternion.copy(r.q);}if(state.pose.startsWith('clip:')&&mixer){const clip=state.clips[+state.pose.split(':')[1]];if(clip)mixer.clipAction(clip).reset().play()}};
-function anchorIds(){return state.selectedBone==='bothHands'?['18905','57005']:[state.selectedBone]}
+function anchorIds(){return bonePairs[state.selectedBone]||[state.selectedBone]}
 function boneAnchor(id){const b=state.bones.get(id);if(b){return {p:b.o.getWorldPosition(new THREE.Vector3()),q:b.o.getWorldQuaternion(new THREE.Quaternion()),bone:true};}return{p:actor.getWorldPosition(new THREE.Vector3()),q:actor.getWorldQuaternion(new THREE.Quaternion()),bone:false}}
 function skeletonFrame(){
- let show=$('showBones').checked;let pos=boneLines?.geometry.attributes.position;let i=0;for(const {b,m} of boneDots){m.visible=show;m.position.copy(b.o.getWorldPosition(vtmp));m.material=b.id===state.selectedBone?selMat:boneMat;if(show&&b.o.parent?.isBone&&pos){let p=b.o.parent.getWorldPosition(new THREE.Vector3());pos.setXYZ(i++,p.x,p.y,p.z);pos.setXYZ(i++,m.position.x,m.position.y,m.position.z);}}if(pos){pos.needsUpdate=true;boneLines.visible=show;}
- const ids=anchorIds();selectedMarkers.forEach((m,i)=>{m.visible=ids[i]!==undefined&&ids[i]!=='root'&&(show||state.playing===false);if(m.visible)m.position.copy(boneAnchor(ids[i]).p);});
- const label=$('boneLabel');if(state.selectedBone!=='root'&&state.ped&&show){const p=boneAnchor(ids[0]).p.project(camera);if(p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1){label.hidden=false;label.textContent=state.selectedBone==='bothHands'?'Both hands':state.bones.get(ids[0])?.name||'';label.style.left=(p.x*.5+.5)*$('stage').clientWidth+'px';label.style.top=(-p.y*.5+.5)*$('stage').clientHeight+'px';}else label.hidden=true;}else label.hidden=true;
+ let show=$('showBones').checked&&!!state.ped?.visible;const selected=anchorIds();let all=show&&$('boneView').value==='all';let pos=boneLines?.geometry.attributes.position;let i=0;for(const {b,m} of boneDots){m.visible=all;m.position.copy(b.o.getWorldPosition(vtmp));m.material=selected.includes(b.id)?selMat:boneMat;if(all&&b.o.parent?.isBone&&pos){let p=b.o.parent.getWorldPosition(new THREE.Vector3());pos.setXYZ(i++,p.x,p.y,p.z);pos.setXYZ(i++,m.position.x,m.position.y,m.position.z);}}if(pos){pos.needsUpdate=true;boneLines.visible=all;}
+ const ids=anchorIds();selectedMarkers.forEach((m,i)=>{m.visible=show&&ids[i]!==undefined&&ids[i]!=='root';if(m.visible)m.position.copy(boneAnchor(ids[i]).p);});
+ const label=$('boneLabel');if(state.selectedBone!=='root'&&state.ped&&show){const p=boneAnchor(ids[0]).p.project(camera);if(p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1){label.hidden=false;label.textContent=pairLabels[state.selectedBone]||state.bones.get(ids[0])?.name||'';label.style.left=(p.x*.5+.5)*$('stage').clientWidth+'px';label.style.top=(-p.y*.5+.5)*$('stage').clientHeight+'px';}else label.hidden=true;}else label.hidden=true;
 }
-let pointerDown;renderer.domElement.addEventListener('pointerdown',e=>{pointerDown=[e.clientX,e.clientY];renderer.domElement.focus({preventScroll:true});});renderer.domElement.addEventListener('pointerup',e=>{if(!$('showBones').checked||!pointerDown||Math.hypot(e.clientX-pointerDown[0],e.clientY-pointerDown[1])>5)return;const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);const ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);const hit=ray.intersectObjects(boneDots.map(x=>x.m),false)[0];if(hit)setBone(hit.object.userData.bone)});
+let pointerDown;renderer.domElement.addEventListener('pointerdown',e=>{pointerDown=[e.clientX,e.clientY];renderer.domElement.focus({preventScroll:true});});renderer.domElement.addEventListener('pointerup',e=>{if(!$('showBones').checked||!pointerDown||Math.hypot(e.clientX-pointerDown[0],e.clientY-pointerDown[1])>5)return;const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);const ray=new THREE.Raycaster();ray.setFromCamera(ndc,camera);const hit=ray.intersectObjects(boneDots.map(x=>x.m).filter(x=>x.visible),false)[0];if(hit)setBone(hit.object.userData.bone)});
 const keys=new Set();const editing=()=>/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(document.activeElement?.tagName||'');
 window.addEventListener('keydown',e=>{if(editing())return;const k=e.key.toLowerCase();if(['w','a','s','d','shift'].includes(k)){keys.add(k);e.preventDefault()}if(k===' '){e.preventDefault();togglePlay()}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
-function cameraPreset(mode){state.follow=mode==='follow';const p=actor.position;if(mode==='wide'){if(state.item?.id==='reward-ascension-v5'){camera.position.copy(p).add(new THREE.Vector3(7,10,27));controls.target.copy(p).add(new THREE.Vector3(0,9.3,0));}else{camera.position.copy(p).add(new THREE.Vector3(8,6.8,14));controls.target.copy(p).add(new THREE.Vector3(0,3.0,0));}}else if(mode==='follow'){camera.position.copy(p).add(new THREE.Vector3(0,2.6,-4.8));controls.target.copy(p).add(new THREE.Vector3(0,1.25,0));}else{camera.position.copy(p).add(new THREE.Vector3(2.3,1.95,5.2));controls.target.copy(p).add(new THREE.Vector3(0,1.02,0));}controls.update();for(const k of ['front','follow','wide'])$(k).classList.toggle('selected',k===mode)}
+function cameraPreset(mode){state.follow=mode==='follow';const p=actor.position;if(mode==='wide'){if(['reward-ascension-v5','reward-ascension-v6'].includes(state.item?.id)){camera.position.copy(p).add(new THREE.Vector3(7,10,27));controls.target.copy(p).add(new THREE.Vector3(0,9.3,0));}else{camera.position.copy(p).add(new THREE.Vector3(8,6.8,14));controls.target.copy(p).add(new THREE.Vector3(0,3.0,0));}}else if(mode==='follow'){camera.position.copy(p).add(new THREE.Vector3(0,2.6,-4.8));controls.target.copy(p).add(new THREE.Vector3(0,1.25,0));}else{camera.position.copy(p).add(new THREE.Vector3(2.3,1.95,5.2));controls.target.copy(p).add(new THREE.Vector3(0,1.02,0));}controls.update();for(const k of ['front','follow','wide'])$(k).classList.toggle('selected',k===mode)}
 for(const k of ['front','follow','wide'])$(k).onclick=()=>cameraPreset(k);
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.();
 function movement(dt){if(!state.ped)return false;const z=new THREE.Vector3();camera.getWorldDirection(z);z.y=0;z.normalize();const r=new THREE.Vector3().crossVectors(z,Y).normalize(),dir=new THREE.Vector3();if(keys.has('w'))dir.add(z);if(keys.has('s'))dir.sub(z);if(keys.has('d'))dir.add(r);if(keys.has('a'))dir.sub(r);if(dir.lengthSq()<.01)return false;dir.normalize();const prev=actor.position.clone();actor.position.addScaledVector(dir,dt*(keys.has('shift')?4.7:1.75));actor.position.x=clamp(actor.position.x,-14.5,14.5);actor.position.z=clamp(actor.position.z,-11,11);const desired=Math.atan2(dir.x,dir.z);actor.rotation.y+=Math.atan2(Math.sin(desired-actor.rotation.y),Math.cos(desired-actor.rotation.y))*Math.min(1,dt*10);if(state.follow){const d=actor.position.clone().sub(prev);camera.position.add(d);controls.target.add(d)}return true;}
@@ -162,7 +206,7 @@ function renderRows(rows,anchors,start=0){let i=start;for(const a of anchors){
  }
  }return i}
 function blinkActive(){return !state.item?.playback&&state.item?.id?.startsWith('void')&&!!state.pair&&$('sequence').checked&&$('blinkMovement')?.checked&&state.selectedBone==='root';}
-function sequenceDelay(){if(state.item?.id==='heal-bandage-hands-v2')return .24;if(state.item?.id==='reward-ascension-v5'||state.item?.id==='reward-ascension-v4')return .30;if(state.item?.id==='reward-ascension-v3')return .46;if(state.item?.id==='reward-ascension-v2')return .54;if(state.item?.id?.startsWith('void'))return (state.item.ms||300)/1000;if(state.item?.playback==='heal')return .35;return .46;}
+function sequenceDelay(){if(state.item?.id==='heal-bandage-hands-v2')return .24;if(['reward-ascension-v6','reward-ascension-v5','reward-ascension-v4'].includes(state.item?.id))return .30;if(state.item?.id==='reward-ascension-v3')return .46;if(state.item?.id==='reward-ascension-v2')return .54;if(state.item?.id?.startsWith('void'))return (state.item.ms||300)/1000;if(state.item?.playback==='heal')return .35;return .46;}
 function drawFX(){let n=0;if(!engine||!state.rule||!state.item){for(const s of spritePool)s.visible=false;return;}
  const anchors=anchorIds().map(boneAnchor);
  try{if(state.pair&&$('sequence').checked){const a=sampleRule(state.pair[0],state.time),b=sampleRule(state.pair[1],state.time-sequenceDelay());if(blinkActive()){let left=anchors.map(x=>({...x,p:x.p.clone().add(worldV(new THREE.Vector3(-1.75,0,0)))})),right=anchors.map(x=>({...x,p:x.p.clone().add(worldV(new THREE.Vector3(1.75,0,0)))}));n=renderRows(a,left);n=renderRows(b,right,n);}else{n=renderRows(a,anchors);n=renderRows(b,anchors,n);}}
@@ -182,22 +226,29 @@ async function loadEffect(item,localFile=null){
  if(token!==fxToken)return;
  if(item.sha256&&globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==item.sha256)throw Error('SHA-256 nu corespunde catalogului.');}if(token!==fxToken)return;
  const names=parseYPT(bytes);if(!names.length)throw Error('YPT fără reguli');loadedBytes=bytes;state.item=item;state.names=names;engineRule='';frameCache.clear();textureGeneration++;clearTextures();pendingTexture.clear();for(const s of spritePool)s.visible=false;
- const depart=names.find(n=>n.endsWith('_departure')),arrival=depart&&names.find(n=>n===depart.slice(0,-10)+'_arrival');state.pair=depart&&arrival?[depart,arrival]:null;state.rule=depart||names[0];$('rule').replaceChildren(...names.map(n=>new Option(n,n)));$('rule').value=state.rule;$('rule').disabled=false;$('sequenceRow').hidden=!state.pair;$('sequence').checked=!!state.pair;if($('blinkRow'))$('blinkRow').hidden=!(state.pair&&item.id.startsWith('void'));if($('blinkMovement'))$('blinkMovement').checked=!!state.pair&&item.id.startsWith('void');$('activeEffect').textContent=item.title+' · '+(item.subtitle||'YPT import');$('effectInfo').textContent=names.length+' reguli · '+Math.round(bytes.length/1024)+' KB · '+(item.sha256?'YPT catalog':'local YPT');$('resourceLink').hidden=!item.zip;if(item.zip)$('resourceLink').href='../'+item.release+'/'+item.zip;$('openEditor').href=item.release?'../'+item.release+'/?effect='+encodeURIComponent(item.id):'../v18/?view=studio';
- if(item.id==='heal-bandage-hands-v2'&&state.bones.size)setBone('bothHands');else setBone('root');
+ const depart=names.find(n=>n.endsWith('_departure')),arrival=depart&&names.find(n=>n===depart.slice(0,-10)+'_arrival');state.pair=depart&&arrival?[depart,arrival]:null;state.rule=depart||names[0];$('rule').replaceChildren(...names.map(n=>new Option(n,n)));$('rule').value=state.rule;$('rule').disabled=false;$('sequenceRow').hidden=!state.pair;$('sequence').checked=!!state.pair;if($('blinkRow'))$('blinkRow').hidden=!(state.pair&&item.id.startsWith('void'));if($('blinkMovement'))$('blinkMovement').checked=!!state.pair&&item.id.startsWith('void');$('activeEffect').textContent=item.title+' · '+(item.subtitle||'YPT import');$('effectInfo').textContent=names.length+' reguli · '+Math.round(bytes.length/1024)+' KB · '+(item.sha256?'YPT catalog':'local YPT');$('resourceLink').hidden=!item.zip;if(item.zip)$('resourceLink').href='../'+item.release+'/'+item.zip;$('openEditor').href=item.id==='reward-ascension-v6'?'../v18/?effect='+encodeURIComponent(item.id):item.release?'../'+item.release+'/?effect='+encodeURIComponent(item.id):'../v18/?view=studio';
+ $('boneSearch').value='';setBone(defaultAnchor(),false);
  state.scale=1;$('scale').value='1';$('scaleLabel').textContent='1.00×';state.time=0;updateDuration();renderLibrary();state.playing=true;updatePlay();note(item.title+' · YPT original decodat. '+(state.pair?'Secvență în 2 faze (preview).':''));
- if(item.id==='reward-ascension-v5'||item.id.startsWith('void')&&state.pair)cameraPreset('wide');
+ if(['reward-ascension-v5','reward-ascension-v6'].includes(item.id)||item.id.startsWith('void')&&state.pair)cameraPreset('wide');
  }catch(e){if(token===fxToken){note('Eroare YPT: '+e.message,true);updatePlay();}}
 }
 $('yptFile').onchange=e=>{const f=e.target.files[0];if(f)loadEffect({id:'local-'+Date.now(),title:f.name,subtitle:'Local import',ypt:f.name},f);e.target.value=''};
 async function bootEngine(){
- try{engine=await createRageKit({locateFile:n=>'../v12/'+n});$('engine').textContent='RageKit WASM · '+(renderer.isSoftware?'CPU preview':'WebGL');$('engineDot').classList.add('ready');const r=await fetch(catalogURL);if(!r.ok)throw Error('Catalog HTTP '+r.status);const data=await r.json();state.items=data.items.filter(x=>x.ypt&&x.release);renderLibrary();const first=state.items.find(i=>i.id==='heal-bandage-hands-v2')||state.items[0];if(first)await loadEffect(first);state.playing=false;state.time=0;updatePlay();}
+ try{engine=await createRageKit({locateFile:n=>'../v12/'+n});$('engine').textContent='RageKit WASM · '+(renderer.isSoftware?'CPU preview':'WebGL');$('engineDot').classList.add('ready');const r=await fetch(catalogURL);if(!r.ok)throw Error('Catalog HTTP '+r.status);const data=await r.json();state.items=data.items.filter(x=>x.ypt&&x.release);renderLibrary();const requested=new URL(location.href).searchParams.get('effect');const first=state.items.find(i=>i.id===requested)||state.items.find(i=>i.id==='reward-ascension-v6')||state.items[0];if(first)await loadEffect(first);state.playing=false;state.time=0;updatePlay();}
  catch(e){$('engine').textContent=engine?'Catalog unavailable':'RageKit unavailable';note('Inițializare: '+e.message,true);}
 }
-function nativeConfig(){const item=state.item;const ids=anchorIds().map(x=>x==='root'?null:Number(x));if(ids.some(x=>x!==null&&!Number.isInteger(x)))throw Error('Bone-ul selectat nu are un ID numeric GTA.');return {format:'fivem-ro-devkit-attachment-v1',dictionary:item.ypt.replace(/\.ypt$/i,''),effect:state.rule,rules:state.pair&&$('sequence').checked?state.pair:[state.rule],secondDelay:state.pair&&$('sequence').checked?sequenceDelay():0,model:state.sex==='male'?'mp_m_freemode_01':state.sex==='female'?'mp_f_freemode_01':'custom',bones:ids,offset:offsetGTA().toArray(),scale:state.scale,followBoneRotation:$('followRotation').checked,blinkPreview:blinkActive(),previewOnly:true};}
+function nativeConfig(){const item=state.item;const ids=anchorIds().map(x=>x==='root'?null:Number(x));if(ids.some(x=>x!==null&&!Number.isInteger(x)))throw Error('Bone-ul selectat nu are un ID numeric GTA.');return {format:'fivem-ro-devkit-attachment-v1',dictionary:item.ypt.replace(/\.ypt$/i,''),effect:state.rule,rules:state.pair&&$('sequence').checked?state.pair:[state.rule],secondDelay:state.pair&&$('sequence').checked?sequenceDelay():0,model:state.sex==='male'?'mp_m_freemode_01':state.sex==='female'?'mp_f_freemode_01':'custom',bones:ids,attachmentMode:state.selectedBone==='root'?'fullBody':'bones',origin:state.selectedBone==='root'?'modelBoundsFloorCenter':'bone',offset:offsetGTA().toArray(),scale:state.scale,followBoneRotation:$('followRotation').checked,blinkPreview:blinkActive(),previewOnly:true};}
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('export').onclick=()=>{if(state.rule)try{download('fivem-devkit-attachment.json',JSON.stringify(nativeConfig(),null,2),'application/json');}catch(e){note(e.message,true);}};
 function luaQuote(s){return '"'+String(s).replace(/[\\"]/g,'\\$&').replace(/[\r\n]/g,' ')+'"'}
-function luaSnippet(){const c=nativeConfig(),[x,y,z]=c.offset;return '-- FiveM client-side preview. Ensure the matching YPT resource is streamed.\n-- Preview transform / offsets must be validated in FiveM. Entity origin and ground origin may differ. This snippet is visual-only (does not teleport the player).\nlocal dict = '+luaQuote(c.dictionary)+'\nlocal ped = PlayerPedId()\nRequestNamedPtfxAsset(dict)\nlocal deadline = GetGameTimer() + 5000\nwhile not HasNamedPtfxAssetLoaded(dict) and GetGameTimer() < deadline do Wait(0) end\nif not HasNamedPtfxAssetLoaded(dict) then return end\nlocal function play(rule)\n'+c.bones.map(b=>'    UseParticleFxAssetNextCall(dict)\n    '+(b===null?'StartParticleFxNonLoopedOnEntity(rule, ped, '+[x,y,z,0,0,0,c.scale].join(', ')+', false, false, false)':'StartParticleFxNonLoopedOnPedBone(rule, ped, '+[x,y,z,0,0,0].join(', ')+', GetPedBoneIndex(ped, '+b+'), '+c.scale+', false, false, false)')).join('\n')+'\nend\nplay('+luaQuote(c.rules[0])+')'+(c.rules[1]?'\nWait('+Math.round(c.secondDelay*1000)+')\nplay('+luaQuote(c.rules[1])+')':'')+'\n';}
+function luaSnippet(){const c=nativeConfig(),[x,y,z]=c.offset;
+ const lines=['-- FiveM client-side visual effect; stream the matching YPT.','-- Full Body centers the ground-authored effect at the model bounds; check native offsets on your ped.','local dict = '+luaQuote(c.dictionary),'local ped = PlayerPedId()','if not DoesEntityExist(ped) then return end','RequestNamedPtfxAsset(dict)','local deadline = GetGameTimer() + 5000','while not HasNamedPtfxAssetLoaded(dict) and GetGameTimer() < deadline do Wait(0) end','if not HasNamedPtfxAssetLoaded(dict) then return end'];
+ if(c.bones.includes(null))lines.push('local minDim, maxDim = GetModelDimensions(GetEntityModel(ped))','local cx, cy, cz = (minDim.x + maxDim.x) / 2.0, (minDim.y + maxDim.y) / 2.0, minDim.z');
+ lines.push('local function play(rule)','    if not DoesEntityExist(ped) then return end');
+ for(const b of c.bones)if(b===null)lines.push('    UseParticleFxAssetNextCall(dict)','    StartParticleFxNonLoopedOnEntity(rule, ped, cx + ('+x+'), cy + ('+y+'), cz + ('+z+'), 0.0, 0.0, 0.0, '+c.scale+', false, false, false)');
+ else lines.push('    local bone = GetPedBoneIndex(ped, '+b+')','    if bone ~= -1 then','        UseParticleFxAssetNextCall(dict)','        StartParticleFxNonLoopedOnPedBone(rule, ped, '+[x,y,z,0,0,0].join(', ')+', bone, '+c.scale+', false, false, false)','    end');
+ lines.push('end','play('+luaQuote(c.rules[0])+')');if(c.rules[1])lines.push('Wait('+Math.round(c.secondDelay*1000)+')','play('+luaQuote(c.rules[1])+')');return lines.join('\n')+'\n';
+}
 $('copyNative').onclick=async()=>{if(!state.rule)return;try{await navigator.clipboard.writeText(luaSnippet());note('Lua copiat. Atașamentele trebuie validate nativ.');}catch(e){try{download('fivem-devkit-attachment.lua',luaSnippet(),'text/plain');note('Lua descărcat.')}catch(err){note(err.message,true)}}};
 // NUI is an isolated overlay. No real network, API credentials or server effects.
 const nuiSample='<!doctype html><html><head><style>body{margin:0;font:14px system-ui;color:#f0fff4}.hud{position:absolute;left:20px;bottom:52px;padding:14px;background:#11201ce8;border:1px solid #6c987c;border-radius:8px;min-width:170px}.bar{height:6px;background:#30473a;margin:5px 0 12px}.bar i{display:block;background:#7de6a1;height:100%;width:84%}button{background:#a3e6ba;color:#17291d;border:none;border-radius:4px;padding:6px 9px}</style></head><body><div class="hud"><b>Health <span id="health">84%</span></b><div class="bar"><i id="bar"></i></div><b id="cash">$1,250</b><p><button onclick="fetch(\x27https://\x27+GetParentResourceName()+\x27/reward\x27,{method:\x27POST\x27,body:JSON.stringify({action:\x27test\x27})})">Test callback</button></p></div><script>window.addEventListener("message",e=>{let d=e.data;if(d.action==="update"){if(Number.isFinite(d.health)){health.textContent=d.health+"%";bar.style.width=Math.max(0,Math.min(100,d.health))+"%"}if(Number.isFinite(d.cash))cash.textContent="$"+d.cash.toLocaleString("en-US")}});<\/script></body></html>';
@@ -212,9 +263,9 @@ function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;if(w&
 new ResizeObserver(resize).observe($('stage'));resize();
 let last=performance.now(),fpsAt=last,frames=0;
 function tick(now){const elapsed=Math.max(0,Math.min(1.0,(now-last)/1000)),dt=Math.min(.12,elapsed);last=now;
- const moving=movement(dt);updatePose(dt,moving);controls.update();skeletonFrame();
+ const moving=movement(dt);
  if(state.playing){state.time+=elapsed*Number($('speed').value);if(state.time>state.total){if($('loop').checked)state.time%=state.total;else{state.time=state.total;state.playing=false;updatePlay()}}}
- drawFX();const rendered=renderer.render(scene,camera);$('time').textContent=state.time.toFixed(2)+'s';$('seek').value=Math.round(state.time*1000);$('coords').textContent='X '+actor.position.x.toFixed(2)+' · Y '+(-actor.position.z).toFixed(2)+' · Z '+actor.position.y.toFixed(2);if(rendered!==false)frames++;if(now-fpsAt>700){$('fps').textContent=Math.round(1000*frames/(now-fpsAt))+' FPS';frames=0;fpsAt=now;}
+ updatePose(dt,moving);controls.update();skeletonFrame();drawFX();const rendered=renderer.render(scene,camera);$('time').textContent=state.time.toFixed(2)+'s';$('seek').value=Math.round(state.time*1000);$('coords').textContent='X '+actor.position.x.toFixed(2)+' · Y '+(-actor.position.z).toFixed(2)+' · Z '+actor.position.y.toFixed(2);if(rendered!==false)frames++;if(now-fpsAt>700){$('fps').textContent=Math.round(1000*frames/(now-fpsAt))+' FPS';frames=0;fpsAt=now;}
  requestAnimationFrame(tick);
 }
 window.__devkit={state,scene,camera,actor,anchor:boneAnchor,sample:sampleRule,fxCount:()=>frameCount,config:nativeConfig}; // inspect only; used by automated local QA.

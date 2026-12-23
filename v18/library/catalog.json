@@ -82,6 +82,32 @@
       "project": "projects/heal-medkit-v1.json"
     },
     {
+      "id": "reward-ascension-v6",
+      "title": "Reward Ascension V6",
+      "subtitle": "Cashflow · Clear Beacon",
+      "version": "v6",
+      "release": "v19",
+      "desc": "Rază de 17,5 m deasupra capului, miez luminos, halou transparent și pulsuri în jurul corpului. Silueta rămâne liberă.",
+      "tags": [
+        "Reward",
+        "GTA",
+        "Loot beam",
+        "Clear silhouette"
+      ],
+      "playback": "reward",
+      "layers": 10,
+      "edit": true,
+      "sample": 0.6,
+      "ypt": "fivemro_reward_ascension_v6.ypt",
+      "zip": "fivemro-reward-ascension-v6-preview.zip",
+      "preset": "reward-beacon-clear-preset.js",
+      "thumb": "thumbs/reward-ascension-v6.webp",
+      "bytes": 62190,
+      "sha256": "7a1e9c16fd071408423bc8fed4a16371d313272464b4680ec40a865563fd9830",
+      "project": "projects/reward-ascension-v6.json",
+      "latest": true
+    },
+    {
       "id": "reward-ascension-v5",
       "title": "Reward Ascension V5",
       "subtitle": "Cashflow · Loot Beacon",
@@ -104,7 +130,8 @@
       "thumb": "thumbs/reward-ascension-v5.webp",
       "bytes": 100559,
       "sha256": "2208c46cb4f9d6b6fa32898de3d3e704c127e6429b4736c61de6693df5f54bdd",
-      "project": "projects/reward-ascension-v5.json"
+      "project": "projects/reward-ascension-v5.json",
+      "latest": false
     },
     {
       "id": "reward-ascension-v4",
