@@ -1,0 +1,838 @@
+{
+  "format": "fivem-ro-vfxlab-catalog-v2",
+  "release": "2.0.0",
+  "effects": [
+    {
+      "id": "void-v7-world",
+      "title": "Void Blink V7",
+      "label": "Void Blink V7 · Native world space",
+      "subtitle": "Black smoke · Emerald arcs",
+      "version": "v7",
+      "playback": "world",
+      "category": "blink",
+      "engine": "world",
+      "nativeState": "testable",
+      "duration": 2450,
+      "delay": 300,
+      "rules": [
+        "departure",
+        "arrival"
+      ],
+      "bone": "body",
+      "asset": "void-smoke",
+      "tags": [
+        "blink",
+        "void",
+        "emerald",
+        "world-space"
+      ],
+      "zip": "fivemro-native-vfx-lab-v2.zip"
+    },
+    {
+      "id": "ember-steps-v3",
+      "label": "Ember Steps V3",
+      "title": "Ember Steps V3",
+      "version": "v3",
+      "asset": "ember-heat-v2",
+      "zip": "fivemro-ember-steps-v3-preview.zip",
+      "resource": "fivemro_ember_steps_v2_preview",
+      "playback": "trail",
+      "category": "trail",
+      "engine": "trail",
+      "nativeState": "testable",
+      "bone": "body",
+      "subtitle": "World space · Footprints",
+      "tags": [
+        "trail",
+        "footprints",
+        "urme"
+      ]
+    },
+    {
+      "id": "ember-steps-v2.2",
+      "label": "Ember Steps V2.2",
+      "title": "Ember Steps V2.2",
+      "version": "v2.2",
+      "asset": "ember-heat-v2",
+      "zip": "fivemro-ember-steps-v2.2-preview.zip",
+      "resource": "fivemro_ember_steps_v2_preview",
+      "playback": "trail",
+      "category": "trail",
+      "engine": "trail",
+      "nativeState": "testable",
+      "bone": "body",
+      "subtitle": "World space · Footprints",
+      "tags": [
+        "trail",
+        "footprints",
+        "urme"
+      ]
+    },
+    {
+      "id": "ember-steps",
+      "label": "Ember Steps V2",
+      "title": "Ember Steps V2",
+      "version": "v2",
+      "asset": "ember-heat-v2",
+      "zip": "fivemro-ember-steps-v2-preview.zip",
+      "resource": "fivemro_ember_steps_v2_preview",
+      "playback": "trail",
+      "category": "trail",
+      "engine": "trail",
+      "nativeState": "testable",
+      "bone": "body",
+      "subtitle": "World space · Footprints",
+      "tags": [
+        "trail",
+        "footprints",
+        "urme"
+      ]
+    },
+    {
+      "id": "ember-steps-v1",
+      "label": "Ember Steps V1",
+      "title": "Ember Steps V1",
+      "version": "v1",
+      "asset": "heat",
+      "zip": "fivemro-ember-steps-preview.zip",
+      "resource": "fivemro_ember_steps_preview",
+      "playback": "trail",
+      "category": "trail",
+      "engine": "trail",
+      "nativeState": "testable",
+      "bone": "body",
+      "subtitle": "World space · Footprints",
+      "tags": [
+        "trail",
+        "footprints",
+        "urme"
+      ]
+    },
+    {
+      "id": "heal-bandage-hands-v2",
+      "title": "Self Heal · Bandage",
+      "subtitle": "Green Hands",
+      "version": "v2",
+      "release": "v18",
+      "desc": "Glow verde compact pe ambele mâini, micro-cruci medicale și un puls fin. Atașare nativă pe oasele mâinilor.",
+      "tags": [
+        "Heal",
+        "Bandaj",
+        "Mâini",
+        "Bone PTFX",
+        "Verde",
+        "+"
+      ],
+      "playback": "heal",
+      "latest": true,
+      "layers": 6,
+      "edit": true,
+      "sample": 0.62,
+      "ypt": "fivemro_heal_bandage_hands_v2.ypt",
+      "zip": "fivemro-heal-bandage-hands-v2-preview.zip",
+      "preset": "heal-bandage-hands-preset.js",
+      "thumb": "thumbs/heal-bandage-hands-v2.webp",
+      "bytes": 33959,
+      "sha256": "88a7f606392a1105b5d1664513a206b458ca303fb4c2a0dac155fce7f71e0248",
+      "project": "projects/heal-bandage-hands-v2.json",
+      "label": "Bandage V2 · Glowing hands",
+      "category": "heal",
+      "dict": "fivemro_heal_bandage_hands_v2",
+      "rules": [
+        "fivemro_heal_bandage_hands_v2_departure",
+        "fivemro_heal_bandage_hands_v2_arrival"
+      ],
+      "delay": 360,
+      "duration": 1722,
+      "bone": "hands",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "heal-bandage-v1",
+      "title": "Self Heal · Bandage",
+      "subtitle": "Green Mend",
+      "version": "v1",
+      "release": "v17",
+      "desc": "Puls verde discret la nivelul trunchiului, cruci medicale luminoase care urcă și se estompează.",
+      "tags": [
+        "Heal",
+        "Bandaj",
+        "Verde",
+        "+"
+      ],
+      "playback": "heal",
+      "latest": false,
+      "layers": 6,
+      "edit": true,
+      "sample": 0.65,
+      "ypt": "fivemro_heal_bandage_v1.ypt",
+      "zip": "fivemro-heal-bandage-v1-preview.zip",
+      "preset": "heal-bandage-preset.js",
+      "thumb": "thumbs/heal-bandage-v1.webp",
+      "bytes": 38501,
+      "sha256": "23081dde15f64f59defa8139febb31acada647313e6898eeef9522b15670d88d",
+      "project": "projects/heal-bandage-v1.json",
+      "label": "Bandage V1 · Full body",
+      "category": "heal",
+      "dict": "fivemro_heal_bandage_v1",
+      "rules": [
+        "fivemro_heal_bandage_v1_departure",
+        "fivemro_heal_bandage_v1_arrival"
+      ],
+      "delay": 360,
+      "duration": 2019,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "heal-medkit-v1",
+      "title": "Self Heal · Medkit",
+      "subtitle": "Emerald Recovery",
+      "version": "v1",
+      "release": "v17",
+      "desc": "Aură verde amplă, unde de vindecare în jurul corpului, cruci ascendente și o cruce principală de confirmare.",
+      "tags": [
+        "Heal",
+        "Trusă medicală",
+        "Verde",
+        "+"
+      ],
+      "playback": "heal",
+      "latest": true,
+      "layers": 10,
+      "edit": true,
+      "sample": 0.9,
+      "ypt": "fivemro_heal_medkit_v1.ypt",
+      "zip": "fivemro-heal-medkit-v1-preview.zip",
+      "preset": "heal-medkit-preset.js",
+      "thumb": "thumbs/heal-medkit-v1.webp",
+      "bytes": 70635,
+      "sha256": "4a8a08d93cf964ad3e52d50ffc5d95107c1ddb799d0597ed37e21d3a216f75b7",
+      "project": "projects/heal-medkit-v1.json",
+      "label": "Medkit V1",
+      "category": "heal",
+      "dict": "fivemro_heal_medkit_v1",
+      "rules": [
+        "fivemro_heal_medkit_v1_departure",
+        "fivemro_heal_medkit_v1_arrival"
+      ],
+      "delay": 480,
+      "duration": 2455,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "reward-ascension-v6",
+      "title": "Reward Ascension V6",
+      "subtitle": "Cashflow · Clear Beacon",
+      "version": "v6",
+      "release": "v19",
+      "desc": "Rază de 17,5 m deasupra capului, miez luminos, halou transparent și pulsuri în jurul corpului. Silueta rămâne liberă.",
+      "tags": [
+        "Reward",
+        "GTA",
+        "Loot beam",
+        "Clear silhouette"
+      ],
+      "playback": "reward",
+      "layers": 10,
+      "edit": true,
+      "sample": 0.6,
+      "ypt": "fivemro_reward_ascension_v6.ypt",
+      "zip": "fivemro-reward-ascension-v6-preview.zip",
+      "preset": "reward-beacon-clear-preset.js",
+      "thumb": "thumbs/reward-ascension-v6.webp",
+      "bytes": 62190,
+      "sha256": "7a1e9c16fd071408423bc8fed4a16371d313272464b4680ec40a865563fd9830",
+      "project": "projects/reward-ascension-v6.json",
+      "latest": true,
+      "label": "Reward Ascension V6 · Beacon",
+      "category": "reward",
+      "dict": "fivemro_reward_ascension_v6",
+      "rules": [
+        "fivemro_reward_ascension_v6_departure",
+        "fivemro_reward_ascension_v6_arrival"
+      ],
+      "delay": 300,
+      "duration": 2660,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "reward-ascension-v5",
+      "title": "Reward Ascension V5",
+      "subtitle": "Cashflow · Loot Beacon",
+      "version": "v5",
+      "release": "v16",
+      "desc": "Cashflow V4 cu o rază verticală de 19,5 m, miez alb-auriu și halou verde, estompare fluidă.",
+      "tags": [
+        "Reward",
+        "GTA",
+        "Loot beam",
+        "19.5 m"
+      ],
+      "playback": "reward",
+      "layers": 12,
+      "edit": true,
+      "sample": 0.48,
+      "ypt": "fivemro_reward_ascension_v5.ypt",
+      "zip": "fivemro-reward-ascension-v5-preview.zip",
+      "preset": "reward-beacon-preset.js",
+      "thumb": "thumbs/reward-ascension-v5.webp",
+      "bytes": 100559,
+      "sha256": "2208c46cb4f9d6b6fa32898de3d3e704c127e6429b4736c61de6693df5f54bdd",
+      "project": "projects/reward-ascension-v5.json",
+      "latest": false,
+      "label": "Reward Ascension V5",
+      "category": "reward",
+      "dict": "fivemro_reward_ascension_v5",
+      "rules": [
+        "fivemro_reward_ascension_v5_departure",
+        "fivemro_reward_ascension_v5_arrival"
+      ],
+      "delay": 300,
+      "duration": 2460,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "reward-ascension-v4",
+      "title": "Reward Ascension V4",
+      "subtitle": "Cashflow",
+      "version": "v4",
+      "release": "v15",
+      "desc": "Val alb-auriu și verde cash, ascensiune lină și ecou suprapus. Texturi difuze, fără scântei sau coroană.",
+      "tags": [
+        "Reward",
+        "GTA",
+        "Verde cash",
+        "Fluid"
+      ],
+      "playback": "reward",
+      "layers": 10,
+      "edit": true,
+      "sample": 0.6,
+      "ypt": "fivemro_reward_ascension_v4.ypt",
+      "zip": "fivemro-reward-ascension-v4-preview.zip",
+      "preset": "reward-flow-preset.js",
+      "thumb": "thumbs/reward-ascension-v4.webp",
+      "bytes": 84031,
+      "sha256": "6125aa26675f0c2fb17e7004fa83891e1a1f98e9f30fdf4e15d6295b079ad366",
+      "project": "projects/reward-ascension-v4.json",
+      "label": "Reward Ascension V4",
+      "category": "reward",
+      "dict": "fivemro_reward_ascension_v4",
+      "rules": [
+        "fivemro_reward_ascension_v4_departure",
+        "fivemro_reward_ascension_v4_arrival"
+      ],
+      "delay": 300,
+      "duration": 1809,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "reward-ascension-v3",
+      "title": "Reward Ascension V3",
+      "subtitle": "Radiant Coronation",
+      "version": "v3",
+      "release": "v14",
+      "desc": "Halouri aurii netede, inele de lumină și coloane ascendente. Fără artificii, fără granulație.",
+      "tags": [
+        "Reward",
+        "Level-up",
+        "Auriu",
+        "Smooth"
+      ],
+      "playback": "reward",
+      "layers": 13,
+      "edit": true,
+      "sample": 0.65,
+      "ypt": "fivemro_reward_ascension_v3.ypt",
+      "zip": "fivemro-reward-ascension-v3-preview.zip",
+      "preset": "reward-radiance-preset.js",
+      "thumb": "thumbs/reward-ascension-v3.webp",
+      "bytes": 83221,
+      "sha256": "12f898a67838c57b5d7344be946a302852e20fc84801012fb80d0816b5deb614",
+      "project": "projects/reward-ascension-v3.json",
+      "label": "Reward Ascension V3",
+      "category": "reward",
+      "dict": "fivemro_reward_ascension_v3",
+      "rules": [
+        "fivemro_reward_ascension_v3_departure",
+        "fivemro_reward_ascension_v3_arrival"
+      ],
+      "delay": 560,
+      "duration": 2122,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "reward-ascension-v2",
+      "title": "Reward Ascension V2",
+      "subtitle": "Golden Triumph",
+      "version": "v2",
+      "release": "v13",
+      "desc": "Flash auriu, două unde radiale, raze ascendente și o coroană explozivă, urmată de ploaie de scântei.",
+      "tags": [
+        "Reward",
+        "Level-up",
+        "Auriu",
+        "Celebration"
+      ],
+      "playback": "reward",
+      "layers": 16,
+      "edit": true,
+      "sample": 0.65,
+      "ypt": "fivemro_reward_ascension_v2.ypt",
+      "zip": "fivemro-reward-ascension-v2-preview.zip",
+      "preset": "reward-celebration-preset.js",
+      "thumb": "thumbs/reward-ascension-v2.webp",
+      "bytes": 150073,
+      "sha256": "9b17e4e7b226032f8bca359e4f807f380bd63c6d0c2aa319a9e146ef962009d0",
+      "project": "projects/reward-ascension-v2.json",
+      "label": "Reward Ascension V2",
+      "category": "reward",
+      "dict": "fivemro_reward_ascension_v2",
+      "rules": [
+        "fivemro_reward_ascension_v2_departure",
+        "fivemro_reward_ascension_v2_arrival"
+      ],
+      "delay": 540,
+      "duration": 2445,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "reward-ascension-v1",
+      "title": "Reward Ascension",
+      "subtitle": "Golden Rare Drop",
+      "version": "v1",
+      "release": "v12",
+      "desc": "Impuls auriu la sol, raze ascendente și scântei albe de confirmare. Personajul rămâne vizibil și se poate mișca.",
+      "tags": [
+        "Reward",
+        "Level-up",
+        "Auriu"
+      ],
+      "playback": "reward",
+      "layers": 13,
+      "edit": true,
+      "sample": 0.32,
+      "ypt": "fivemro_reward_ascension_v1.ypt",
+      "zip": "fivemro-reward-ascension-v1-preview.zip",
+      "preset": "reward-preset.js",
+      "thumb": "thumbs/reward-ascension-v1.webp",
+      "bytes": 119428,
+      "sha256": "e4fe446dc619aea62a71a3cf4da39608efe860f58ba0b272643b4fd85da671ac",
+      "project": "projects/reward-ascension-v1.json",
+      "label": "Reward Ascension V1",
+      "category": "reward",
+      "dict": "fivemro_reward_ascension_v1",
+      "rules": [
+        "fivemro_reward_ascension_v1_departure",
+        "fivemro_reward_ascension_v1_arrival"
+      ],
+      "delay": 460,
+      "duration": 1912,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "void-v6",
+      "title": "Owner Void V6",
+      "subtitle": "Dark Implosion",
+      "version": "v6",
+      "release": "v10",
+      "desc": "Contracție rapidă, impuls electric verde, materializare și val de fum la sol.",
+      "tags": [
+        "Fum",
+        "Fulger",
+        "Blink"
+      ],
+      "ms": 300,
+      "layers": 16,
+      "edit": true,
+      "sample": 0.23,
+      "ypt": "fivemro_owner_void_v6.ypt",
+      "thumb": "thumbs/void-v6.webp",
+      "bytes": 366739,
+      "sha256": "ce6f6a7ebf604ed97056247c29a11dbf5aa17491c6ef1e37a62f9d0f387cfc87",
+      "project": "projects/void-v6.json",
+      "zip": "fivemro-owner-void-v6-preview.zip",
+      "label": "Void Blink V6",
+      "category": "blink",
+      "dict": "fivemro_owner_void_v6",
+      "rules": [
+        "fivemro_owner_void_v6_departure",
+        "fivemro_owner_void_v6_arrival"
+      ],
+      "delay": 300,
+      "duration": 1700,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "quarantined",
+      "nativeNote": "Client crash reported; awaiting diagnostic log."
+    },
+    {
+      "id": "void-v5",
+      "title": "Owner Void V5",
+      "subtitle": "Black Smoke",
+      "version": "v5",
+      "release": "v9",
+      "desc": "Fum negru dominant, scântei și descărcări verzi scurte.",
+      "tags": [
+        "Fum",
+        "Fulger",
+        "Blink"
+      ],
+      "ms": 250,
+      "layers": 16,
+      "edit": true,
+      "sample": 0.14,
+      "ypt": "fivemro_owner_void_v5.ypt",
+      "thumb": "thumbs/void-v5.webp",
+      "bytes": 382328,
+      "sha256": "72d57727b2f0cb56328deb4e285a36c6a01a56f5fbb1e8af91a6d0a585872984",
+      "project": "projects/void-v5.json",
+      "zip": "fivemro-owner-void-v5-preview.zip",
+      "label": "Void Blink V5",
+      "category": "blink",
+      "dict": "fivemro_owner_void_v5",
+      "rules": [
+        "fivemro_owner_void_v5_departure",
+        "fivemro_owner_void_v5_arrival"
+      ],
+      "delay": 250,
+      "duration": 1700,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "void-v4",
+      "title": "Owner Void V4",
+      "subtitle": "Spectral Void",
+      "version": "v4",
+      "release": "v8",
+      "desc": "Văluri întunecate fracturate, filamente smarald și energie spectrală.",
+      "tags": [
+        "Filamente",
+        "Blink"
+      ],
+      "ms": 250,
+      "layers": 16,
+      "edit": true,
+      "sample": 0.16,
+      "ypt": "fivemro_owner_void_v4.ypt",
+      "thumb": "thumbs/void-v4.webp",
+      "bytes": 314927,
+      "sha256": "5fb5ba80b6f160a228687b2ef80fc66dbc477c69a91eb60500126efce1507092",
+      "project": "projects/void-v4.json",
+      "zip": "fivemro-owner-void-v4-preview.zip",
+      "label": "Void Blink V4",
+      "category": "blink",
+      "dict": "fivemro_owner_void_v4",
+      "rules": [
+        "fivemro_owner_void_v4_departure",
+        "fivemro_owner_void_v4_arrival"
+      ],
+      "delay": 250,
+      "duration": 1600,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "void-v3",
+      "title": "Owner Void V3",
+      "subtitle": "Void Collapse",
+      "version": "v3",
+      "release": "v7",
+      "desc": "Contracție neagră, plasmă smarald și materializare expansivă.",
+      "tags": [
+        "Fum",
+        "Blink"
+      ],
+      "ms": 290,
+      "layers": 14,
+      "edit": true,
+      "migrated": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void_v3.ypt",
+      "thumb": "thumbs/void-v3.webp",
+      "bytes": 288964,
+      "sha256": "069b29215920f9dc3ae356ffb43773ccc90f126a52734c961c6a99b3eba5fdd8",
+      "project": "projects/void-v3.json",
+      "zip": "fivemro-owner-void-v3-preview.zip",
+      "label": "Void Blink V3",
+      "category": "blink",
+      "dict": "fivemro_owner_void_v3",
+      "rules": [
+        "fivemro_owner_void_v3_departure",
+        "fivemro_owner_void_v3_arrival"
+      ],
+      "delay": 290,
+      "duration": 1700,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "void-v2",
+      "title": "Owner Void V2",
+      "subtitle": "Green Krackle",
+      "version": "v2",
+      "release": "v6",
+      "desc": "Fum turbulent cu krackle verde; generația cu o singură regulă de efect.",
+      "tags": [
+        "Fum",
+        "Krackle",
+        "Blink"
+      ],
+      "ms": 240,
+      "layers": 8,
+      "edit": true,
+      "migrated": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void_v2.ypt",
+      "thumb": "thumbs/void-v2.webp",
+      "bytes": 166524,
+      "sha256": "b623ec1417939a13f2e9dc0e0f80762f39b9da8835d4da1c8c313f8783e92243",
+      "project": "projects/void-v2.json",
+      "zip": "fivemro-owner-void-v2-preview.zip",
+      "label": "Void Blink V2",
+      "category": "blink",
+      "dict": "fivemro_owner_void_v2",
+      "rules": [
+        "fivemro_owner_void_v2"
+      ],
+      "delay": 0,
+      "duration": 4000,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "void-v1-1",
+      "title": "Owner Void V1.1",
+      "subtitle": "Native Burst+",
+      "version": "v1.1",
+      "release": "v51",
+      "desc": "Revizia originală a efectului nativ cu fum, krackle și impuls.",
+      "tags": [
+        "Fum",
+        "Krackle",
+        "Arhivă"
+      ],
+      "layers": 4,
+      "legacy": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void.ypt",
+      "thumb": "thumbs/void-v1-1.webp",
+      "bytes": 7516,
+      "sha256": "a38fa54217fd61f417d3a15eec439e8e8a0a3f5014c5d118304f2988a754b6a8",
+      "label": "Void Blink V1.1",
+      "category": "blink",
+      "dict": "fivemro_owner_void",
+      "rules": [
+        "fivemro_owner_void"
+      ],
+      "delay": 0,
+      "duration": 2200,
+      "bone": "body",
+      "engine": "ypt",
+      "nativeState": "experimental"
+    },
+    {
+      "id": "void-v1",
+      "title": "Owner Void V1",
+      "subtitle": "Native Burst",
+      "version": "v1",
+      "release": "v5",
+      "desc": "Primul dicționar YPT din laborator, păstrat cu editorul său original.",
+      "tags": [
+        "Fum",
+        "Krackle",
+        "Arhivă"
+      ],
+      "layers": 4,
+      "legacy": true,
+      "sample": 0.18,
+      "ypt": "fivemro_owner_void.ypt",
+      "thumb": "thumbs/void-v1.webp",
+      "bytes": 7136,
+      "sha256": "66e4f286ed0937a1f5c55f6cb05edf75bdf0982442704033a4b1dddc61dd517c",
+      "category": "blink",
+      "engine": "ypt",
+      "nativeState": "archive",
+      "label": "Owner Void V1",
+      "bone": "body",
+      "dict": "fivemro_owner_void",
+      "rules": [
+        "fivemro_owner_void"
+      ],
+      "delay": 0,
+      "duration": 2200
+    }
+  ],
+  "bones": [
+    {
+      "id": "body",
+      "label": "Full body · ground center",
+      "bones": []
+    },
+    {
+      "id": "hands",
+      "label": "Both hands",
+      "bones": [
+        18905,
+        57005
+      ]
+    },
+    {
+      "id": "lhand",
+      "label": "Left hand · SKEL_L_Hand",
+      "bones": [
+        18905
+      ]
+    },
+    {
+      "id": "rhand",
+      "label": "Right hand · SKEL_R_Hand",
+      "bones": [
+        57005
+      ]
+    },
+    {
+      "id": "head",
+      "label": "Head · SKEL_Head",
+      "bones": [
+        31086
+      ]
+    },
+    {
+      "id": "neck",
+      "label": "Neck",
+      "bones": [
+        39317
+      ]
+    },
+    {
+      "id": "chest",
+      "label": "Upper spine · SKEL_Spine3",
+      "bones": [
+        24818
+      ]
+    },
+    {
+      "id": "spine",
+      "label": "Lower spine · SKEL_Spine1",
+      "bones": [
+        24816
+      ]
+    },
+    {
+      "id": "pelvis",
+      "label": "Pelvis",
+      "bones": [
+        11816
+      ]
+    },
+    {
+      "id": "feet",
+      "label": "Both feet",
+      "bones": [
+        14201,
+        52301
+      ]
+    },
+    {
+      "id": "lfoot",
+      "label": "Left foot",
+      "bones": [
+        14201
+      ]
+    },
+    {
+      "id": "rfoot",
+      "label": "Right foot",
+      "bones": [
+        52301
+      ]
+    },
+    {
+      "id": "forearms",
+      "label": "Both forearms",
+      "bones": [
+        61163,
+        28252
+      ]
+    },
+    {
+      "id": "lforearm",
+      "label": "Left forearm",
+      "bones": [
+        61163
+      ]
+    },
+    {
+      "id": "rforearm",
+      "label": "Right forearm",
+      "bones": [
+        28252
+      ]
+    },
+    {
+      "id": "lupperarm",
+      "label": "Left upper arm",
+      "bones": [
+        45509
+      ]
+    },
+    {
+      "id": "rupperarm",
+      "label": "Right upper arm",
+      "bones": [
+        40269
+      ]
+    },
+    {
+      "id": "lcalf",
+      "label": "Left calf",
+      "bones": [
+        63931
+      ]
+    },
+    {
+      "id": "rcalf",
+      "label": "Right calf",
+      "bones": [
+        36864
+      ]
+    },
+    {
+      "id": "lthigh",
+      "label": "Left thigh",
+      "bones": [
+        58271
+      ]
+    },
+    {
+      "id": "rthigh",
+      "label": "Right thigh",
+      "bones": [
+        51826
+      ]
+    }
+  ]
+}

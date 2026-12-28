@@ -3,13 +3,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {makeSoftwareRenderer} from './software.js';
 import {createTrailPreview} from './trail-preview.js';
+import {createWorldPreview} from './world-preview.js';
 
 const $=id=>document.getElementById(id);
 const note=(s='',error=false)=>{$('notice').textContent=s;$('notice').classList.toggle('error',error)};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sourceCommit='cda393ef2224dd36b1f2959c7e1c13acc90a697e';
 const sourceUrl=sex=>'https://raw.githubusercontent.com/gtax-dev/gtav-tattoo-editor/'+sourceCommit+'/public/peds/freemode_'+sex+'.glb';
-const catalogURL='../v18/library/catalog.json';
+const catalogURL='../lab/catalog.json';
 const state={sex:null,ped:null,bones:new Map(),rest:[],item:null,rule:'',names:[],pair:null,selectedBone:'root',time:0,total:5,playing:false,scale:1,filter:'all',items:[],follow:false,pose:'idle',elapsed:0,walk:false,seq:true,light:'studio',loading:false,clip:null,trailMode:false,autoWalk:false,autoRun:false,runLatch:false,gaitPhase:0};
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x171b21);scene.fog=new THREE.Fog(0x171b21,13,39);
 const camera=new THREE.PerspectiveCamera(47,1,.045,100);camera.position.set(3.2,2.1,5.6);
@@ -22,6 +23,7 @@ const rim=new THREE.DirectionalLight(0xa6c8ef,1.5);rim.position.set(6,5,-6);scen
 const fill=new THREE.DirectionalLight(0xf6e9d8,.45);fill.position.set(-7,1,-1);scene.add(fill);
 const actor=new THREE.Group(),poseRoot=new THREE.Group(),fxGroup=new THREE.Group(),skelGroup=new THREE.Group(),arena=new THREE.Group(),trailGroup=new THREE.Group();actor.add(poseRoot);scene.add(actor,fxGroup,skelGroup,arena,trailGroup);
 const trail=createTrailPreview(THREE,window.FiveMFootTrail,trailGroup);trail.toggle(false);
+const worldGroup=new THREE.Group();fxGroup.add(worldGroup);const worldFX=createWorldPreview(THREE,window.FiveMWorldFX,worldGroup);
 const floorMat=new THREE.MeshStandardMaterial({color:0x343b46,roughness:.88,metalness:.08});
 const wallMat=new THREE.MeshStandardMaterial({color:0x1e252e,roughness:.9});
 const boxMat=new THREE.MeshStandardMaterial({color:0x343c47,roughness:.77});
@@ -236,39 +238,55 @@ function renderRows(rows,anchors,start=0){let i=start;for(const a of anchors){
  }
  }return i}
 function blinkActive(){return !state.trailMode&&!state.item?.playback&&state.item?.id?.startsWith('void')&&!!state.pair&&$('sequence').checked&&$('blinkMovement')?.checked&&state.selectedBone==='root';}
-function sequenceDelay(){if(state.item?.id==='heal-bandage-hands-v2')return .24;if(['reward-ascension-v6','reward-ascension-v5','reward-ascension-v4'].includes(state.item?.id))return .30;if(state.item?.id==='reward-ascension-v3')return .46;if(state.item?.id==='reward-ascension-v2')return .54;if(state.item?.id?.startsWith('void'))return (state.item.ms||300)/1000;if(state.item?.playback==='heal')return .35;return .46;}
-function drawFX(){let n=0;if(state.trailMode||!engine||!state.rule||!state.item){for(const s of spritePool)s.visible=false;frameCount=0;return;}
+function sequenceDelay(){if(state.item?.engine==='world')return state.item.delay/1000;if(state.item?.id==='heal-bandage-hands-v2')return .24;if(['reward-ascension-v6','reward-ascension-v5','reward-ascension-v4'].includes(state.item?.id))return .30;if(state.item?.id==='reward-ascension-v3')return .46;if(state.item?.id==='reward-ascension-v2')return .54;if(state.item?.id?.startsWith('void'))return (state.item.ms||300)/1000;if(state.item?.playback==='heal')return .35;return .46;}
+function drawFX(){let n=0;
+ if(state.item?.engine==='world'&&!state.trailMode){
+  for(const s of spritePool)s.visible=false;
+  const anchors=anchorIds().map(boneAnchor).map(a=>({...a,p:a.p.clone().add(gameToThree(offsetGTA()).applyQuaternion(actor.quaternion))}));
+  const phase=$('sequence').checked?'sequence':state.rule;
+  const dest=state.selectedBone==='root'?worldV(new THREE.Vector3(0,0,Number($('worldSpread').value)||0)):null;
+  n=worldFX.render(state.time,anchors,camera,{scale:state.scale,phase,dest});frameCount=n;$('particles').textContent=n+' world sprites';return;
+ }worldFX.clear();
+ if(state.trailMode||!engine||!state.rule||!state.item){for(const s of spritePool)s.visible=false;frameCount=0;return;}
  const anchors=anchorIds().map(boneAnchor);
  try{if(state.pair&&$('sequence').checked){const a=sampleRule(state.pair[0],state.time),b=sampleRule(state.pair[1],state.time-sequenceDelay());if(blinkActive()){let left=anchors.map(x=>({...x,p:x.p.clone().add(worldV(new THREE.Vector3(-1.75,0,0)))})),right=anchors.map(x=>({...x,p:x.p.clone().add(worldV(new THREE.Vector3(1.75,0,0)))}));n=renderRows(a,left);n=renderRows(b,right,n);}else{n=renderRows(a,anchors);n=renderRows(b,anchors,n);}}
  else n=renderRows(sampleRule(state.rule,state.time),anchors);
  }catch(e){if(state.playing){state.playing=false;updatePlay();note('RageKit: '+e.message,true)}}
  for(let i=n;i<spritePool.length;i++)spritePool[i].visible=false;$('particles').textContent=n+' PTFX';frameCount=n;
 }
-function updatePlay(){$('play').textContent=state.playing?'Ⅱ Pause':'▶ Play';$('play').disabled=!state.rule;$('export').disabled=!state.rule;$('copyNative').disabled=!state.rule;}
-function updateDuration(){state.total=state.item?.id?.startsWith('void')?2.3:state.item?.playback==='reward'?3.4:state.item?.playback==='heal'?3.0:5;state.total+=state.pair&&$('sequence').checked?sequenceDelay():0;$('seek').max=Math.round(state.total*1000);$('duration').textContent=state.total.toFixed(2)+'s';state.time=clamp(state.time,0,state.total)}
+function updatePlay(){$('play').textContent=state.playing?'Ⅱ Pause':'▶ Play';$('play').disabled=!state.rule;$('export').disabled=!state.rule;$('copyNative').disabled=!state.rule;$('copyNative').textContent=state.item?.engine==='world'?'Copy preset JSON':'Copy native Lua';}
+function updateDuration(){if(state.item?.engine==='world'){state.total=state.item.duration/1000-($('sequence').checked?0:state.item.delay/1000);$('seek').max=Math.round(state.total*1000);$('duration').textContent=state.total.toFixed(2)+'s';state.time=clamp(state.time,0,state.total);return;}state.total=state.item?.id?.startsWith('void')?2.3:state.item?.playback==='reward'?3.4:state.item?.playback==='heal'?3.0:5;state.total+=state.pair&&$('sequence').checked?sequenceDelay():0;$('seek').max=Math.round(state.total*1000);$('duration').textContent=state.total.toFixed(2)+'s';state.time=clamp(state.time,0,state.total)}
 function togglePlay(){if(state.trailMode){if(state.autoWalk)stopDemo();else startTrailDemo(false);return;}if(!state.rule)return;if(state.time>=state.total)state.time=0;state.playing=!state.playing;updatePlay()}
 $('play').onclick=togglePlay;$('restart').onclick=()=>{state.time=0;state.playing=!!state.rule;updatePlay()};$('step').onclick=()=>{state.playing=false;state.time=Math.min(state.total,state.time+1/60);updatePlay()};$('seek').oninput=e=>{state.playing=false;state.time=Number(e.target.value)/1000;updatePlay()};$('scale').oninput=e=>{state.scale=Number(e.target.value);$('scaleLabel').textContent=state.scale.toFixed(2)+'×';frameCache.clear()};$('rule').onchange=e=>{state.rule=e.target.value;$('sequence').checked=false;state.time=0;updateDuration();updatePlay()};$('sequence').onchange=()=>{state.time=0;updateDuration()};
-const trailItems=Object.freeze([
- {id:'ember-steps-v3',title:'Ember Steps V3',subtitle:'Shoe-specific · Same native textures',version:'v3',playback:'trail',asset:'ember-heat-v2',zip:'fivemro-ember-steps-v3-preview.zip',tags:['footstep','shoe','talpa','incaltaminte','boot','urme','fum']},
- {id:'ember-steps',title:'Ember Steps V2',subtitle:'Smouldering · Smoke & embers',version:'v2',playback:'trail',asset:'ember-heat-v2',zip:'fivemro-ember-steps-v2-preview.zip',tags:['footstep','footprint','urme','mers','incandescent','ground','fum']},
- {id:'ember-steps-v1',title:'Ember Steps V1',subtitle:'Incandescent · Original',version:'v1',playback:'trail',asset:'heat',zip:'fivemro-ember-steps-preview.zip',tags:['footstep','footprint','urme','mers','incandescent','ground']}
-]);
+let trailItems=[];
 state.trailVariant='v2';state.shoeProfile='sport';
-function renderLibrary(){const search=$('search').value.toLowerCase();$('effects').replaceChildren();const match=[...trailItems,...state.items].filter(it=>(state.filter==='all'||(state.filter==='void'?it.id.startsWith('void'):it.playback===state.filter))&&[it.title,it.subtitle,...(it.tags||[])].join(' ').toLowerCase().includes(search));for(const it of match){let b=document.createElement('button');const isTrail=it.playback==='trail',active=isTrail?state.trailMode&&state.trailVariant===it.version:!state.trailMode&&state.item?.id===it.id;b.className='effectCard'+(active?' active':'');b.dataset.effect=it.id;b.setAttribute('aria-pressed',String(active));b.innerHTML='<img loading="lazy" alt=""><span><strong></strong><small></small></span>';b.querySelector('img').src=isTrail?(it.version==='v3'?'../footsteps/v3/assets/':'../footsteps/assets/')+it.asset+'.png':'../v18/library/'+it.thumb;b.querySelector('strong').textContent=it.title;b.querySelector('small').textContent=it.subtitle+' · '+it.version;b.onclick=()=>{closeDrawers();if(isTrail)selectTrail(it);else loadEffect(it);};$('effects').append(b);}if(!match.length){const p=document.createElement('p');p.className='muted';p.textContent='Niciun efect găsit.';$('effects').append(p)}$('libraryCount').textContent=state.items.length+' YPT + '+trailItems.length+' trails';}
+function renderLibrary(){const search=$('search').value.toLowerCase();$('effects').replaceChildren();const match=[...trailItems,...state.items].filter(it=>(state.filter==='all'||(state.filter==='void'?it.id.startsWith('void'):it.playback===state.filter))&&[it.title,it.subtitle,...(it.tags||[])].join(' ').toLowerCase().includes(search));for(const it of match){let b=document.createElement('button');const isTrail=it.playback==='trail',active=isTrail?state.trailMode&&state.trailVariant===it.version:!state.trailMode&&state.item?.id===it.id;b.className='effectCard'+(active?' active':'');b.dataset.effect=it.id;b.setAttribute('aria-pressed',String(active));b.innerHTML='<img loading="lazy" alt=""><span><strong></strong><small></small></span>';b.querySelector('img').src=isTrail?(it.version==='v3'?'../footsteps/v3/assets/':'../footsteps/assets/')+it.asset+'.png':it.engine==='world'?'../lab/world/assets/void-mist.png':'../v18/library/'+it.thumb;b.querySelector('strong').textContent=it.title;b.querySelector('small').textContent=it.subtitle+' · '+it.version+(it.nativeState==='quarantined'?' · Native quarantined':it.engine==='ypt'?' · Native experimental':'');b.onclick=()=>{closeDrawers();if(isTrail)selectTrail(it);else loadEffect(it);};$('effects').append(b);}if(!match.length){const p=document.createElement('p');p.className='muted';p.textContent='Niciun efect găsit.';$('effects').append(p)}$('libraryCount').textContent=(state.items.length+trailItems.length)+' efecte · Lab 2.0';}
 function refreshShoeDisplay(){
  const p=window.FiveMFootTrail.PROFILES[state.shoeProfile];
  $('trailShoeRow').hidden=state.trailVariant!=='v3';
  if(state.trailVariant==='v3'){
   $('trailHeatSwatch').src='../footsteps/v3/assets/'+p.heat+'.png';$('trailScorchSwatch').src='../footsteps/v3/assets/'+p.scorch+'.png';
   $('trailDimensions').textContent=p.width.toFixed(2)+' × '+p.length.toFixed(2)+' m';
- }else $('trailDimensions').textContent='0.38 × 0.58 m';
+ }else $('trailDimensions').textContent=state.trailVariant==='v2.2'?'0.31 × 0.47 m':'0.38 × 0.58 m';
 }
 for(const [id,p] of Object.entries(window.FiveMFootTrail.PROFILES)){const o=document.createElement('option');o.value=id;o.textContent=p.label;$('trailShoe').append(o);}
 $('trailShoe').onchange=()=>{state.shoeProfile=$('trailShoe').value;trail.setProfile(state.shoeProfile);refreshShoeDisplay();};
-function selectTrail(item=trailItems[0]){++fxToken;state.trailMode=true;state.trailVariant=item.version;state.playing=false;state.time=0;stopDemo();trail.setVariant(item.version);trail.setProfile(state.shoeProfile);trail.toggle(true);trail.reset();for(const s of spritePool)s.visible=false;$('fxTransport').hidden=true;$('trailTransport').hidden=false;$('export').hidden=true;$('resourceLink').hidden=false;$('resourceLink').href='../footsteps/'+item.zip;$('trailTitle').textContent=item.title+' · Footprints';$('trailHeatSwatch').src='../footsteps/assets/'+item.asset+'.png';$('trailScorchSwatch').src='../footsteps/assets/'+(item.version==='v2'?'ember-scorch-v2':'scorch')+'.png';$('trailSmokeRow').hidden=item.version==='v1';$('trailSmokeCount').textContent='0';$('trailDescription').textContent=item.version==='v3'?'Alege talpa. Urmele deja create păstrează profilul lor. Aceleași texturi, dimensiuni, fum și răcire ca resource-ul FiveM V3.':item.version==='v2'?'Urme carbonizate, fum cald vertical și scântei discrete. Mergi cu WASD sau pornește demo-ul. Fumul se disipează pe măsură ce urma se răcește.':'Versiunea incandescentă originală. Mergi cu WASD sau pornește demo-ul.';refreshShoeDisplay();setPane('effect');renderLibrary();cameraPreset('trailCam');note(item.title+' · world space. Alege un ped și mergi.');trail.load(item.version).catch(e=>note('Texturile footprint nu s-au încărcat.',true));}
+function selectTrail(item=trailItems[0]){++fxToken;state.trailMode=true;state.trailVariant=item.version;state.playing=false;state.time=0;stopDemo();trail.setVariant(item.version);trail.setProfile(state.shoeProfile);trail.toggle(true);trail.reset();for(const s of spritePool)s.visible=false;$('fxTransport').hidden=true;$('trailTransport').hidden=false;$('export').hidden=false;$('export').disabled=false;$('resourceLink').hidden=false;$('resourceLink').href='../footsteps/'+item.zip;$('trailTitle').textContent=item.title+' · Footprints';$('trailHeatSwatch').src='../footsteps/assets/'+item.asset+'.png';$('trailScorchSwatch').src='../footsteps/assets/'+(item.version!=='v1'?'ember-scorch-v2':'scorch')+'.png';$('trailSmokeRow').hidden=item.version==='v1';$('trailSmokeCount').textContent='0';$('trailDescription').textContent=item.version==='v3'?'Alege talpa. Urmele deja create păstrează profilul lor. Aceleași texturi, dimensiuni, fum și răcire ca resource-ul FiveM V3.':item.version!=='v1'?'Urme carbonizate, fum cald vertical și scântei discrete. Mergi cu WASD sau pornește demo-ul. Fumul se disipează pe măsură ce urma se răcește.':'Versiunea incandescentă originală. Mergi cu WASD sau pornește demo-ul.';refreshShoeDisplay();setPane('effect');renderLibrary();cameraPreset('trailCam');note(item.title+' · world space. Alege un ped și mergi.');trail.load(item.version).catch(e=>note('Texturile footprint nu s-au încărcat.',true));}
 function exitTrail(){state.trailMode=false;stopDemo();trail.toggle(false);$('fxTransport').hidden=false;$('trailTransport').hidden=true;$('export').hidden=false;setPane('effect');}
 $('search').oninput=renderLibrary;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderLibrary()});
+async function loadWorld(item){
+ const token=++fxToken;state.playing=false;exitTrail();worldFX.clear();for(const sprite of spritePool)sprite.visible=false;
+ state.item=item;state.names=['departure','arrival'];state.pair=['departure','arrival'];state.rule='departure';state.time=0;state.scale=1;
+ $('rule').replaceChildren(...state.names.map(n=>{const o=document.createElement('option');o.textContent=n;o.value=n;return o;}));$('rule').disabled=false;
+ $('sequenceRow').hidden=false;$('sequence').checked=true;$('blinkRow').hidden=true;$('worldSpreadRow').hidden=false;$('worldSpread').value='0';
+ $('activeEffect').textContent=item.title;$('effectInfo').textContent='Shared native world-space graph · No YPT';$('resourceLink').hidden=false;$('resourceLink').href='../lab/fivemro-native-vfx-lab-v2.zip';
+ $('openEditor').href='../lab/catalog.json';$('boneSearch').value='';setBone('root',false);$('scale').value='1';$('scaleLabel').textContent='1.00×';
+ updateDuration();renderLibrary();updatePlay();cameraPreset('front');
+ try{await worldFX.load();if(token===fxToken){state.playing=true;updatePlay();note('Blink V7 · aceleași texturi și graph world-space ca FiveM.');}}catch(e){if(token===fxToken)note('World textures: '+e.message,true);}
+}
 async function loadEffect(item,localFile=null){
+ if(item.engine==='world')return loadWorld(item);
+ $('worldSpreadRow').hidden=true;worldFX.clear();
  const token=++fxToken;state.playing=false;updatePlay();note('Încarc '+item.title+'…');
  try{if(!engine)throw Error('RageKit nu este încă inițializat.');let bytes;if(localFile){if(localFile.size>100*1024*1024)throw Error('Fișierul depășește 100 MB.');bytes=new Uint8Array(await localFile.arrayBuffer());}else{const r=await fetch('../'+item.release+'/'+item.ypt);if(!r.ok)throw Error('YPT HTTP '+r.status);bytes=new Uint8Array(await r.arrayBuffer());}
  if(token!==fxToken)return;
@@ -282,14 +300,43 @@ async function loadEffect(item,localFile=null){
 }
 $('yptFile').onchange=e=>{const f=e.target.files[0];if(f)loadEffect({id:'local-'+Date.now(),title:f.name,subtitle:'Local import',ypt:f.name},f);e.target.value=''};
 async function bootEngine(){
- try{engine=await createRageKit({locateFile:n=>'../v12/'+n});$('engine').textContent='RageKit WASM · '+(renderer.isSoftware?'CPU preview':'WebGL');$('engineDot').classList.add('ready');const r=await fetch(catalogURL);if(!r.ok)throw Error('Catalog HTTP '+r.status);const data=await r.json();state.items=data.items.filter(x=>x.ypt&&x.release);renderLibrary();const requested=new URL(location.href).searchParams.get('effect');const first=state.items.find(i=>i.id===requested)||state.items.find(i=>i.id==='reward-ascension-v6')||state.items[0];if(!state.trailMode&&requested!=='ember-steps'&&first)await loadEffect(first);state.playing=false;state.time=0;updatePlay();}
- catch(e){$('engine').textContent=engine?'Catalog unavailable':'RageKit unavailable';note('Inițializare: '+e.message,true);}
+ try{
+  const r=await fetch(catalogURL);if(!r.ok)throw Error('Catalog HTTP '+r.status);const data=await r.json();
+  trailItems=data.effects.filter(x=>x.engine==='trail');state.items=data.effects.filter(x=>x.engine!=='trail');
+  renderLibrary();const requested=new URL(location.href).searchParams.get('effect'),chosenTrail=trailItems.find(i=>i.id===requested);
+  if(chosenTrail)selectTrail(chosenTrail);
+  const first=state.items.find(i=>i.id===requested)||state.items.find(i=>i.engine==='world');
+  if(!chosenTrail&&first?.engine==='world')await loadEffect(first);
+  try{engine=await createRageKit({locateFile:n=>'../v12/'+n});$('engine').textContent='RageKit + shared world-space · '+(renderer.isSoftware?'CPU':'WebGL');$('engineDot').classList.add('ready');}
+  catch(e){$('engine').textContent='World-space ready · YPT decoder unavailable';note('YPT decoder: '+e.message,true);}
+  if(!chosenTrail&&first&&first.engine!=='world')await loadEffect(first);
+  state.playing=false;state.time=0;updatePlay();
+ }catch(e){note('Catalog: '+e.message,true);}
 }
-function nativeConfig(){const item=state.item;const ids=anchorIds().map(x=>x==='root'?null:Number(x));if(ids.some(x=>x!==null&&!Number.isInteger(x)))throw Error('Bone-ul selectat nu are un ID numeric GTA.');return {format:'fivem-ro-devkit-attachment-v1',dictionary:item.ypt.replace(/\.ypt$/i,''),effect:state.rule,rules:state.pair&&$('sequence').checked?state.pair:[state.rule],secondDelay:state.pair&&$('sequence').checked?sequenceDelay():0,model:state.sex==='male'?'mp_m_freemode_01':state.sex==='female'?'mp_f_freemode_01':'custom',bones:ids,attachmentMode:state.selectedBone==='root'?'fullBody':'bones',origin:state.selectedBone==='root'?'modelBoundsFloorCenter':'bone',offset:offsetGTA().toArray(),scale:state.scale,followBoneRotation:$('followRotation').checked,blinkPreview:blinkActive(),previewOnly:true};}
+function nativeConfig(){if(state.trailMode){const item=trailItems.find(i=>i.version===state.trailVariant);return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'trail',phase:'sequence',bones:[null],offset:[0,0,0],scale:1,spread:0,profile:state.shoeProfile,previewOnly:true};}const item=state.item;if(item.engine==='world')return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'world',phase:$('sequence').checked?'sequence':state.rule,bones:anchorIds().map(x=>x==='root'?null:Number(x)),offset:offsetGTA().toArray(),scale:state.scale,spread:Number($('worldSpread').value),previewOnly:true};const ids=anchorIds().map(x=>x==='root'?null:Number(x));if(ids.some(x=>x!==null&&!Number.isInteger(x)))throw Error('Bone-ul selectat nu are un ID numeric GTA.');return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'ypt',phase:$('sequence').checked?'sequence':state.rule?.endsWith('_arrival')?'arrival':'departure',dictionary:item.ypt.replace(/\.ypt$/i,''),effect:state.rule,rules:state.pair&&$('sequence').checked?state.pair:[state.rule],secondDelay:state.pair&&$('sequence').checked?sequenceDelay():0,model:state.sex==='male'?'mp_m_freemode_01':state.sex==='female'?'mp_f_freemode_01':'custom',bones:ids,attachmentMode:state.selectedBone==='root'?'fullBody':'bones',origin:state.selectedBone==='root'?'modelBoundsFloorCenter':'bone',offset:offsetGTA().toArray(),scale:state.scale,followBoneRotation:$('followRotation').checked,blinkPreview:blinkActive(),previewOnly:true};}
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-$('export').onclick=()=>{if(state.rule)try{download('fivem-devkit-attachment.json',JSON.stringify(nativeConfig(),null,2),'application/json');}catch(e){note(e.message,true);}};
+$('export').onclick=()=>{if(state.rule||state.trailMode)try{download('fivem-devkit-attachment.json',JSON.stringify(nativeConfig(),null,2),'application/json');}catch(e){note(e.message,true);}};
+$('presetFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const c=JSON.parse(await f.text()),entry=[...trailItems,...state.items].find(i=>i.id===c.id);
+  if(!entry)throw Error('Preset ID absent from shared catalog');
+  if(entry.engine==='trail'){selectTrail(entry);if(window.FiveMFootTrail.PROFILES[c.profile]){$('trailShoe').value=c.profile;state.shoeProfile=c.profile;trail.setProfile(c.profile);refreshShoeDisplay();}return;}
+  if(!Array.isArray(c.offset)||c.offset.length!==3||!c.offset.every(Number.isFinite)||!Array.isArray(c.bones))throw Error('Invalid preset fields');
+  await loadEffect(entry);state.playing=false;state.time=0;
+  let id='root',ids=c.bones.filter(x=>x!==null);
+  if(ids.length===1)id=String(ids[0]);else if(ids.length===2&&ids.includes(18905)&&ids.includes(57005))id='bothHands';else if(ids.length===2&&ids.includes(14201)&&ids.includes(52301))id='bothFeet';else if(ids.length)throw Error('This bone pair is not supported by the browser selector');
+  setBone(id,false);
+  for(let i=0;i<3;i++)$(['ox','oy','oz'][i]).value=clamp(c.offset[i],-3,3);
+  state.scale=clamp(Number(c.scale)||1,.1,4);$('scale').value=state.scale;$('scaleLabel').textContent=state.scale.toFixed(2)+'×';frameCache.clear();
+  $('sequence').checked=c.phase==='sequence';
+  if(state.pair&&c.phase!=='sequence'){state.rule=state.pair[c.phase==='arrival'?1:0];$('rule').value=state.rule;}
+  if(entry.engine==='world')$('worldSpread').value=clamp(Number(c.spread)||0,0,10);
+  updateDuration();updatePlay();note('Preset imported. Play to preview.');
+ }catch(err){note('Preset import: '+err.message,true);}
+};
 function luaQuote(s){return '"'+String(s).replace(/[\\"]/g,'\\$&').replace(/[\r\n]/g,' ')+'"'}
-function luaSnippet(){const c=nativeConfig(),[x,y,z]=c.offset;
+function luaSnippet(){const c=nativeConfig(),[x,y,z]=c.offset;if(c.engine==='world')return '-- Use /vfxlab and select Void Blink V7; import these settings manually.\n-- '+JSON.stringify(c)+'\n';
  const lines=['-- FiveM client-side visual effect; stream the matching YPT.','-- Full Body centers the ground-authored effect at the model bounds; check native offsets on your ped.','local dict = '+luaQuote(c.dictionary),'local ped = PlayerPedId()','if not DoesEntityExist(ped) then return end','RequestNamedPtfxAsset(dict)','local deadline = GetGameTimer() + 5000','while not HasNamedPtfxAssetLoaded(dict) and GetGameTimer() < deadline do Wait(0) end','if not HasNamedPtfxAssetLoaded(dict) then return end'];
  if(c.bones.includes(null))lines.push('local minDim, maxDim = GetModelDimensions(GetEntityModel(ped))','local cx, cy, cz = (minDim.x + maxDim.x) / 2.0, (minDim.y + maxDim.y) / 2.0, minDim.z');
  lines.push('local function play(rule)','    if not DoesEntityExist(ped) then return end');
@@ -297,7 +344,7 @@ function luaSnippet(){const c=nativeConfig(),[x,y,z]=c.offset;
  else lines.push('    local bone = GetPedBoneIndex(ped, '+b+')','    if bone ~= -1 then','        UseParticleFxAssetNextCall(dict)','        StartParticleFxNonLoopedOnPedBone(rule, ped, '+[x,y,z,0,0,0].join(', ')+', bone, '+c.scale+', false, false, false)','    end');
  lines.push('end','play('+luaQuote(c.rules[0])+')');if(c.rules[1])lines.push('Wait('+Math.round(c.secondDelay*1000)+')','play('+luaQuote(c.rules[1])+')');return lines.join('\n')+'\n';
 }
-$('copyNative').onclick=async()=>{if(!state.rule)return;try{await navigator.clipboard.writeText(luaSnippet());note('Lua copiat. Atașamentele trebuie validate nativ.');}catch(e){try{download('fivem-devkit-attachment.lua',luaSnippet(),'text/plain');note('Lua descărcat.')}catch(err){note(err.message,true)}}};
+$('copyNative').onclick=async()=>{if(!state.rule)return;try{await navigator.clipboard.writeText(state.item?.engine==='world'?JSON.stringify(nativeConfig(),null,2):luaSnippet());note('Lua copiat. Atașamentele trebuie validate nativ.');}catch(e){try{state.item?.engine==='world'?download('fivem-devkit-attachment.json',JSON.stringify(nativeConfig(),null,2),'application/json'):download('fivem-devkit-attachment.lua',luaSnippet(),'text/plain');note('Lua descărcat.')}catch(err){note(err.message,true)}}};
 // NUI is an isolated overlay. No real network, API credentials or server effects.
 const nuiSample='<!doctype html><html><head><style>body{margin:0;font:14px system-ui;color:#f0fff4}.hud{position:absolute;left:20px;bottom:52px;padding:14px;background:#11201ce8;border:1px solid #6c987c;border-radius:8px;min-width:170px}.bar{height:6px;background:#30473a;margin:5px 0 12px}.bar i{display:block;background:#7de6a1;height:100%;width:84%}button{background:#a3e6ba;color:#17291d;border:none;border-radius:4px;padding:6px 9px}</style></head><body><div class="hud"><b>Health <span id="health">84%</span></b><div class="bar"><i id="bar"></i></div><b id="cash">$1,250</b><p><button onclick="fetch(\x27https://\x27+GetParentResourceName()+\x27/reward\x27,{method:\x27POST\x27,body:JSON.stringify({action:\x27test\x27})})">Test callback</button></p></div><script>window.addEventListener("message",e=>{let d=e.data;if(d.action==="update"){if(Number.isFinite(d.health)){health.textContent=d.health+"%";bar.style.width=Math.max(0,Math.min(100,d.health))+"%"}if(Number.isFinite(d.cash))cash.textContent="$"+d.cash.toLocaleString("en-US")}});<\/script></body></html>';
 $('nuiHtml').value=nuiSample;
@@ -317,5 +364,5 @@ function tick(now){const elapsed=Math.max(0,Math.min(1.0,(now-last)/1000)),dt=Ma
  requestAnimationFrame(tick);
 }
 window.__devkit={state,scene,camera,actor,anchor:boneAnchor,sample:sampleRule,fxCount:()=>frameCount,config:nativeConfig}; // inspect only; used by automated local QA.
-renderLibrary();const requestedTrail=trailItems.find(i=>i.id===new URL(location.href).searchParams.get('effect'));if(requestedTrail)selectTrail(requestedTrail);bootEngine();requestAnimationFrame(tick);
+renderLibrary();bootEngine();requestAnimationFrame(tick);
 

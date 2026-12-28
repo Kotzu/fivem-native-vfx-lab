@@ -2,9 +2,9 @@
 "use strict";
 (function(){
  const core=globalThis.FiveMFootTrail;
- const trail=new core.Trail({adaptiveWalk:true,profileEnabled:true}),dict="fivemro_ember_steps_v3";
+ let trail=new core.Trail({adaptiveWalk:true,profileEnabled:true});const dict="fivemro_ember_steps_v3";
  const shoes=globalThis.EmberShoeProfiles,shared=globalThis.EmberShoeMap||{},STORE="ember_shoe_profiles_v3";
- let mapping={},activeProfile="sport",activeShoe=null,profileSource="fallback",nextShoeCheck=0;
+ let labVariant='v3',labProfile='auto';let mapping={},activeProfile="sport",activeShoe=null,profileSource="fallback",nextShoeCheck=0;
  try{mapping=shoes.clean(JSON.parse(GetResourceKvpString(STORE)||"{}"),core.PROFILES);}catch(_){mapping=shoes.clean({},core.PROFILES);}
  // SKEL_L_Foot, SKEL_L_Toe0, SKEL_R_Foot, SKEL_R_Toe0
  const bones={L:[0x3779,0x083C],R:[0xCC4D,0x512D]},pending={L:null,R:null};
@@ -26,8 +26,8 @@
   if(!force&&t<nextShoeCheck)return;nextShoeCheck=t+.35;
   try{
    const keys=shoeKey(ped),res=shoes.resolve(keys,mapping,shared,core.PROFILES);
-   activeShoe=keys;activeProfile=res.id;profileSource=res.source;trail.setProfile(activeProfile);
-  }catch(_){activeShoe=null;activeProfile='sport';profileSource='fallback';trail.setProfile(activeProfile);}
+   activeShoe=keys;activeProfile=labProfile!=='auto'?labProfile:res.id;profileSource=labProfile!=='auto'?'preview':res.source;trail.setProfile(activeProfile);
+  }catch(_){activeShoe=null;activeProfile=labProfile!=='auto'?labProfile:'sport';profileSource='fallback';trail.setProfile(activeProfile);}
  }
  function save(){try{SetResourceKvp(STORE,JSON.stringify(mapping));}catch(e){console.warn('[Ember V3] local mapping not persisted: '+e.message);}}
  function init(){
@@ -102,7 +102,7 @@
   for(const e of airborne)drawQuad(core.billboard(e,eye),core.BILLBOARD_UV,e.kind==='smoke'?'ember-smoke-v2':'ember-spark-v2',e.alpha,e.tint);
  }
  init();tickId=setTick(update);
- RegisterCommand('embersteps',()=>{if(GetConvarInt('vfx_footsteps_preview_enabled',0)===1)toggle(!enabled);},false);
+ RegisterCommand('embersteps',()=>{if(GetConvarInt('vfx_footsteps_preview_enabled',0)===1){const next=!enabled;if(next)setLabVariant('v3','auto');toggle(next);}},false);
  // Explicit local export for integration by the server owner's own client-side resource.
  // No network/server event, privilege escalation, or gameplay effect.
  RegisterCommand('emberdebug',()=>{if(GetConvarInt('vfx_footsteps_preview_enabled',0)===1){debug=!debug;nextDebug=0;debugCount={L:0,R:0};console.log("[Ember V3] diagnostics "+(debug?"on":"off"));}},false);
@@ -120,6 +120,13 @@
   save();refreshShoe(PlayerPedId(),now(),true);console.log('[Ember V3] '+key+' -> '+activeProfile+' ('+profileSource+')');
  },false);
  RegisterCommand('embermap',()=>{if(devEnabled())console.log('[Ember V3] Local shoe map: '+JSON.stringify(mapping));},false);
+ function setLabVariant(variant,profile='auto'){
+  if(!['v2','v2.2','v3'].includes(variant))return false;
+  labVariant=variant;labProfile=shoes.valid(profile,core.PROFILES)?profile:'auto';
+  const dim=variant==='v2.2'?{width:.3078,length:.4698}:{};
+  trail=new core.Trail({adaptiveWalk:true,profileEnabled:variant==='v3',...dim});reset();return true;
+ }
+ exports('setLabVariant',setLabVariant);
  exports('setEnabled',toggle);
  on('onResourceStop',name=>{if(name===GetCurrentResourceName()){clearTick(tickId);enabled=false;reset();}});
 })();

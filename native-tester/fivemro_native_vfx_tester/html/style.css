@@ -2,3 +2,5 @@
 
 /* NUI canvas must remain transparent; do not set a root dark color-scheme. */
 html,body{background:rgba(0,0,0,0)!important;} html:not(.nui-open) body{display:none!important;} html.nui-open body{display:flex;}
+button:disabled{opacity:.42;cursor:not-allowed}#experimental{border:1px solid #665134;border-radius:8px;padding:10px;margin:12px 0;background:#292117}#experimental p{font-size:12px;margin:0 0 8px}#trailProfile{margin-bottom:8px}#nativeState{font-size:10px;font-weight:600;letter-spacing:.35px}
+#presetIO{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:8px}#presetIO summary{cursor:pointer;color:var(--muted);font-size:12px}#presetIO textarea{width:100%;margin-top:8px;background:#0b1410;color:#dbe6e2;border:1px solid var(--line);resize:vertical;font:11px monospace;padding:6px;border-radius:6px}#presetIO .toggles{margin:5px 0;gap:6px}#presetIO button{padding:5px 8px;font-size:11px}

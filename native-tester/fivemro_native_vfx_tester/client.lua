@@ -12,6 +12,7 @@ end
 local function stop(silent)
     generation = generation + 1
     active = nil
+    pcall(function() exports[GetCurrentResourceName()]:worldStop() end)
     for _,resource in ipairs(trails) do trail(resource, false) end
     if not silent then status('Stopped new emissions; existing particles expire naturally.') end
 end
@@ -67,6 +68,7 @@ local function burst(e, rule, ped, o, phase)
                 if e.id=='heal-bandage-hands-v2' and (id==0x49D9 or id==0xDEAD) then
                     local a,b,c = palmOffset(ped,id); x=x+a; y=y+b; z=z+c
                 end
+                status("BEFORE native bone PTFX: "..rule.." bone "..id)
                 UseParticleFxAssetNextCall(e.dict)
                 -- Ped bone native takes the SKEL bone ID, not the array index.
                 local result = StartParticleFxNonLoopedOnPedBone(rule,ped,x,y,z,0.0,0.0,0.0,id,o.scale,false,false,false)
@@ -76,6 +78,7 @@ local function burst(e, rule, ped, o, phase)
     else
         local min,max = GetModelDimensions(GetEntityModel(ped))
         local x,y,z = (min.x+max.x)*0.5+o.x,(min.y+max.y)*0.5+o.y,min.z+o.z
+        status("BEFORE native PTFX: "..rule)
         if e.category=='blink' then
             local dest = GetOffsetFromEntityInWorldCoords(ped,x,y+(phase==2 and o.spread or 0),z)
             UseParticleFxAssetNextCall(e.dict)
@@ -99,18 +102,39 @@ local function light(e, o, ped, point, t)
     DrawLightWithRange(point.x,point.y,point.z+height,r,g,b,range*o.scale,1.4*fade*fade)
 end
 local function run(e,o,token)
+    if e.engine=='world' then
+        local ped=PlayerPedId()
+        if not alive(ped) then status('Player ped unavailable.','error'); active=nil; return end
+        local bones=VFX_BONES[o.bone]
+        local x,y,z=o.x,o.y,o.z
+        if #bones==0 then
+            local min,max=GetModelDimensions(GetEntityModel(ped))
+            x=x+(min.x+max.x)*0.5; y=y+(min.y+max.y)*0.5; z=z+min.z
+        end
+        local ok,accepted=pcall(function() return exports[GetCurrentResourceName()]:worldPlay({
+            ped=ped,bones=bones,offset={x,y,z},scale=o.scale,phase=o.phase,spread=o.spread,loop=o.loop,interval=o.interval,light=o.light
+        }) end)
+        if not ok or not accepted then status('World renderer not ready: '..tostring(accepted),'error'); active=nil; return end
+        status('Blink V7: native world-space renderer active (no YPT).','ok'); return
+    end
     if e.category=='trail' then
+        if e.version~='v1' then
+            local ok,accepted=pcall(function() return exports[e.resource]:setLabVariant(e.version,o.profile) end)
+            if not ok or not accepted then status('Install Ember resource included in Lab 2.0 for version selection.','error'); active=nil; return end
+        end
         if not trail(e.resource,true) then status('Missing or failed trail resource: '..e.resource,'error'); active=nil; return end
         status(e.label..' active. Hide the panel and walk. /vfxstop to stop.','ok'); return
     end
     local ped=PlayerPedId()
     if not alive(ped) then status('Player ped unavailable.','error'); active=nil; return end
+    status("BEFORE RequestNamedPtfxAsset: "..e.dict)
     RequestNamedPtfxAsset(e.dict); requested[e.dict]=true
     local deadline=GetGameTimer()+5000
     while not HasNamedPtfxAssetLoaded(e.dict) and GetGameTimer()<deadline and token==generation do Wait(0) end
     if token~=generation then return end
     if not HasNamedPtfxAssetLoaded(e.dict) then status('YPT load timeout: '..e.dict,'error'); active=nil; return end
     status('Dictionary loaded: '..e.dict,'ok')
+    if o.loadOnly then status('Load-only test finished; no particle start called.','ok'); active=nil; return end
     for cycle=1,(o.loop and 12 or 1) do
         if token~=generation or not alive(ped) then break end
         local start=GetGameTimer()
@@ -150,14 +174,21 @@ local function run(e,o,token)
     end
     if token==generation then active=nil; status('Emission sequence finished.') end
 end
-RegisterNUICallback('ready',function(_,cb) cb({ok=true,opened=opened}) end)
+RegisterNUICallback('ready',function(_,cb) cb({ok=true,opened=opened,experimental=GetConvarInt('vfx_lab_allow_experimental_ypt',0)==1}) end)
 RegisterNUICallback('play',function(data,cb)
     if not opened or type(data)~='table' then cb({ok=false,error='Panel not open'}); return end
     local e=VFX_CATALOG[data.id]
     if not e then cb({ok=false,error='Unknown preset'}); return end
+    if e.engine=='ypt' then
+        if e.nativeState=='archive' then cb({ok=false,error='Archived dictionary: conflicts with V1.1.'}); return end
+        if GetConvarInt('vfx_lab_allow_experimental_ypt',0)~=1 then cb({ok=false,error='YPT disabled: browser preview available. Use the documented isolated diagnostics only.'}); return end
+        if e.nativeState=='quarantined' and data.loadOnly~=true then cb({ok=false,error='V6 quarantined after client crash. Load-only diagnostic only.'}); return end
+        if data.loadOnly~=true and data.confirmExperimental~=true then cb({ok=false,error='Experimental native playback requires explicit confirmation.'}); return end
+    end
     local bone=VFX_BONES[data.bone] and data.bone or e.bone
     local o={bone=bone,scale=clamp(data.scale,0.1,4,1),x=clamp(data.x,-3,3,0),y=clamp(data.y,-3,3,0),z=clamp(data.z,-3,3,0),spread=clamp(data.spread,0,10,0),
         phase=(data.phase=='departure' or data.phase=='arrival') and data.phase or 'sequence',loop=data.loop==true,interval=clamp(data.interval,300,8000,1000),light=data.light~=false}
+    o.profile=type(data.profile)=='string' and data.profile or 'auto'; o.loadOnly=data.loadOnly==true
     stop(true); active=e.id
     local token=generation
     cb({ok=true})

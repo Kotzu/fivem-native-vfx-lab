@@ -35,3 +35,5 @@ node tests/walk-contact.cjs; node tests/trail-test.cjs;
 node tests/native-v2-test.cjs; node tests/ember-emissions.cjs;
 node tests/shoe-profile-test.cjs. V3 still requires live FiveM retest.
 No YPT file is loaded by this resource. No game state, money or inventory effects.
+
+Lab 2.0 adapter: setLabVariant selects V2/V2.2/V3 and optional shoe-profile preview without modifying saved shoe mappings.

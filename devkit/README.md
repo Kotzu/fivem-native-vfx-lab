@@ -34,3 +34,6 @@ when the selector is changed. Browser uses the exact same V3 textures, geometry
 and emission core; real GTA contact detection and shoe ID association are native.
 Download V3 through the FiveM ZIP button. Native tester's YPT crashes are being
 diagnosed separately; they are not related to this trail.
+
+## VFX Lab 2.0
+Uses the common /lab/catalog.json with 21 entries, V7 shared world-space graph, and all four Ember versions. Native YPT files are experimental; V6 is quarantined after a reported client crash. Browser preview remains available. Export and import preset JSON to transfer settings between the two editors. The browser does not emulate RAGE; visual graph and textures are shared for world-space effects.

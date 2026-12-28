@@ -5,7 +5,7 @@ export function createTrailPreview(THREE,core,group){
  const loader=new THREE.TextureLoader(),toGame=v=>[v.x,-v.z,v.y];
  const textures={v1:['scorch','heat'],v2:['ember-scorch-v2','ember-heat-v2','ember-smoke-v2','ember-spark-v2']};
  const namesV3=[...new Set([...Object.values(core.PROFILES).flatMap(p=>[p.scorch,p.heat]),'ember-smoke-v2','ember-spark-v2'])];
- textures.v3=namesV3;
+ textures.v3=namesV3;textures['v2.2']=textures.v2;
  function makeQuad(map,order,airborne=false){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(8),2));g.setIndex([0,1,2,0,2,3]);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map,transparent:true,opacity:0,depthWrite:false,depthTest:true,side:THREE.DoubleSide,toneMapped:false}));
@@ -33,7 +33,7 @@ export function createTrailPreview(THREE,core,group){
  }
  function hide(slot){slot.hot.visible=slot.scorch.visible=false;for(const m of [...slot.smoke,...slot.spark])m.visible=false;}
  function reset(){trail.clear();for(const slots of variants.values())for(const slot of slots)hide(slot);}
- function setVariant(v){if(v!==variant){reset();variant=v;trail=new core.Trail({profileEnabled:v==='v3'});trail.setProfile(profile);error=null;}}
+ function setVariant(v){if(v!==variant){reset();variant=v;trail=new core.Trail({profileEnabled:v==='v3',...(v==='v2.2'?{width:.3078,length:.4698}:{})});trail.setProfile(profile);error=null;}}
  function setProfile(id){if(trail.setProfile(id)){profile=id;return true;}return false;}
  function toggle(value){enabled=value;group.visible=value;if(!value)reset();}
  function sample({moving,phase,foot,forward,now}){

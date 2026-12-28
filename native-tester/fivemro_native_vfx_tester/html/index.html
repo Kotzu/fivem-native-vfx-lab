@@ -5,7 +5,7 @@
 <label for="query">Effect library</label><input id="query" type="search" placeholder="Search effects…" autocomplete="off">
 <div id="categories" class="tabs" role="group" aria-label="Effect category"></div>
 <div id="effects" class="effect-list" role="group" aria-label="Effect presets"></div>
-<div class="selected"><strong id="selectedName"></strong><small id="asset"></small></div>
+<div class="selected"><strong id="selectedName"></strong><small id="asset"></small><small id="nativeState"></small></div>
 <section id="controls">
 <label for="bone">Attachment</label><select id="bone"></select><div id="boneHint" class="hint"></div>
 <div class="range-label"><label for="scale">Effect scale</label><output id="scaleValue">1.00×</output></div><input id="scale" type="range" min="0.1" max="4" step="0.05" value="1">
@@ -15,8 +15,8 @@
 <div class="toggles"><label><input id="light" type="checkbox" checked> Dynamic lighting</label><label><input id="loop" type="checkbox"> Repeat</label></div>
 <div id="repeatRow" hidden><label for="interval">Pause between repeats (ms)</label><input id="interval" type="number" min="300" max="8000" step="100" value="1000"></div>
 </section>
-<section id="trailTip" hidden><p>Trail follows both feet while walking. The last 10 steps fade naturally. Use Play &amp; hide, then move.</p></section>
-<div class="diagnostics" aria-live="polite"><div class="status-title">NATIVE STATUS</div><div id="status">Ready. Choose an effect.</div></div>
+<section id="trailTip" hidden><div id="trailProfile" hidden><label for="profile">Sole profile · for V3</label><select id="profile"><option value="auto">Auto · equipped footwear</option><option value="sport">Sport</option><option value="combat">Combat boot</option><option value="work">Work boot</option><option value="formal">Formal</option><option value="barefoot">Barefoot</option></select></div><p>Trail follows both feet while walking. The last 10 steps fade naturally. Use Play &amp; hide, then move.</p></section>
+<section id="experimental" hidden><p>Custom YPT is experimental and may crash the client. Load-only is separate from particle playback.</p><label><input id="ack" type="checkbox"> I confirm an isolated experimental test</label><button id="loadOnly">Load dictionary only</button></section><details id="presetIO"><summary>Preset JSON · Browser ↔ FiveM</summary><textarea id="presetText" rows="4" placeholder="Paste exported JSON"></textarea><div class="toggles"><button id="importPreset">Import settings</button><button id="exportPreset">Export settings</button></div></details><div class="diagnostics" aria-live="polite"><div class="status-title">NATIVE STATUS</div><div id="status">Ready. Choose an effect.</div></div>
 </div>
 <footer><button id="play" class="primary">▶ Play</button><button id="playHide" class="secondary">Play &amp; hide</button><button id="stop" class="stop">■ Stop</button><div class="hint">Esc to hide · /vfxstop to stop</div></footer>
 </main><script src="app.js"></script></body></html>
