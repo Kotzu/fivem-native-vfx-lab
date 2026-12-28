@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),c=require('../trail-core'),p=require('../shoe-profile');
+const keys=p.identify(-1,'pack_x',18,3);
+assert.equal(keys.exact,'4294967295|pack_x|18|3');
+assert.equal(keys.base,'4294967295|pack_x|18|*');
+const shared={[keys.base]:'combat'},local={[keys.exact]:'formal'};
+assert.equal(p.resolve(keys,local,shared,c.PROFILES).id,'formal');
+assert.equal(p.resolve(keys,{},shared,c.PROFILES).id,'combat');
+assert.equal(p.resolve(p.identify(-1,'pack_y',18,3),{},shared,c.PROFILES).source,'fallback');
+assert.equal(p.resolve(keys,{[keys.exact]:'unknown'},shared,c.PROFILES).id,'combat');
+assert.deepEqual(Object.keys(p.clean({'oops':'sport',[keys.base]:'work'},c.PROFILES)),[keys.base]);
+console.log('PASS: stable shoe collection key, texture override, shared fallback and unknown profile validation.');

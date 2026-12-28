@@ -25,3 +25,12 @@ QA: all 15 published YPT SHA-256 values match, every dictionary decodes and samp
 0.3.1 fix: Ember Steps uses image-space texture UVs (toe/top = v0) in the WebGL and software paths. Native UV and GLTF Trail Lab were already image-space; the native ZIP remains unchanged.
 
 0.4: Ember Steps V2 — new original transparent maps, charcoal scorch, irregular hot tread, amber smoke with four rising wisps and two sparse sparks per footprint. Maximum 10 world-space marks, same native contact/age/UV and billboard math. V1 and original ZIP preserved. Native RAGE rendering and performance remain unverified.
+
+## Ember Steps V3 (native + browser)
+V3 adds five shoe-sole profiles, shared with the native resource. Select Ember
+Steps V3 in the library, then switch the sole type in the Ground trail inspector.
+V1 and V2 remain available. Previously emitted footprints retain the old profile
+when the selector is changed. Browser uses the exact same V3 textures, geometry
+and emission core; real GTA contact detection and shoe ID association are native.
+Download V3 through the FiveM ZIP button. Native tester's YPT crashes are being
+diagnosed separately; they are not related to this trail.
