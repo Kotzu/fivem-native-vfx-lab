@@ -112,10 +112,10 @@ local function run(e,o,token)
             x=x+(min.x+max.x)*0.5; y=y+(min.y+max.y)*0.5; z=z+min.z
         end
         local ok,accepted=pcall(function() return exports[GetCurrentResourceName()]:worldPlay({
-            ped=ped,bones=bones,offset={x,y,z},scale=o.scale,phase=o.phase,spread=o.spread,loop=o.loop,interval=o.interval,light=o.light
+            effect=e.id,ped=ped,bones=bones,offset={x,y,z},scale=o.scale,phase=o.phase,spread=o.spread,loop=o.loop,interval=o.interval,light=o.light
         }) end)
         if not ok or not accepted then status('World renderer not ready: '..tostring(accepted),'error'); active=nil; return end
-        status('Blink V7: native world-space renderer active (no YPT).','ok'); return
+        status(e.label..': native world-space renderer active (no YPT).','ok'); return
     end
     if e.category=='trail' then
         if e.version~='v1' then

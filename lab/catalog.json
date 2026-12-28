@@ -1,6 +1,6 @@
 {
   "format": "fivem-ro-vfxlab-catalog-v2",
-  "release": "2.0.0",
+  "release": "2.1",
   "effects": [
     {
       "id": "void-v7-world",
@@ -223,6 +223,31 @@
       "bone": "body",
       "engine": "ypt",
       "nativeState": "experimental"
+    },
+    {
+      "id": "reward-ascension-v7-world",
+      "title": "Reward Ascension V7",
+      "label": "Reward Ascension V7 · Native Beacon",
+      "subtitle": "Clear beacon · Gold / cash green",
+      "version": "v7",
+      "desc": "Coloană verticală de 17,5 m deasupra capului, halou verde-auriu, pulsuri la sol și energie ascendentă. World-space fără YPT.",
+      "playback": "reward",
+      "category": "reward",
+      "engine": "world",
+      "nativeState": "testable",
+      "duration": 2660,
+      "delay": 0,
+      "rules": [
+        "sequence"
+      ],
+      "bone": "body",
+      "asset": "reward-core",
+      "tags": [
+        "reward",
+        "loot beacon",
+        "world-space"
+      ],
+      "zip": "fivemro-native-vfx-lab-v2.1-hotfix.zip"
     },
     {
       "id": "reward-ascension-v6",

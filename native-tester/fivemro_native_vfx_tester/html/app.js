@@ -20,7 +20,7 @@ function options(){
   const ypt=selected.engine==='ypt',blocked=ypt&&(selected.nativeState==='archive'||selected.nativeState==='quarantined'||!allowExperimental||!$('ack').checked);
   $('play').disabled=blocked;$('playHide').disabled=blocked;
   $('experimental').hidden=!ypt||!allowExperimental||selected.nativeState==='archive';$('loadOnly').disabled=!$('ack').checked;
-  $('nativeState').textContent=ypt?(selected.nativeState==='quarantined'?'QUARANTINED · reported crash; browser preview available':selected.nativeState==='archive'?'ARCHIVED · dictionary conflict':allowExperimental?'EXPERIMENTAL · isolated test only':'BROWSER PREVIEW · native YPT disabled'):'NATIVE WORLD SPACE · no custom YPT';
+  $('nativeState').textContent=ypt?(selected.nativeState==='quarantined'?'QUARANTINED · reported crash; browser preview available':selected.nativeState==='archive'?'ARCHIVED · dictionary conflict':allowExperimental?'EXPERIMENTAL · isolated test only':'BROWSER ONLY · YPT disabled — choose a Native World Space preset'):'NATIVE WORLD SPACE · no custom YPT';
   $('nativeState').style.color=ypt?'#e7b56d':'#83f5a8';
   $('phaseRow').hidden=trail||selected.rules?.length!==2;
   $('spreadRow').hidden=trail||selected.category!=='blink'||$('bone').value!=='body'||selected.rules?.length!==2;

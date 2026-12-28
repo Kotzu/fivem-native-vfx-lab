@@ -56,7 +56,7 @@ for id,e in pairs(VFX_CATALOG)do
  else assert(result.ok and trailState[e.resource]==true,id)end
  total=total+1
 end
-assert(total==21)
+assert(total==22)
 experimental=1
 assert(not invoke('play',{id='void-v6',bone='body',confirmExperimental=true}).ok)
 local prev=#started
@@ -66,4 +66,4 @@ assert(invoke('play',{id='void-v7-world',bone='head',phase='arrival',hide=true})
 assert(not focus and worldActive);commands.vfxstop();assert(not worldActive)
 for _,on in pairs(trailState)do assert(on==false)end
 handlers.onResourceStop('fivemro_native_vfx_tester')
-print('PASS: 21 shared catalog entries, default YPT block, V6 quarantine, isolated load-only, world and trail routing, stop and focus cleanup')
+print('PASS: 22 shared catalog entries, default YPT block, V6 quarantine, isolated load-only, world and trail routing, stop and focus cleanup')

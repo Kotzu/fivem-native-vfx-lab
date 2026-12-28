@@ -12,7 +12,7 @@
  try{
   const txd=CreateRuntimeTxd(dict);
   ready=core.TEXTURES.map(n=>CreateRuntimeTextureFromImage(txd,n,'world/assets/'+n+'.png')).every(Boolean);
-  log(ready?'4 runtime textures ready; no YPT used':'runtime texture initialization failed');
+  log(ready?core.TEXTURES.length+' runtime textures ready; no YPT used':'runtime texture initialization failed');
  }catch(e){log('init error: '+e.message);}
  function anchors(o){
   const ped=o.ped;if(!DoesEntityExist(ped)||IsEntityDead(ped))return [];
@@ -26,9 +26,9 @@
   const offset=Array.isArray(input.offset)?input.offset:Object.values(input.offset||{});
   if(!finite(offset)||!Number.isInteger(input.ped))return false;
   const o={ped:input.ped,bones:bones.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=65535).slice(0,2),
-   offset,scale:safe(input.scale,.1,4,1),spread:safe(input.spread,0,10,0),phase:['departure','arrival','sequence'].includes(input.phase)?input.phase:'sequence',loop:input.loop===true,interval:safe(input.interval,300,8000,1000),light:input.light===true};
+   offset,effect:input.effect==='reward-ascension-v7-world'?input.effect:'void-v7-world',scale:safe(input.scale,.1,4,1),spread:safe(input.spread,0,10,0),phase:['departure','arrival','sequence'].includes(input.phase)?input.phase:'sequence',loop:input.loop===true,interval:safe(input.interval,300,8000,1000),light:input.light===true};
   const points=anchors(o);if(!points.length)return false;
-  active={o,points,started:GetGameTimer(),cycle:0};log('Blink V7 accepted: world quads only');return true;
+  active={o,points,started:GetGameTimer(),cycle:0};log(o.effect+' accepted: world quads only');return true;
  }
  function stop(){active=null;}
  function quad(p,eye){
@@ -43,22 +43,22 @@
   if(!active)return;
   const a=active,o=a.o;
   if(PlayerPedId()!==o.ped||!DoesEntityExist(o.ped)||IsEntityDead(o.ped)){stop();return;}
-  const t=(GetGameTimer()-a.started)/1000,total=core.DURATION+(o.phase==='sequence'?core.DELAY:0);
+  const t=(GetGameTimer()-a.started)/1000,total=core.duration(o);
   if(t>total){
    if(!o.loop||a.cycle>=11){stop();return;}
    if(t<total+o.interval/1000)return;
    a.cycle++;a.started=GetGameTimer();a.points=anchors(o);return;
   }
   try{
-   const eye=vec(GetGameplayCamCoord()),points=o.bones.length?anchors(o):a.points;
+   const eye=vec(GetGameplayCamCoord()),points=o.bones.length||o.effect==='reward-ascension-v7-world'?anchors(o):a.points;
    const sprites=[];
    for(const point of points){const origin=Array.isArray(point)?point:point.origin,destination=Array.isArray(point)?point:point.destination;
-    if(finite(origin)&&finite(destination))sprites.push(...core.frame(t,{origin,destination,scale:o.scale,phase:o.phase}));
+    if(finite(origin)&&finite(destination))sprites.push(...core.frame(t,{origin,destination,scale:o.scale,phase:o.phase,effect:o.effect,body:o.bones.length===0}));
    }
    sprites.sort((a,b)=>core.math.length(core.math.sub(b.center,eye))-core.math.length(core.math.sub(a.center,eye)));
    for(const p of sprites.slice(0,core.MAX))quad(p,eye);
    const p=points[0],origin=Array.isArray(p)?p:p?.origin;
-   if(o.light&&finite(origin)&&t<.75){const fade=Math.max(0,1-t/.75);DrawLightWithRange(origin[0],origin[1],origin[2]+.9*o.scale,54,220,100,3.2*o.scale,1.3*fade*fade);}
+   if(o.light&&finite(origin)&&t<.75){const fade=Math.max(0,1-t/.75);const rgb=o.effect==='reward-ascension-v7-world'?[235,244,154]:[54,220,100];DrawLightWithRange(origin[0],origin[1],origin[2]+.9*o.scale,...rgb,3.2*o.scale,1.3*fade*fade);}
   }catch(e){log('render error: '+e.message);stop();}
  });
  exports('worldPlay',start);exports('worldStop',stop);

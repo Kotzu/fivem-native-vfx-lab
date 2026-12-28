@@ -15,7 +15,7 @@ export function createWorldPreview(THREE,core,group){
   if(!ready){clear();return 0;}
   const eye=toGame(camera.position),sprites=[];
   for(const anchor of anchors){const origin=toGame(anchor.p),destination=opts.dest?toGame(anchor.p.clone().add(opts.dest)):origin;
-   sprites.push(...core.frame(t,{origin,destination,scale:opts.scale,phase:opts.phase}));
+   sprites.push(...core.frame(t,{origin,destination,scale:opts.scale,phase:opts.phase,effect:opts.effect,body:opts.body}));
   }
   sprites.sort((a,b)=>core.math.length(core.math.sub(b.center,eye))-core.math.length(core.math.sub(a.center,eye)));
   const count=Math.min(sprites.length,core.MAX);

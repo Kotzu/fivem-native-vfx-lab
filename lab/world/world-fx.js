@@ -3,8 +3,8 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FiveMWorldFX=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const TAU=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],length=a=>Math.hypot(...a),unit=a=>length(a)>1e-6?mul(a,1/length(a)):[0,0,0];
- const TEXTURES=Object.freeze(['void-smoke','void-mist','void-spark','void-arc']);
- const DURATION=2.15,DELAY=.30,MAX=112;
+ const TEXTURES=Object.freeze(['void-smoke','void-mist','void-spark','void-arc','reward-halo','reward-core','reward-ribbon','reward-ring']);
+ const DURATION=2.15,DELAY=.30,MAX=112,REWARD_DURATION=2.66;
  function rand(seed,k){const v=Math.sin(seed*91.937+k*37.137)*43758.5453;return v-Math.floor(v);}
  function phase(t,arrival,origin,scale,seed){
   if(t<0||t>DURATION)return [];
@@ -45,15 +45,49 @@
   }
   return out;
  }
+ // Clear loot beacon: beam begins above the head, not inside the character.
+ function reward(t,opts){
+  if(t<0||t>=REWARD_DURATION)return [];
+  const origin=opts.origin||[0,0,0],scale=Math.max(.10,Math.min(4,Number(opts.scale)||1));
+  const body=opts.body!==false,base=body?1.90/scale:.12;
+  const out=[],pulse=smooth(.03,.24,t)*(1-smooth(1.48,2.50,t)),lift=smooth(.12,.52,t);
+  const height=Math.max(.04,17.5*lift),center=base+height/2;
+  const emit=(texture,p,w,h,alpha,plane)=>{if(alpha>.007)out.push({texture,center:add(origin,mul(p,scale)),width:w*scale,height:h*scale,alpha:clamp(alpha),rotation:0,plane});};
+  emit('reward-halo',[0,0,center],.88+.20*lift,height,pulse*.78);
+  emit('reward-core',[0,0,center],.27,height,pulse*.97);
+  // Two smooth expanding floor pulses. Never draw the beam itself through the ped.
+  if(body)for(let i=0;i<2;i++){
+   const u=(t-i*.38)/1.05;if(u<0||u>=1)continue;
+   const size=1.05+2.35*smooth(0,1,u);
+   emit('reward-ring',[0,0,.035+i*.007],size,size,.82*smooth(0,.12,u)*(1-smooth(.34,1,u)),'ground');
+  }
+  // Controlled ascending golden ribbons, orbit outside the body silhouette.
+  for(let i=0;i<10;i++){
+   const u=(t-.10-i*.095)/1.15;if(u<0||u>=1)continue;
+   const a=TAU*(i/10)+u*1.1,rad=.58+.16*Math.sin(u*Math.PI),z=(body?.14:0)+u*(body?1.72:.6);
+   const op=.57*smooth(0,.13,u)*(1-smooth(.55,1,u));
+   emit('reward-ribbon',[Math.cos(a)*rad,Math.sin(a)*rad,z],.085,.47,op);
+  }
+  // Light packets travelling upward through the beacon, not explosive sparks.
+  for(let i=0;i<4;i++){
+   const u=(t-.20-i*.21)/1.12;if(u<0||u>=1)continue;
+   const z=base+Math.min(height-.04,Math.max(0,17.5*u));if(z<base)continue;
+   emit('reward-ribbon',[0,0,z],.24,.72,.68*pulse*smooth(0,.09,u)*(1-smooth(.68,1,u)));
+  }
+  return out;
+ }
+ function duration(opts={}){return opts.effect==='reward-ascension-v7-world'?REWARD_DURATION:DURATION+(opts.phase==='sequence'?DELAY:0);}
  function frame(time,opts={}){
+  if(opts.effect==='reward-ascension-v7-world')return reward(time,opts);
   const origin=opts.origin||[0,0,0],dest=opts.destination||origin,scale=Math.max(.10,Math.min(4,Number(opts.scale)||1)),seed=Number(opts.seed)||17,mode=opts.phase||'sequence';
   const p=mode==='arrival'?phase(time,true,dest,scale,seed+7):mode==='departure'?phase(time,false,origin,scale,seed):phase(time,false,origin,scale,seed).concat(phase(time-DELAY,true,dest,scale,seed+7));
   return p.slice(0,MAX);
  }
  function quad(p,eye){
+  if(p.plane==='ground'){const x=[p.width/2,0,0],y=[0,p.height/2,0];return [sub(sub(p.center,x),y),sub(add(p.center,x),y),add(add(p.center,x),y),add(sub(p.center,x),y)];}
   const facing=unit([eye[0]-p.center[0],eye[1]-p.center[1],0]),f=length(facing)>.5?facing:[0,1,0],up=[0,0,1],r=unit(cross(up,f)),a=Math.cos(p.rotation),b=Math.sin(p.rotation);
   const x=mul(add(mul(r,a),mul(up,b)),p.width/2),y=mul(add(mul(up,a),mul(r,-b)),p.height/2);
   return [sub(sub(p.center,x),y),sub(add(p.center,x),y),add(add(p.center,x),y),add(sub(p.center,x),y)];
  }
- return Object.freeze({TEXTURES,DURATION,DELAY,MAX,frame,quad,UV:[[0,1],[1,1],[1,0],[0,0]],math:{length,sub}});
+ return Object.freeze({TEXTURES,DURATION,DELAY,MAX,frame,quad,duration,UV:[[0,1],[1,1],[1,0],[0,0]],math:{length,sub}});
 });
