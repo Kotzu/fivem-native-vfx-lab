@@ -26,19 +26,17 @@ export function makeSoftwareRenderer(oldCanvas,getGroups){
  function toCam(position,view){v.copy(position).applyMatrix4(view);return [v.x,v.y,-v.z]}
  function tint(tex,c){let map=tintCache.get(tex);if(!map){map=new Map();tintCache.set(tex,map)}let vals=colorRGB(c).map(n=>Math.round(n/16)*16),key=vals.join(',');if(map.has(key))return map.get(key);let im=tex.image;if(!im)return null;let cw=Math.max(1,Math.round(im.width*Math.abs(tex.repeat.x))),ch=Math.max(1,Math.round(im.height*Math.abs(tex.repeat.y)));let offX=Math.min(tex.offset.x,tex.offset.x+tex.repeat.x)*im.width,offY=Math.min(tex.offset.y,tex.offset.y+tex.repeat.y)*im.height;let cv=document.createElement('canvas');cv.width=Math.min(256,cw);cv.height=Math.min(256,ch);let xx=cv.getContext('2d');xx.save();xx.translate(tex.repeat.x<0?cv.width:0,tex.repeat.y<0?cv.height:0);xx.scale(tex.repeat.x<0?-1:1,tex.repeat.y<0?-1:1);xx.drawImage(im,offX,offY,cw,ch,0,0,cv.width,cv.height);xx.restore();xx.globalCompositeOperation='multiply';xx.fillStyle=rgb(vals);xx.fillRect(0,0,cv.width,cv.height);xx.globalCompositeOperation='destination-in';xx.save();xx.translate(tex.repeat.x<0?cv.width:0,tex.repeat.y<0?cv.height:0);xx.scale(tex.repeat.x<0?-1:1,tex.repeat.y<0?-1:1);xx.drawImage(im,offX,offY,cw,ch,0,0,cv.width,cv.height);xx.restore();if(map.size>48)map.delete(map.keys().next().value);map.set(key,cv);return cv;}
  // Ground-aligned textured quads use the same UVs as the WebGL renderer.
- function groundDecals(group,{f,view}){
-  if(!group?.visible)return;
-  for(const o of group.children.filter(x=>x.visible).sort((a,b)=>a.renderOrder-b.renderOrder)){
-   const m=o.material,im=m.map&&tint(m.map,m.color);if(!im||!m.opacity)continue;
-   const uv=o.geometry.attributes.uv,vertices=Array.from({length:4},(_,i)=>vertexCamera(o,i,view));if(vertices.some(v=>v[2]<=.055))continue;
+ function texturedQuad(o,{f,view}){
+   const m=o.material,im=m.map&&tint(m.map,m.color);if(!im||!m.opacity)return;
+   const uv=o.geometry.attributes.uv,vertices=Array.from({length:4},(_,i)=>vertexCamera(o,i,view));if(vertices.some(v=>v[2]<=.055))return;
    const points=vertices.map(v=>project(v,f)),src=Array.from({length:4},(_,i)=>[uv.getX(i)*im.width,(m.map.flipY?1-uv.getY(i):uv.getY(i))*im.height]);
    for(const ids of [[0,1,2],[0,2,3]]){
     const [a,b,c]=ids.map(i=>src[i]),[A,B,C]=ids.map(i=>points[i]),u=b[0]-a[0],v=b[1]-a[1],x=c[0]-a[0],y=c[1]-a[1],det=u*y-v*x;if(Math.abs(det)<1e-8)continue;
     const ax=((B[0]-A[0])*y-(C[0]-A[0])*v)/det,ay=((B[1]-A[1])*y-(C[1]-A[1])*v)/det,bx=((C[0]-A[0])*u-(B[0]-A[0])*x)/det,by=((C[1]-A[1])*u-(B[1]-A[1])*x)/det;
     ctx.save();ctx.globalAlpha=m.opacity;ctx.beginPath();ctx.moveTo(...A);ctx.lineTo(...B);ctx.lineTo(...C);ctx.closePath();ctx.clip();ctx.setTransform(ax,ay,bx,by,A[0]-ax*a[0]-bx*a[1],A[1]-ay*a[0]-by*a[1]);ctx.drawImage(im,0,0);ctx.restore();
    }
-  }
  }
+ function groundDecals(group,proj){if(!group?.visible)return;for(const o of group.children.filter(x=>x.visible&&!x.userData.airborne).sort((a,b)=>a.renderOrder-b.renderOrder))texturedQuad(o,proj);}
  function sprJob(o,{f,view}){if(!o.visible||!o.material.map)return null;const cp=toCam(o.position,view);if(cp[2]<.055)return null;const pp=project(cp,f),ww=Math.min(W*4,Math.abs(o.scale.x)*f/cp[2]),hh=Math.min(H*4,Math.abs(o.scale.y)*f/cp[2]);if(pp[0]+ww/2<0||pp[0]-ww/2>W||pp[1]+hh/2<0||pp[1]-hh/2>H)return null;return {sprite:o,z:cp[2],pp,ww,hh};}
  function drawSprite(j){let o=j.sprite,m=o.material,im=tint(m.map,m.color);if(!im)return;ctx.save();ctx.translate(...j.pp);ctx.rotate(-m.rotation);ctx.globalAlpha=m.opacity;ctx.drawImage(im,-j.ww/2,-j.hh/2,j.ww,j.hh);ctx.restore();}
  function render(scene,camera){const now=performance.now();if(now-last<65)return false;last=now;scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const {arena,actor,fxGroup,skelGroup,trailGroup,lightMode}=getGroups(),proj=planeProjection(camera),{f,view}=proj;const bg=colorRGB(scene.background);ctx.fillStyle=rgb(bg);ctx.fillRect(0,0,W,H);const lightK=lightMode==='night'?.52:lightMode==='day'?1.2:1.04;
@@ -46,7 +44,7 @@ export function makeSoftwareRenderer(oldCanvas,getGroups){
  if(backdrop&&cacheKey===backKey)ctx.drawImage(backdrop,0,0);else{const aj=[];triJobs(arena,proj,aj,lightK);aj.sort((a,b)=>b.z-a.z);for(const j of aj)polygon(j);lineGroup(arena,proj);backdrop=document.createElement('canvas');backdrop.width=W;backdrop.height=H;backdrop.getContext('2d').drawImage(canvas,0,0);backKey=cacheKey;}
  groundDecals(trailGroup,proj);
  if(shadowMap.enabled&&actor.children[0]?.children.length){const cp=toCam(actor.position,view);if(cp[2]>.1){const pp=project(cp,f),rr=.5*f/cp[2];ctx.save();ctx.translate(...pp);ctx.scale(1,.32);const g=ctx.createRadialGradient(0,0,0,0,0,rr);g.addColorStop(0,'rgba(0,0,0,.50)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-rr,-rr,rr*2,rr*2);ctx.restore();}}
- const jobs=[];triJobs(actor,proj,jobs,lightK);for(const o of fxGroup.children){const j=sprJob(o,proj);if(j)jobs.push(j)}jobs.sort((a,b)=>b.z-a.z);for(const j of jobs){if(j.sprite)drawSprite(j);else polygon(j)}
+ const jobs=[];triJobs(actor,proj,jobs,lightK);if(trailGroup?.visible)for(const o of trailGroup.children){if(!o.visible||!o.userData.airborne)continue;const z=[0,1,2,3].reduce((z,i)=>z+vertexCamera(o,i,view)[2],0)/4;if(z>.055)jobs.push({quad:o,z});}for(const o of fxGroup.children){const j=sprJob(o,proj);if(j)jobs.push(j)}jobs.sort((a,b)=>b.z-a.z);for(const j of jobs){if(j.sprite)drawSprite(j);else if(j.quad)texturedQuad(j.quad,proj);else polygon(j)}
  lineGroup(skelGroup,proj);for(const o of skelGroup.children){if(!o.isMesh||!o.visible)continue;const cp=toCam(o.position,view);if(cp[2]<=.055)continue;let pp=project(cp,f);ctx.fillStyle=rgb(colorRGB(o.material.color));ctx.globalAlpha=o.material.opacity??1;ctx.beginPath();ctx.arc(pp[0],pp[1],Math.max(1.8,.028*f/cp[2]*o.scale.x),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}return true;
  }
  return {isSoftware:true,domElement:canvas,shadowMap,toneMappingExposure:1,setSize(w,h){backdrop=null;backKey='';let scale=Math.min(1,900/w,570/h);W=Math.max(2,Math.round(w*scale));H=Math.max(2,Math.round(h*scale));canvas.width=W;canvas.height=H},render};

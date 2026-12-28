@@ -23,3 +23,5 @@ QA: all 15 published YPT SHA-256 values match, every dictionary decodes and samp
 0.3 automated tests: JS bundle compiles; HTML/JS ID bindings verified; shared trail integration tested walking/running contact cadence, maximum 10 prints, fade and reset. Native GTA/FiveM render parity remains unverified.
 
 0.3.1 fix: Ember Steps uses image-space texture UVs (toe/top = v0) in the WebGL and software paths. Native UV and GLTF Trail Lab were already image-space; the native ZIP remains unchanged.
+
+0.4: Ember Steps V2 — new original transparent maps, charcoal scorch, irregular hot tread, amber smoke with four rising wisps and two sparse sparks per footprint. Maximum 10 world-space marks, same native contact/age/UV and billboard math. V1 and original ZIP preserved. Native RAGE rendering and performance remain unverified.

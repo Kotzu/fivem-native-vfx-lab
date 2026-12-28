@@ -42,5 +42,38 @@
   return [sub(sub(center,w),l),sub(add(center,w),l),add(add(center,w),l),add(sub(center,w),l)];
  }
  function uv(side){return side==='L'?[[0,1],[1,1],[1,0],[0,0]]:[[1,1],[0,1],[0,0],[1,0]];}
- return Object.freeze({CONFIG,Trail,quad,uv,math:{clamp,add,sub,mul,dot,cross,length,unit,smooth}});
+ // Ember V2: deterministic world-space smoke and sparse glowing embers.
+ const EMISSION=Object.freeze({smokeSlots:4,sparkSlots:2,maxAge:2.55,maxHeight:1.04});
+ const BILLBOARD_UV=Object.freeze([[0,1],[1,1],[1,0],[0,0]].map(Object.freeze));
+ function rand(id,k){const v=Math.sin(id*91.937+k*37.137)*43758.5453;return v-Math.floor(v);}
+ function emissions(p){
+  if(!p||p.age<0||p.age>EMISSION.maxAge)return [];
+  const out=[],right=unit(cross(p.forward,p.normal)),base=p.pos,age=p.age;
+  const rank=Math.min(1,Math.max(0,p.scorch/.88));
+  for(let i=0;i<EMISSION.smokeSlots;i++){
+   const delay=i*.19,lifetime=1.55+rand(p.id,i+4)*.36,t=(age-delay)/lifetime;
+   if(t<0||t>=1)continue;
+   const q=smooth(0,1,t),curl=(rand(p.id,12+i)-.5)*.24;
+   const drift=mul(right,curl*q+Math.sin(t*5.2+i*.9)*.055*q);
+   const lengthDrift=mul(p.forward,(rand(p.id,25+i)-.5)*.18*q+(i%2?.07:-.07));
+   const center=add(add(add(base,drift),lengthDrift),[0,0,.105+q*.635]);
+   const alpha=(.78-.10*i)*smooth(0,.14,t)*(1-smooth(.34,1,t))*rank;
+   out.push({kind:'smoke',slot:i,center,width:.22+.31*q,height:.24+.40*q,rotation:(rand(p.id,i+31)-.5)*.45+Math.sin(t*3+i)*.15,alpha,tint:[1,.92-.26*q,.76-.34*q]});
+  }
+  for(let i=0;i<EMISSION.sparkSlots;i++){
+   const delay=.06+.24*i,t=(age-delay)/(.85+rand(p.id,42+i)*.24);
+   if(t<0||t>=1)continue;
+   const center=add(add(base,mul(right,(rand(p.id,51+i)-.5)*(.10+.18*t))),[0,0,.055+.66*t]);
+   const a=smooth(0,.06,t)*(1-smooth(.19,1,t))*rank;
+   out.push({kind:'spark',slot:i,center,width:.034-.015*t,height:.05-.023*t,rotation:0,alpha:a*.86,tint:[1,.93,.8]});
+  }
+  return out.filter(x=>x.alpha>.003);
+ }
+ function billboard(p,eye){
+  const facing=unit([eye[0]-p.center[0],eye[1]-p.center[1],0]);
+  const face=length(facing)>.5?facing:[0,1,0],up=[0,0,1],r=unit(cross(up,face)),c=Math.cos(p.rotation||0),s=Math.sin(p.rotation||0);
+  const a=mul(add(mul(r,c),mul(up,s)),p.width/2),b=mul(add(mul(up,c),mul(r,-s)),p.height/2);
+  return [sub(sub(p.center,a),b),sub(add(p.center,a),b),add(add(p.center,a),b),add(sub(p.center,a),b)];
+ }
+ return Object.freeze({CONFIG,EMISSION,BILLBOARD_UV,emissions,billboard,Trail,quad,uv,math:{clamp,add,sub,mul,dot,cross,length,unit,smooth}});
 });
