@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FiveM.ro | Native VFX Lab</title><link rel="stylesheet" href="style.css"></head><body>
+<main id="lab" hidden>
+<header><div class="brand"><span class="logo">5</span><div><h1>Native VFX Lab</h1><p>FiveM.ro · LIVE CLIENT</p></div></div><button id="hide" class="ghost" title="Hide (Esc)">✕</button></header>
+<div class="body">
+<label for="query">Effect library</label><input id="query" type="search" placeholder="Search effects…" autocomplete="off">
+<div id="categories" class="tabs" role="group" aria-label="Effect category"></div>
+<div id="effects" class="effect-list" role="group" aria-label="Effect presets"></div>
+<div class="selected"><strong id="selectedName"></strong><small id="asset"></small></div>
+<section id="controls">
+<label for="bone">Attachment</label><select id="bone"></select><div id="boneHint" class="hint"></div>
+<div class="range-label"><label for="scale">Effect scale</label><output id="scaleValue">1.00×</output></div><input id="scale" type="range" min="0.1" max="4" step="0.05" value="1">
+<div class="range-label"><label>Local offset (m)</label><button id="reset" class="text-btn">Reset</button></div><div class="xyz"><label>X<input id="x" type="number" step=".05" min="-3" max="3" value="0"></label><label>Y<input id="y" type="number" step=".05" min="-3" max="3" value="0"></label><label>Z<input id="z" type="number" step=".05" min="-3" max="3" value="0"></label></div>
+<div id="phaseRow"><label for="phase">Playback phase</label><select id="phase"><option value="sequence">Full sequence</option><option value="departure">Departure only</option><option value="arrival">Arrival only</option></select></div>
+<div id="spreadRow"><div class="range-label"><label for="spread">Blink destination offset</label><output id="spreadValue">0.0 m</output></div><input id="spread" type="range" min="0" max="10" step=".25" value="0"><div class="hint">Visual only; your character does not teleport.</div></div>
+<div class="toggles"><label><input id="light" type="checkbox" checked> Dynamic lighting</label><label><input id="loop" type="checkbox"> Repeat</label></div>
+<div id="repeatRow" hidden><label for="interval">Pause between repeats (ms)</label><input id="interval" type="number" min="300" max="8000" step="100" value="1000"></div>
+</section>
+<section id="trailTip" hidden><p>Trail follows both feet while walking. The last 10 steps fade naturally. Use Play &amp; hide, then move.</p></section>
+<div class="diagnostics" aria-live="polite"><div class="status-title">NATIVE STATUS</div><div id="status">Ready. Choose an effect.</div></div>
+</div>
+<footer><button id="play" class="primary">▶ Play</button><button id="playHide" class="secondary">Play &amp; hide</button><button id="stop" class="stop">■ Stop</button><div class="hint">Esc to hide · /vfxstop to stop</div></footer>
+</main><script src="app.js"></script></body></html>
