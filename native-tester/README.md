@@ -1,10 +1,10 @@
-# FiveM.ro Native VFX Lab 1.0 — test server
+# FiveM.ro Native VFX Lab 1.1 — test server
 
 Standalone GTA V/FiveM resource. It does not depend on Qbox or QB-Core and never changes gameplay health, inventory, money, permissions, position or animations.
 
 ## Install on your existing Qbox test server
 
-1. Extract the three `fivemro_*` resource folders into `resources/[local]/`. If Ember V2 is already installed, keep that exact copy (do not duplicate it). The optional folder stays outside resources.
+1. Extract the three `fivemro_*` resource folders into `resources/[local]/`. This package includes Ember V2.2, 10% smaller than V2.1. Stop and replace the old Ember V2 and tester folders if installed; keep a backup outside resources. Do not duplicate resource folders. The optional folder stays outside resources.
 2. Add the following after the framework in server.cfg:
 
 ```cfg
@@ -19,6 +19,9 @@ add_ace group.admin command.vfxlab allow
 If you use a separate owner ACE group, replace `group.admin` with that group. ACE command is restricted server-side. If no owner group is configured, use `add_ace identifier.license:YOUR_LICENSE command.vfxlab allow` with your own license identifier. Do not copy the placeholder literally.
 3. In the running server console: `refresh`, then `ensure fivemro_ember_steps_preview`, `ensure fivemro_native_vfx_tester`. The V2 trail is already running on your test server. Restart only if needed.
 4. Connect, spawn, and type `/vfxlab` in chat (or `vfxlab` in F8). Choose any preset; Play or Play & hide. Esc hides the menu without stopping. `/vfxstop` stops new emissions and trail; old unlooped particles complete their natural lifespan.
+
+## V1.1 hotfix
+Removed the root dark color-scheme (a known source of opaque CEF canvases), explicitly set transparent HTML/body, hide the full document body until opening, and added a ready callback. Native FiveM retest is still required.
 
 ## Catalog
 

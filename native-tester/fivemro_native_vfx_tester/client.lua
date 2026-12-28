@@ -16,8 +16,8 @@ local function stop(silent)
     if not silent then status('Stopped new emissions; existing particles expire naturally.') end
 end
 local function hide()
+    if opened then SetNuiFocus(false, false) end
     opened = false
-    SetNuiFocus(false, false)
     SendNUIMessage({type='close'})
 end
 RegisterNetEvent('fivemro_vfxlab:open', function()
@@ -150,6 +150,7 @@ local function run(e,o,token)
     end
     if token==generation then active=nil; status('Emission sequence finished.') end
 end
+RegisterNUICallback('ready',function(_,cb) cb({ok=true,opened=opened}) end)
 RegisterNUICallback('play',function(data,cb)
     if not opened or type(data)~='table' then cb({ok=false,error='Panel not open'}); return end
     local e=VFX_CATALOG[data.id]
@@ -170,6 +171,6 @@ RegisterNUICallback('stop',function(_,cb) stop(false); cb({ok=true}) end)
 RegisterNUICallback('hide',function(_,cb) hide(); cb({ok=true}) end)
 AddEventHandler('onResourceStop',function(resource)
     if resource~=GetCurrentResourceName() then return end
-    stop(true); SetNuiFocus(false,false)
+    stop(true); if opened then SetNuiFocus(false,false) end
     for dict in pairs(requested) do RemoveNamedPtfxAsset(dict) end
 end)
