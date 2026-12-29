@@ -123,3 +123,5 @@ footer{padding-top:2px;font-size:10px}
  .empty{padding:18px}.empty button{min-height:44px}
 }
 @media(pointer:coarse){.movementBar{display:flex}}
+
+.cloakControls{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.cloakControls[hidden]{display:none}.cloakControls span{font-size:11px;font-weight:700;letter-spacing:.7px;min-width:100px;color:var(--muted)}.cloakControls[data-state="on"] span{color:var(--mint)}.cloakControls button{min-height:44px;min-width:115px}.cloakControls button[aria-pressed="true"]{border-color:var(--accent)}@media(max-width:600px){.cloakControls{gap:7px;flex-wrap:wrap;padding:9px}.cloakControls span{width:100%;text-align:center}.cloakControls button{flex:1;min-width:0}}

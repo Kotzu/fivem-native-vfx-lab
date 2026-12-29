@@ -1,12 +1,12 @@
 export const VERSION='optical-cloak-1';
-export const VISUAL_REVISION='liquid-2';
+export const VISUAL_REVISION='predator-3';
 export const SWEEP_DURATION=.85;
 export const PRESETS=Object.freeze({
- subtle:Object.freeze({strength:10,rim:.12,turbulence:.6,dispersion:.10}),
- liquid:Object.freeze({strength:22,rim:.20,turbulence:.95,dispersion:.18}),
- intense:Object.freeze({strength:32,rim:.28,turbulence:1.2,dispersion:.24})
+ subtle:Object.freeze({strength:4,rim:.03,turbulence:.12,dispersion:.015}),
+ predator:Object.freeze({strength:8,rim:.06,turbulence:.18,dispersion:.025}),
+ intense:Object.freeze({strength:14,rim:.11,turbulence:.32,dispersion:.045})
 });
-export const SETTINGS=PRESETS.liquid;
+export const SETTINGS=PRESETS.predator;
 export function envelope(t,mode='sequence',from=mode==='deactivate'?1:0){
  const s=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
  if(mode==='hold')return 1;
@@ -17,11 +17,10 @@ export function envelope(t,mode='sequence',from=mode==='deactivate'?1:0){
 }
 // Optical coordinates are measured at a reference height of 720 pixels.
 export function field(x,y,t,motion=0){
- t*=1+Math.max(0,Math.min(1,motion))*.3;
- const warp=Math.sin(x*.018+y*.024+t*.73)*2.8;
+ t*=.12+Math.max(0,Math.min(1,motion))*.55;
  return [
- Math.sin(y*.075+t*2.15+warp*.18)*Math.cos(x*.061-t*1.35)*.72+Math.sin(x*.029+y*.043+t*.91)*.22,
- Math.cos(x*.073+t*1.85+warp*.21)*Math.sin(y*.057+t*1.47)*.72+Math.cos(y*.031-x*.039-t*.83)*.22
+ Math.sin(x*.41+y*.27+t*1.1)*Math.sin(y*.35-x*.19-t*.8)*.45+Math.cos(x*.11-y*.16+t*.31)*.12,
+ Math.cos(y*.39-x*.23+t*.9)*Math.sin(x*.33+y*.17+t*.7)*.45+Math.sin(y*.13+x*.14-t*.27)*.12
  ];
 }
 export const vertexShader=`varying vec2 vUv;
@@ -33,11 +32,10 @@ uniform vec2 resolution;
 uniform float time,amount,strength,rim,turbulence,dispersion,motion,showMask;
 varying vec2 vUv;
 vec2 flow(vec2 p,float t){
- t*=1.+clamp(motion,0.,1.)*.3;
- float warp=sin(p.x*.018+p.y*.024+t*.73)*2.8;
+ t*=.12+clamp(motion,0.,1.)*.55;
  return vec2(
- sin(p.y*.075+t*2.15+warp*.18)*cos(p.x*.061-t*1.35)*.72+sin(p.x*.029+p.y*.043+t*.91)*.22,
- cos(p.x*.073+t*1.85+warp*.21)*sin(p.y*.057+t*1.47)*.72+cos(p.y*.031-p.x*.039-t*.83)*.22);
+ sin(p.x*.41+p.y*.27+t*1.1)*sin(p.y*.35-p.x*.19-t*.8)*.45+cos(p.x*.11-p.y*.16+t*.31)*.12,
+ cos(p.y*.39-p.x*.23+t*.9)*sin(p.x*.33+p.y*.17+t*.7)*.45+sin(p.y*.13+p.x*.14-t*.27)*.12);
 }
 void main(){
  vec2 px=1./resolution;
@@ -56,18 +54,18 @@ void main(){
    vec2 normal=shape.rg*2.-1.;
    vec2 wave=flow(vec2(vUv.x,1.-vUv.y)*resolution*(720./resolution.y),time);
    float moving=clamp(motion,0.,1.);
-   vec2 bend=(normal*(.34+.12*moving)+wave*turbulence*(.76+.30*moving)+grad*.16)*strength*(resolution.y/720.)*px;
+   float transition=4.*amount*(1.-amount);
+   vec2 bend=(normal*(.30+.18*moving)+wave*turbulence*(.06+.28*moving+.9*transition)+grad*.035)*strength*(resolution.y/720.)*px;
    vec2 at=clamp(vUv+bend,px,1.-px),split=bend*dispersion*.10;
    vec3 glass=vec3(texture2D(cleanFrame,clamp(at+split,px,1.-px)).r,texture2D(cleanFrame,at).g,texture2D(cleanFrame,clamp(at-split,px,1.-px)).b);
    float fresnel=pow(1.-sqrt(max(0.,1.-min(dot(normal,normal),1.))),2.5);
-   float shimmer=.72+.28*sin(wave.x*2.8+wave.y*1.9+time*1.1);
-   float caustic=pow(max(0.,1.-abs(wave.x+wave.y)*2.1),10.);
-   glass=glass*(1.-edge*rim*.10)+vec3(.62,.85,.94)*((fresnel*.28+edge*.30)*rim*shimmer+caustic*.006*turbulence);
+   float shimmer=.65+.35*sin(wave.x*2.8+wave.y*1.9+time*.4);
+   glass=glass*(1.-edge*rim*.025)+vec3(.80,.88,.92)*(fresnel*.14+edge*.025)*rim*shimmer*(.3+.7*moving);
    float front=amount*1.12-.06;
-   float height=shape.b+dot(wave,vec2(.004,.003));
-   float visibility=smoothstep(height-.025,height+.025,front)*shape.a;
-   float band=pow(max(0.,1.-abs(height-front)/.020),2.)*step(.001,amount)*step(amount,.999);
-   glass+=vec3(.62,.86,1.)*band*.28;
+   float height=shape.b+dot(wave,vec2(.002,.0015));
+   float visibility=smoothstep(height-.015,height+.015,front)*shape.a;
+   float band=pow(max(0.,1.-abs(height-front)/.015),2.)*step(.001,amount)*step(amount,.999);
+   glass=mix(glass,vec3(.75,.90,1.),band*.30);
    color=mix(original,glass,visibility);
   }
  }

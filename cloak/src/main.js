@@ -310,8 +310,8 @@ $('compare').onchange=async()=>{
  if(state.pair&&phase!=='sequence'){state.rule=state.pair[phase.endsWith('arrival')?1:0];$('rule').value=state.rule;}
  updateDuration();state.time=Math.min(t,state.total);state.playing=playing;updatePlay();
 };
-const cloakItem={id:'optical-cloak-v1',engine:'cloak',playback:'cloak',category:'cloak',version:'v2',title:'Predator Cloak',subtitle:'Refracție lichidă · contur exact',tags:['cloak','camuflaj','Predator','invisibility','backpack','weapon']};
-function cloakOptions(){return {time:state.time,flowTime:performance.now()/1000,mode:$('cloakHold').checked?'hold':state.cloakMode||'sequence',fromAmount:state.cloakFrom,strength:Number($('cloakStrength').value),turbulence:Number($('cloakFlow').value),rim:Number($('cloakRim').value),dispersion:state.cloakDispersion??SETTINGS.dispersion,showMask:$('cloakMask').checked,motion:state.walk?.6:0};}
+const cloakItem={id:'optical-cloak-v1',engine:'cloak',playback:'cloak',category:'cloak',version:'v3',title:'Predator Cloak',subtitle:'Camuflaj optic · tranziție 850 ms',tags:['cloak','camuflaj','Predator','invisibility','backpack','weapon']};
+function cloakOptions(){return {time:state.time,flowTime:performance.now()/1000,mode:$('cloakHold').checked?'hold':state.cloakMode||'sequence',fromAmount:state.cloakFrom,strength:Number($('cloakStrength').value),turbulence:Number($('cloakFlow').value),rim:Number($('cloakRim').value),dispersion:state.cloakDispersion??SETTINGS.dispersion,showMask:$('cloakMask').checked,motion:state.cloakMotion||0};}
 function refreshEquipment(){equipment.set($('cloakBag').value,$('cloakWeapon').value,$('cloakTactical').checked);}
 for(const id of ['cloakBag','cloakWeapon','cloakTactical'])$(id).onchange=refreshEquipment;
 $('cloakAttachFile').onchange=async e=>{
@@ -330,6 +330,15 @@ function transitionCloak(activating){
 $('cloakActivate').onclick=()=>transitionCloak(true);
 $('cloakDeactivate').onclick=()=>transitionCloak(false);
 $('cloakHold').onchange=()=>{state.cloakMode='sequence';state.cloakFrom=0;};
+function syncCloakControls(){
+ const active=state.item?.engine==='cloak'&&!state.trailMode;$('cloakControls').hidden=!active;if(!active)return;
+ const options=cloakOptions(),amount=envelope(options.time,options.mode,options.fromAmount),changing=state.playing&&['activate','deactivate'].includes(options.mode);
+ const status=!state.ped?'ALEGE PERSONAJUL':changing?(options.mode==='activate'?'SE ACTIVEAZĂ…':'SE DEZACTIVEAZĂ…'):amount>.999?'ACTIV':amount<.001?'OPRIT':'TRANZIȚIE';
+ if($('cloakState').textContent!==status)$('cloakState').textContent=status;
+ $('cloakControls').dataset.state=amount>.999?'on':changing?'transition':'off';
+ $('cloakActivate').disabled=!state.ped||(!changing&&amount>.999);$('cloakDeactivate').disabled=!state.ped||(!changing&&amount<.001);
+ $('cloakActivate').setAttribute('aria-pressed',String(amount>.999));$('cloakDeactivate').setAttribute('aria-pressed',String(amount<.001));
+}
 function refreshCloakControls(){
  for(const [id,key] of [['cloakStrength','strength'],['cloakFlow','turbulence'],['cloakRim','rim']])$(id+'Value').textContent=Number($(id).value).toFixed(key==='strength'?0:2);
  for(const b of document.querySelectorAll('[data-cloak-preset]')){const p=PRESETS[b.dataset.cloakPreset],active=Number($('cloakStrength').value)===p.strength&&Number($('cloakFlow').value)===p.turbulence&&Number($('cloakRim').value)===p.rim;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}
@@ -342,7 +351,7 @@ function selectCloakSequence(){if(state.item?.engine==='cloak'&&!state.trailMode
 function loadCloak(item){
  if(!renderer.isSoftware&&!cloakGPU)cloakGPU=createCloakPreview(renderer);
  if(cloakGPU?.error){cloakGPU.reset();state.cloakErrorReported=false;}
- ++fxToken;state.playing=false;exitTrail();worldFX.clear();state.item=item;state.cloakMode='sequence';state.cloakFrom=0;$('cloakHold').checked=true;state.rule='cloak';state.pair=null;state.time=2;state.cloak=cloakOptions();equipment.rig.visible=true;
+ ++fxToken;state.playing=false;exitTrail();worldFX.clear();state.item=item;state.cloakMode='off';state.cloakFrom=0;state.cloakMotion=0;$('cloakHold').checked=false;state.rule='cloak';state.pair=null;state.time=0;state.cloak=cloakOptions();equipment.rig.visible=true;
  $('activeEffect').textContent=item.title;$('effectInfo').textContent='Browser · geometrie reală · FiveM în integrare';$('openEditor').href='../cloak/README.md';$('resourceLink').hidden=true;
  $('copyNative').disabled=true;$('export').disabled=false;$('compareRow').hidden=true;$('sequenceRow').hidden=true;$('blinkRow').hidden=true;$('worldSpreadRow').hidden=true;
  refreshEquipment();setPane('effect');updateDuration();updatePlay();renderLibrary();cameraPreset('front');
@@ -427,12 +436,14 @@ new ResizeObserver(resize).observe($('stage'));resize();
 let last=performance.now(),fpsAt=last,frames=0;
 function tick(now){const elapsed=Math.max(0,Math.min(1.0,(now-last)/1000)),dt=Math.min(.12,elapsed);last=now;
  let moving=false;const stepping=state.trailMode&&(state.autoWalk||[...'wasd'].some(k=>keys.has(k)));const count=stepping?Math.max(1,Math.ceil(elapsed/.10)):1;const step=stepping?elapsed/count:dt;
- if(state.playing){state.time+=elapsed*Number($('speed').value);const oneShot=state.item?.engine==='cloak'&&!state.trailMode&&['activate','deactivate'].includes(state.cloakMode),limit=oneShot?SWEEP_DURATION:state.total;if(state.time>=limit){if(!oneShot&&$('loop').checked)state.time%=state.total;else{state.time=limit;state.playing=false;updatePlay()}}}
+ if(state.playing){const oneShot=state.item?.engine==='cloak'&&!state.trailMode&&['activate','deactivate'].includes(state.cloakMode),limit=oneShot?SWEEP_DURATION:state.total;state.time+=elapsed*(oneShot?1:Number($('speed').value));if(state.time>=limit){if(!oneShot&&$('loop').checked)state.time%=state.total;else{state.time=limit;state.playing=false;updatePlay()}}}
  for(let i=0;i<count;i++){moving=movement(step);updatePose(step,moving);if(state.trailMode)trail.sample({moving,phase:state.gaitPhase,foot:side=>byName('SKEL_'+side+'_Foot')?.getWorldPosition(new THREE.Vector3()),forward:worldV(new THREE.Vector3(0,0,1)),now:now/1000-(count-1-i)*step});}controls.update();skeletonFrame();drawFX();if(state.trailMode){const f=trail.frame(now/1000,camera);$('trailCounter').textContent=f.count+' / 10 urme';$('trailPanelCount').textContent=f.count+' / 10';$('trailSmokeCount').textContent=String(f.smokeCount);$('trailContacts').textContent=f.contacts+' contacte';$('trailState').textContent=!state.ped?'Alege un ped.':!f.ready?'Încarc texturile…':moving?(runningNow()?'Alergare':'Mers'):f.count?'Urmele se estompează automat.':'Gata · WASD sau demo';$('particles').textContent=f.count+' FOOTPRINTS'+(state.trailVariant==='v2'?' · '+f.smokeCount+' SMOKE':'');}if(state.item?.engine==='cloak'&&!state.trailMode){
  equipment.rig.visible=!!state.ped;equipment.update();
  for(const a of state.cloakImports||[]){const b=boneAnchor(a.id);a.group.position.copy(actor.worldToLocal(b.p.clone()));a.group.quaternion.copy(actor.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(b.q));}
- state.cloak={...cloakOptions(),motion:moving?(runningNow()?1:.5):0};
+ const targetMotion=moving?(runningNow()?1:.5):state.pose==='run'?1:state.pose==='walk'?.5:0;state.cloakMotion=(state.cloakMotion||0)+(targetMotion-(state.cloakMotion||0))*(1-Math.exp(-dt*9));
+ state.cloak=cloakOptions();
  }else state.cloak=null;
+ syncCloakControls();
  const rendered=state.cloak&&state.ped&&!renderer.isSoftware?cloakGPU.render(scene,camera,actor,state.cloak):renderer.render(scene,camera);if(cloakGPU?.error&&!state.cloakErrorReported){state.cloakErrorReported=true;state.playing=false;updatePlay();note('Camuflajul GPU nu a putut fi redat. Arena rămâne vizibilă. '+cloakGPU.error,true);}$('time').textContent=state.time.toFixed(2)+'s';$('seek').value=Math.round(state.time*1000);$('coords').textContent='X '+actor.position.x.toFixed(2)+' · Y '+(-actor.position.z).toFixed(2)+' · Z '+actor.position.y.toFixed(2);if(rendered!==false)frames++;if(now-fpsAt>700){$('fps').textContent=Math.round(1000*frames/(now-fpsAt))+' FPS';frames=0;fpsAt=now;}
  requestAnimationFrame(tick);
 }

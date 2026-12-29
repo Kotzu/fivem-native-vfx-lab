@@ -22,13 +22,15 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   if(amount<=0)continue;
   if(!shape[i]){for(let k=0;k<3;k++)source.data[j+k]=source.data[j+k]*(1-amount)+clean[j+k]*amount;continue;}
   const m=(x,y)=>shape[Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))],gx=m(x-1,y)-m(x+1,y),gy=m(x,y+1)-m(x,y-1),edge=Math.min(1,Math.hypot(gx,gy)),wave=field(x*720/H,y*720/H,opts.flowTime??opts.time,motion),turb=opts.turbulence??SETTINGS.turbulence;
-  const dx=(nx[i]*(.34+.12*motion)+wave[0]*turb*(.76+.30*motion)+gx*.16)*strength*(H/720),dy=-(ny[i]*(.34+.12*motion)+wave[1]*turb*(.76+.30*motion)+gy*.16)*strength*(H/720);
-  const height=ys[i]+wave[0]*.004+wave[1]*.003,front=amount*1.12-.06;
-  const active=smooth(height-.025,height+.025,front),frontier=(amount>.001&&amount<.999)?Math.pow(Math.max(0,1-Math.abs(height-front)/.020),2):0;
-  const fresnel=Math.pow(1-Math.sqrt(Math.max(0,1-Math.min(nx[i]*nx[i]+ny[i]*ny[i],1))),2.5),shimmer=.72+.28*Math.sin(wave[0]*2.8+wave[1]*1.9+(opts.flowTime??opts.time)*1.1),caustic=Math.pow(Math.max(0,1-Math.abs(wave[0]+wave[1])*2.1),10);
+  const transition=4*amount*(1-amount),noise=.06+.28*motion+.9*transition;
+  const dx=(nx[i]*(.30+.18*motion)+wave[0]*turb*noise+gx*.035)*strength*(H/720),dy=-(ny[i]*(.30+.18*motion)+wave[1]*turb*noise+gy*.035)*strength*(H/720);
+  const height=ys[i]+wave[0]*.002+wave[1]*.0015,front=amount*1.12-.06;
+  const active=smooth(height-.015,height+.015,front),frontier=(amount>.001&&amount<.999)?Math.pow(Math.max(0,1-Math.abs(height-front)/.015),2):0;
+  const fresnel=Math.pow(1-Math.sqrt(Math.max(0,1-Math.min(nx[i]*nx[i]+ny[i]*ny[i],1))),2.5),shimmer=.65+.35*Math.sin(wave[0]*2.8+wave[1]*1.9+(opts.flowTime??opts.time)*.4);
   for(let k=0;k<3;k++){
    const split=1+(k===0?1:k===2?-1:0)*(opts.dispersion??SETTINGS.dispersion)*.10;
-   const glass=sample(x+dx*split,y+dy*split,k)*(1-edge*rim*.10)+[.62,.85,.94][k]*((fresnel*.28+edge*.30)*rim*shimmer+caustic*.006*turb)*255+[.62,.86,1][k]*frontier*.28*255;
+   const refracted=sample(x+dx*split,y+dy*split,k)*(1-edge*rim*.025)+[.80,.88,.92][k]*(fresnel*.14+edge*.025)*rim*shimmer*(.3+.7*motion)*255;
+   const glass=refracted*(1-frontier*.30)+[.75,.90,1][k]*frontier*.30*255;
    source.data[j+k]=source.data[j+k]*(1-active)+glass*active;
   }
  }

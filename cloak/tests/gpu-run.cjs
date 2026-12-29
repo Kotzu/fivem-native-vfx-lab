@@ -13,6 +13,10 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   const a=await page.evaluate(()=>window.testRender({flowTime:0})),b=await page.evaluate(()=>window.testRender({flowTime:4}));assert.notEqual(a.image,b.image,'Waves must keep moving with the transition paused');
   const {PNG}=require('pngjs'),orange=image=>{const p=PNG.sync.read(Buffer.from(image.split(',')[1],'base64'));let n=0;for(let i=0;i<p.data.length;i+=4)if(p.data[i]>120&&p.data[i]>p.data[i+1]*1.3&&p.data[i+1]>p.data[i+2]*1.15)n++;return n;};
   const visible=await page.evaluate(()=>window.testRender({mode:'off'}));assert(orange(visible.image)>500,'Visible actor fixture missing');assert.equal(orange(a.image),0,'Actor texture leaked through full camouflage');
+  const clean=await page.evaluate(()=>window.cleanFrame()),moving=await page.evaluate(()=>window.testRender({flowTime:0,motion:1}));
+  const deviation=image=>{const p=PNG.sync.read(Buffer.from(image.split(',')[1],'base64')).data,c=PNG.sync.read(Buffer.from(clean.split(',')[1],'base64')).data;let n=0;for(let i=0;i<p.length;i+=4)n+=Math.abs(p[i]-c[i])+Math.abs(p[i+1]-c[i+1])+Math.abs(p[i+2]-c[i+2]);return n;};
+  assert(deviation(moving.image)>deviation(a.image)*1.05,'Moving cloak must be more visible than stationary cloak');
+
 
   for(const forceFail of [1,2,3,4]){
    const r=await page.evaluate(opts=>window.testRender(opts),{reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed pass left the scene modified');

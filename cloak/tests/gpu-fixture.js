@@ -41,4 +41,5 @@ const loseExtension=gl.getExtension('WEBGL_lose_context');
 window.loseContext=()=>loseExtension.loseContext();
 window.restoreContext=()=>loseExtension.restoreContext();
 window.isContextLost=()=>gl.isContextLost();
+window.cleanFrame=()=>{actor.visible=false;renderer.render(scene,camera);actor.visible=true;return renderer.domElement.toDataURL();};
 window.ready=true;
