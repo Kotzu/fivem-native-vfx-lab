@@ -1,10 +1,10 @@
-# Optical Cloak V1 — browser prototype
+# Predator Liquid Cloak V2 — browser prototype
 
 VFX Lab now includes Optical Cloak. The browser uses every visible mesh under the actor, its deformed skinned triangles, and every attached object to generate the silhouette. The mask encodes view normals in RG, normalized world height in B and coverage in A. The same geometry depth-tests against arena objects. The clean background is rendered with the whole actor group hidden. The original, clean and mask frames feed the shared refraction shader in shared/cloak.js.
 
 ## Preview
 
-Select Optical Cloak and load Male/Female or an embedded GLB. The effect begins held active. Activate runs the bottom-to-top materialization transition. Deactivate reverses the transition. Motion increases shimmer. Toggle Suprapune conturul de verificare to inspect a green silhouette overlay. The arena remains visible in this diagnostic view. Select backpack/dufflebag, tactical vest and a handheld object. The test attachments are original, deliberately simple meshes. They are geometry tests, not imported GTA equipment. Choose Aim in the Ped tab to test aiming. To preview your own outfit, import its rigged GLB. Accessories can be imported separately at their original metre scale with their local origin at the attachment point. Switching accessory type immediately changes the mask. Procedural animation is a preview and does not replace GTA animations.
+Select Optical Cloak and load Male/Female or an embedded GLB. The effect begins held active. Activate runs an 850 ms bottom-to-top transition and stays cloaked. Deactivate reverses the transition and stays visible, even with timeline Loop enabled. Reversing an unfinished transition starts from its current coverage. Restart and scrubbing select the separate 8-second sequence preview. Motion increases shimmer. Toggle Suprapune conturul de verificare to inspect a green silhouette overlay. The arena remains visible in this diagnostic view. Select backpack/dufflebag, tactical vest and a handheld object. The test attachments are original, deliberately simple meshes. They are geometry tests, not imported GTA equipment. Choose Aim in the Ped tab to test aiming. To preview your own outfit, import its rigged GLB. Accessories can be imported separately at their original metre scale with their local origin at the attachment point. Switching accessory type immediately changes the mask. Procedural animation is a preview and does not replace GTA animations.
 
 The WebGL renderer supports skinned meshes, morph targets, material sides and texture alpha cutouts. The CPU fallback uses the actual projected triangles but flat normals and triangle-level transparency. Its appearance and performance are reduced. The browser is not a GTA runtime.
 
@@ -38,3 +38,9 @@ npm run test:browser
 ```
 
 Set `CHROMIUM_PATH` to an existing Chromium executable to use it instead of Playwright's downloaded browser. Test models are downloaded from the same pinned upstream source as the preview and remain untracked. The GPU suite covers shader compilation, mask overlay, instanced equipment, moving waves, rollback after failure in each of four render passes, incomplete framebuffers, target size limits, and context loss/restoration. The full browser suite uses the actual rigged Freemode models and equipment controls.
+
+## Liquid V2 appearance
+
+Three selectable looks (Subtil, Lichid, Intens) share the exact same geometry mask. Lichid is the default: larger domain-warped liquid waves, normal-driven refraction, a restrained icy Fresnel highlight, fine caustics, and slight chromatic separation. Distortion uses a 720-pixel reference height, so resizing the preview or limiting its GPU targets preserves the relative visual scale. The full-cloak image samples the clean scene, without original clothing colors. Actor shadows fade as coverage increases. The CPU fallback uses the same wave field, coverage timing, motion response, and optical controls, with its documented lower rendering fidelity.
+
+The external preset format remains `optical-cloak-1`; exports add `visualRevision: liquid-2`. Native geometry validation is still required.

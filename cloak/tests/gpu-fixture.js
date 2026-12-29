@@ -11,7 +11,8 @@ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.9,8,16),bodyMaterial);bo
 const instances=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,.3,.2),bodyMaterial,2);
 instances.setMatrixAt(0,new THREE.Matrix4().makeTranslation(-.85,1,0));
 instances.setMatrixAt(1,new THREE.Matrix4().makeTranslation(.85,1,0));instances.visible=false;actor.add(instances);
-const wall=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshBasicMaterial({color:'#8496a8'}));wall.position.set(0,2,-2);scene.add(wall);
+const pattern=document.createElement('canvas');pattern.width=pattern.height=512;const ctx=pattern.getContext('2d');ctx.fillStyle='#8496a8';ctx.fillRect(0,0,512,512);ctx.strokeStyle='#253b4d';ctx.lineWidth=2;for(let i=0;i<512;i+=24){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,512);ctx.moveTo(0,i);ctx.lineTo(512,i);ctx.stroke();}const texture=new THREE.CanvasTexture(pattern);texture.colorSpace=THREE.SRGBColorSpace;
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshBasicMaterial({map:texture}));wall.position.set(0,2,-2);scene.add(wall);
 const cloak=createCloakPreview(renderer),gl=renderer.getContext();
 window.failures=[];renderer.debug.onShaderError=(gl,p,vs,fs)=>window.failures.push({program:gl.getProgramInfoLog(p),vertex:gl.getShaderInfoLog(vs),fragment:gl.getShaderInfoLog(fs)});
 window.testRender=opts=>{

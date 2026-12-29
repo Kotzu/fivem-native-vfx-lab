@@ -56,7 +56,7 @@ export function createCloakPreview(renderer){
   if(failed){renderer.render(scene,camera);return true;}
   renderer.getDrawingBufferSize(size);const scale=Math.min(1,2048/Math.max(size.x,size.y),Math.sqrt(1500000/(size.x*size.y)));size.set(Math.max(1,Math.floor(size.x*scale)),Math.max(1,Math.floor(size.y*scale)));if(clean.width!==size.x||clean.height!==size.y){for(const rt of [clean,original,shape])rt.setSize(size.x,size.y);validatedTargets.clear();uniforms.resolution.value.copy(size);}
   for(const k of Object.keys(SETTINGS))uniforms[k].value=Number(opts[k]??SETTINGS[k]);
-  uniforms.time.value=opts.flowTime??opts.time;uniforms.amount.value=envelope(opts.time,opts.mode);uniforms.motion.value=opts.motion||0;uniforms.showMask.value=opts.showMask?1:0;
+  uniforms.time.value=opts.flowTime??opts.time;uniforms.amount.value=envelope(opts.time,opts.mode,opts.fromAmount);uniforms.motion.value=opts.motion||0;uniforms.showMask.value=opts.showMask?1:0;
   const previous=renderer.getRenderTarget(),clear=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha(),bg=scene.background,fog=scene.fog,saved=[],visible=actor.visible,priorError=renderer.debug.onShaderError,shadowUpdate=renderer.shadowMap.autoUpdate,autoClear=renderer.autoClear,used=new Set();
   renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{failed=gl.getProgramInfoLog(program)||gl.getShaderInfoLog(fragment)||'GPU shader error';if(priorError)priorError(gl,program,vertex,fragment);};
   try{

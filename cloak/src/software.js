@@ -1,4 +1,5 @@
 import {softwareCloak} from './cloak-software.js';
+import {envelope} from '../shared/cloak.js';
 import * as THREE from 'three';
 // Software preview: rasterizes real skinned triangles, samples their existing textures,
 // projects the same YPT sprites. It is intentionally not a RAGE-equivalent GPU renderer.
@@ -44,7 +45,7 @@ export function makeSoftwareRenderer(oldCanvas,getGroups){
  const cacheKey=[W,H,lightMode,...camera.matrixWorld.elements.map(x=>x.toFixed(4)),...arena.children.filter(x=>x.isLineSegments).map(x=>x.visible)].join('|');
  if(backdrop&&cacheKey===backKey)ctx.drawImage(backdrop,0,0);else{const aj=[];triJobs(arena,proj,aj,lightK);aj.sort((a,b)=>b.z-a.z);for(const j of aj)polygon(j);lineGroup(arena,proj);backdrop=document.createElement('canvas');backdrop.width=W;backdrop.height=H;backdrop.getContext('2d').drawImage(canvas,0,0);backKey=cacheKey;}
  groundDecals(trailGroup,proj);
- if(shadowMap.enabled&&actor.children[0]?.children.length){const cp=toCam(actor.position,view);if(cp[2]>.1){const pp=project(cp,f),rr=.5*f/cp[2];ctx.save();ctx.translate(...pp);ctx.scale(1,.32);const g=ctx.createRadialGradient(0,0,0,0,0,rr);g.addColorStop(0,'rgba(0,0,0,.50)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-rr,-rr,rr*2,rr*2);ctx.restore();}}
+ if(shadowMap.enabled&&actor.children[0]?.children.length){const cp=toCam(actor.position,view);if(cp[2]>.1){const pp=project(cp,f),rr=.5*f/cp[2];ctx.save();ctx.translate(...pp);ctx.scale(1,.32);const g=ctx.createRadialGradient(0,0,0,0,0,rr);g.addColorStop(0,'rgba(0,0,0,'+(.5*(1-(cloak?envelope(cloak.time,cloak.mode,cloak.fromAmount):0)))+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(-rr,-rr,rr*2,rr*2);ctx.restore();}}
  if(cloak){const actorBox=new THREE.Box3().setFromObject(actor,true);actorBase=actorBox.min.y;actorHeight=Math.max(.1,actorBox.max.y-actorBox.min.y);}
  const background=cloak?document.createElement('canvas'):null;if(background){background.width=W;background.height=H;background.getContext('2d').drawImage(canvas,0,0);}
  const jobs=[];triJobs(actor,proj,jobs,lightK);const actorJobs=jobs.slice();if(trailGroup?.visible)for(const o of trailGroup.children){if(!o.visible||!o.userData.airborne)continue;const z=[0,1,2,3].reduce((z,i)=>z+vertexCamera(o,i,view)[2],0)/4;if(z>.055)jobs.push({quad:o,z});}fxGroup.traverseVisible(o=>{if(o.isSprite){const j=sprJob(o,proj);if(j)jobs.push(j);}else if(o.userData.worldFX&&o.isMesh){const z=[0,1,2,3].reduce((z,i)=>z+vertexCamera(o,i,view)[2],0)/4;if(z>.055)jobs.push({quad:o,z});}});jobs.sort((a,b)=>b.z-a.z);for(const j of jobs){if(j.sprite)drawSprite(j);else if(j.quad)texturedQuad(j.quad,proj);else polygon(j)}

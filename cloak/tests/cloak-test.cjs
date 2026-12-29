@@ -9,6 +9,10 @@ async function mod(path){return import(require('url').pathToFileURL(require('pat
  assert(!validateFrame(graph,{...frame,entities:graph.slice(1)},1020).ok);
  const {envelope,field}=await mod('shared/cloak.js');assert.equal(envelope(0),0);assert.equal(envelope(2),1);assert.equal(envelope(8),0);assert.equal(envelope(0,'hold'),1);
  for(let t=0;t<10;t+=.1){assert(envelope(t)>=0&&envelope(t)<=1);assert(field(20,30,t).every(Number.isFinite));}
+ assert.equal(envelope(.85,'activate'),1);assert.equal(envelope(.85,'deactivate'),0);
+ const halfway=envelope(.4,'activate');assert(halfway>0&&halfway<1);assert.equal(envelope(0,'deactivate',halfway),halfway);assert.equal(envelope(.85,'deactivate',halfway),0);
+ for(let t=0;t<=.85;t+=.01){assert(envelope(t,'activate',.3)>=.3);assert(envelope(t,'deactivate',.8)<=.8);}
+
  const {createCanvas}=require('@napi-rs/canvas'),{softwareCloak}=await mod('src/cloak-software.js');
  const canvas=createCanvas(80,80),ctx=canvas.getContext('2d'),bg=createCanvas(80,80),b=bg.getContext('2d');
  for(let y=0;y<80;y++){b.fillStyle='rgb('+y*3+',90,60)';b.fillRect(0,y,80,1)}ctx.drawImage(bg,0,0);

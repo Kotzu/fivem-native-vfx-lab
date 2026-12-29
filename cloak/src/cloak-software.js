@@ -15,17 +15,20 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   }
  }
  for(const j of occluders)raster(j,false);for(const j of actorJobs)raster(j,true);
- const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},sat=x=>Math.max(0,Math.min(1,x)),amount=envelope(opts.time,opts.mode),strength=opts.strength??SETTINGS.strength,motion=sat(opts.motion||0),rim=opts.rim??SETTINGS.rim;
+ const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},sat=x=>Math.max(0,Math.min(1,x)),amount=envelope(opts.time,opts.mode,opts.fromAmount),strength=opts.strength??SETTINGS.strength,motion=sat(opts.motion||0),rim=opts.rim??SETTINGS.rim;
  const sample=(x,y,k)=>{x=Math.max(0,Math.min(W-1,Math.round(x)));y=Math.max(0,Math.min(H-1,Math.round(y)));return clean[(y*W+x)*4+k]};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const i=y*W+x,j=i*4;if(opts.showMask){if(shape[i])for(let k=0;k<3;k++)source.data[j+k]=source.data[j+k]*.3+[80,230,150][k]*.7;continue;}
-  if(!shape[i]||amount<=0)continue;
-  const m=(x,y)=>shape[Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))],gx=m(x-1,y)-m(x+1,y),gy=m(x,y+1)-m(x,y-1),edge=Math.min(1,Math.hypot(gx,gy)),wave=field(x,y,opts.flowTime??opts.time),turb=opts.turbulence??SETTINGS.turbulence;
-  const dx=(nx[i]*(.42+.2*motion)+wave[0]*turb*(.28+.46*motion)+gx*.23)*strength,dy=-(ny[i]*(.42+.2*motion)+wave[1]*turb*(.28+.46*motion)+gy*.23)*strength;
-  const active=smooth(ys[i]-.075,ys[i]+.075,amount*1.18-.08),frontier=(amount>.01&&amount<.99)?Math.pow(Math.max(0,1-Math.abs(ys[i]-(amount*1.18-.08))/.045),2):0;
+  if(amount<=0)continue;
+  if(!shape[i]){for(let k=0;k<3;k++)source.data[j+k]=source.data[j+k]*(1-amount)+clean[j+k]*amount;continue;}
+  const m=(x,y)=>shape[Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))],gx=m(x-1,y)-m(x+1,y),gy=m(x,y+1)-m(x,y-1),edge=Math.min(1,Math.hypot(gx,gy)),wave=field(x*720/H,y*720/H,opts.flowTime??opts.time,motion),turb=opts.turbulence??SETTINGS.turbulence;
+  const dx=(nx[i]*(.34+.12*motion)+wave[0]*turb*(.76+.30*motion)+gx*.16)*strength*(H/720),dy=-(ny[i]*(.34+.12*motion)+wave[1]*turb*(.76+.30*motion)+gy*.16)*strength*(H/720);
+  const height=ys[i]+wave[0]*.004+wave[1]*.003,front=amount*1.12-.06;
+  const active=smooth(height-.025,height+.025,front),frontier=(amount>.001&&amount<.999)?Math.pow(Math.max(0,1-Math.abs(height-front)/.020),2):0;
+  const fresnel=Math.pow(1-Math.sqrt(Math.max(0,1-Math.min(nx[i]*nx[i]+ny[i]*ny[i],1))),2.5),shimmer=.72+.28*Math.sin(wave[0]*2.8+wave[1]*1.9+(opts.flowTime??opts.time)*1.1),caustic=Math.pow(Math.max(0,1-Math.abs(wave[0]+wave[1])*2.1),10);
   for(let k=0;k<3;k++){
-   const split=1+(k===0?1:k===2?-1:0)*(opts.dispersion??SETTINGS.dispersion)*.13;
-   const glass=sample(x+dx*split,y+dy*split,k)*(1-edge*rim*.24)+[.76,.87,.91][k]*edge*rim*60+[.61,.78,.85][k]*frontier*68;
+   const split=1+(k===0?1:k===2?-1:0)*(opts.dispersion??SETTINGS.dispersion)*.10;
+   const glass=sample(x+dx*split,y+dy*split,k)*(1-edge*rim*.10)+[.62,.85,.94][k]*((fresnel*.28+edge*.30)*rim*shimmer+caustic*.006*turb)*255+[.62,.86,1][k]*frontier*.28*255;
    source.data[j+k]=source.data[j+k]*(1-active)+glass*active;
   }
  }
