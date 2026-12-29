@@ -3,7 +3,7 @@ export function createEquipment(actor,anchor){
  const rig=new THREE.Group();rig.name='Cloak test equipment';actor.add(rig);
  const worn=new THREE.Group(),held=new THREE.Group();rig.add(worn,held);
  const material=new THREE.MeshStandardMaterial({color:0x454a32,roughness:.92}),black=new THREE.MeshStandardMaterial({color:0x242a2c,roughness:.7,metalness:.4}),wood=new THREE.MeshStandardMaterial({color:0x70442b,roughness:.58}),steel=new THREE.MeshStandardMaterial({color:0xb5c2c9,roughness:.24,metalness:.85});
- let carry='backpack',weapon='none',tactical=false;
+ let carry='backpack',weapon='none',tactical=false;const bases=new Map();
  function box(g,w,h,d,x,y,z,mat=material,rotation=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d,2,2,2),mat);m.position.set(x,y,z);m.rotation.z=rotation;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;}
  function cylinder(g,r1,r2,h,x,y,z,mat=black){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,14),mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;}
  function clear(g){while(g.children.length){const o=g.children.pop();o.parent=null;o.traverse(c=>c.geometry?.dispose());}}
@@ -27,7 +27,9 @@ export function createEquipment(actor,anchor){
   actor.updateMatrixWorld(true);const inv=actor.matrixWorld.clone().invert();
   for(const [g,id] of [[worn,'24818'],[held,'57005']]){
    const a=anchor(id),p=a.p.clone().applyMatrix4(inv);g.position.copy(p);
-   g.quaternion.copy(actor.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(a.q));
+   const relative=actor.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(a.q);
+   if(a.key&&!bases.has(a.key))bases.set(a.key,relative.clone().invert());
+   g.quaternion.copy(a.key?relative.multiply(bases.get(a.key)):new THREE.Quaternion());
   }
  }
  rebuild();return {rig,update,set(c,w,t){carry=c;weapon=w;tactical=t;rebuild();},dispose(){clear(worn);clear(held);rig.removeFromParent();for(const m of [material,black,wood,steel])m.dispose();}};

@@ -10,7 +10,7 @@ function appearance(entity){
  return JSON.stringify(parts);
 }
 function snapshot(){
- const ped=PlayerPedId();return attachedGraph(ped,GetGamePool('CObject'),GetCurrentPedWeaponEntityIndex(ped,0),{
+ const ped=PlayerPedId();return attachedGraph(ped,['CObject','CPed','CVehicle'].flatMap(name=>GetGamePool(name)),GetCurrentPedWeaponEntityIndex(ped,0),{
   exists:DoesEntityExist,parent:GetEntityAttachedTo,model:GetEntityModel,appearance
  });
 }

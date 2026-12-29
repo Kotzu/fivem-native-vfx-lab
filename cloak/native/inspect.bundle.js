@@ -1,12 +1,4 @@
 (() => {
-  var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __esm = (fn, res) => function __init() {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-  };
-  var __commonJS = (cb, mod) => function __require() {
-    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
-  };
-
   // native/geometry-contract.js
   function attachedGraph(root, objects, weapon, api) {
     const nodes = /* @__PURE__ */ new Set([root]);
@@ -37,37 +29,27 @@
     if (frame.entities.length !== graph.length) return { ok: false, reason: "Unexpected entity in geometry frame" };
     return { ok: true };
   }
-  var init_geometry_contract = __esm({
-    "native/geometry-contract.js"() {
-    }
-  });
 
   // native/inspect.js
-  var require_inspect = __commonJS({
-    "native/inspect.js"(exports) {
-      init_geometry_contract();
-      function appearance(entity) {
-        const parts = [];
-        if (IsEntityAPed(entity)) {
-          for (let id = 0; id < 12; id++) parts.push([id, GetPedDrawableVariation(entity, id), GetPedTextureVariation(entity, id), GetPedPaletteVariation(entity, id)]);
-          for (let id = 0; id < 8; id++) parts.push(["prop", id, GetPedPropIndex(entity, id), GetPedPropTextureIndex(entity, id)]);
-          for (let id = 0; id < 20; id++) parts.push(["face", id, GetPedFaceFeature(entity, id)]);
-        }
-        return JSON.stringify(parts);
-      }
-      function snapshot() {
-        const ped = PlayerPedId();
-        return attachedGraph(ped, GetGamePool("CObject"), GetCurrentPedWeaponEntityIndex(ped, 0), {
-          exists: DoesEntityExist,
-          parent: GetEntityAttachedTo,
-          model: GetEntityModel,
-          appearance
-        });
-      }
-      exports("describeLocalGeometry", snapshot);
-      exports("validateExactGeometry", (frame) => validateFrame(snapshot(), frame, GetGameTimer()));
-      RegisterCommand("cloakgeometry", () => console.log("[Optical Cloak] " + JSON.stringify(snapshot())), false);
+  function appearance(entity) {
+    const parts = [];
+    if (IsEntityAPed(entity)) {
+      for (let id = 0; id < 12; id++) parts.push([id, GetPedDrawableVariation(entity, id), GetPedTextureVariation(entity, id), GetPedPaletteVariation(entity, id)]);
+      for (let id = 0; id < 8; id++) parts.push(["prop", id, GetPedPropIndex(entity, id), GetPedPropTextureIndex(entity, id)]);
+      for (let id = 0; id < 20; id++) parts.push(["face", id, GetPedFaceFeature(entity, id)]);
     }
-  });
-  require_inspect();
+    return JSON.stringify(parts);
+  }
+  function snapshot() {
+    const ped = PlayerPedId();
+    return attachedGraph(ped, ["CObject", "CPed", "CVehicle"].flatMap((name) => GetGamePool(name)), GetCurrentPedWeaponEntityIndex(ped, 0), {
+      exists: DoesEntityExist,
+      parent: GetEntityAttachedTo,
+      model: GetEntityModel,
+      appearance
+    });
+  }
+  exports("describeLocalGeometry", snapshot);
+  exports("validateExactGeometry", (frame) => validateFrame(snapshot(), frame, GetGameTimer()));
+  RegisterCommand("cloakgeometry", () => console.log("[Optical Cloak] " + JSON.stringify(snapshot())), false);
 })();
