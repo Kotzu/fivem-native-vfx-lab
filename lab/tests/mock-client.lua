@@ -51,19 +51,14 @@ local total=0
 for id,e in pairs(VFX_CATALOG)do
  local prev=#started
  local result=invoke('play',{id=id,bone=e.bone,scale=1,light=true})
- if e.engine=='ypt' then assert(not result.ok and #started==prev,id)
- elseif e.engine=='world' then assert(result.ok and worldActive,id)
+ if e.engine=='world' then assert(result.ok and worldActive,id)
  else assert(result.ok and trailState[e.resource]==true,id)end
  total=total+1
 end
 assert(total==22)
-experimental=1
-assert(not invoke('play',{id='void-v6',bone='body',confirmExperimental=true}).ok)
-local prev=#started
-assert(invoke('play',{id='void-v6',bone='body',loadOnly=true,confirmExperimental=true}).ok)
-assert(#started==prev,'load-only must not call particle start')
-assert(invoke('play',{id='void-v7-world',bone='head',phase='arrival',hide=true}).ok)
+assert(#started==0)
+assert(invoke('play',{id='void-v6',bone='body',hide=true}).ok)
 assert(not focus and worldActive);commands.vfxstop();assert(not worldActive)
 for _,on in pairs(trailState)do assert(on==false)end
 handlers.onResourceStop('fivemro_native_vfx_tester')
-print('PASS: 22 shared catalog entries, default YPT block, V6 quarantine, isolated load-only, world and trail routing, stop and focus cleanup')
+print('PASS: 22 shared catalog entries, native playback, world and trail routing, stop and focus cleanup')

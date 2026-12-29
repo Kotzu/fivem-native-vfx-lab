@@ -1,6 +1,6 @@
 {
   "format": "fivem-ro-vfxlab-catalog-v2",
-  "release": "2.1",
+  "release": "3.0",
   "effects": [
     {
       "id": "void-v7-world",
@@ -26,7 +26,7 @@
         "emerald",
         "world-space"
       ],
-      "zip": "fivemro-native-vfx-lab-v2.zip"
+      "zip": "fivemro-native-vfx-lab-v3.zip"
     },
     {
       "id": "ember-steps-v3",
@@ -129,7 +129,7 @@
       "edit": true,
       "sample": 0.62,
       "ypt": "fivemro_heal_bandage_hands_v2.ypt",
-      "zip": "fivemro-heal-bandage-hands-v2-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "heal-bandage-hands-preset.js",
       "thumb": "thumbs/heal-bandage-hands-v2.webp",
       "bytes": 33959,
@@ -139,14 +139,19 @@
       "category": "heal",
       "dict": "fivemro_heal_bandage_hands_v2",
       "rules": [
+        "departure",
+        "arrival"
+      ],
+      "delay": 240,
+      "duration": 1107,
+      "bone": "hands",
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
         "fivemro_heal_bandage_hands_v2_departure",
         "fivemro_heal_bandage_hands_v2_arrival"
-      ],
-      "delay": 360,
-      "duration": 1722,
-      "bone": "hands",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      ]
     },
     {
       "id": "heal-bandage-v1",
@@ -167,7 +172,7 @@
       "edit": true,
       "sample": 0.65,
       "ypt": "fivemro_heal_bandage_v1.ypt",
-      "zip": "fivemro-heal-bandage-v1-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "heal-bandage-preset.js",
       "thumb": "thumbs/heal-bandage-v1.webp",
       "bytes": 38501,
@@ -177,14 +182,19 @@
       "category": "heal",
       "dict": "fivemro_heal_bandage_v1",
       "rules": [
+        "departure",
+        "arrival"
+      ],
+      "delay": 350,
+      "duration": 1424,
+      "bone": "body",
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
         "fivemro_heal_bandage_v1_departure",
         "fivemro_heal_bandage_v1_arrival"
-      ],
-      "delay": 360,
-      "duration": 2019,
-      "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      ]
     },
     {
       "id": "heal-medkit-v1",
@@ -205,7 +215,7 @@
       "edit": true,
       "sample": 0.9,
       "ypt": "fivemro_heal_medkit_v1.ypt",
-      "zip": "fivemro-heal-medkit-v1-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "heal-medkit-preset.js",
       "thumb": "thumbs/heal-medkit-v1.webp",
       "bytes": 70635,
@@ -215,14 +225,19 @@
       "category": "heal",
       "dict": "fivemro_heal_medkit_v1",
       "rules": [
+        "departure",
+        "arrival"
+      ],
+      "delay": 350,
+      "duration": 1757,
+      "bone": "body",
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
         "fivemro_heal_medkit_v1_departure",
         "fivemro_heal_medkit_v1_arrival"
-      ],
-      "delay": 480,
-      "duration": 2455,
-      "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      ]
     },
     {
       "id": "reward-ascension-v7-world",
@@ -247,7 +262,7 @@
         "loot beacon",
         "world-space"
       ],
-      "zip": "fivemro-native-vfx-lab-v2.1-hotfix.zip"
+      "zip": "fivemro-native-vfx-lab-v3.zip"
     },
     {
       "id": "reward-ascension-v6",
@@ -267,7 +282,7 @@
       "edit": true,
       "sample": 0.6,
       "ypt": "fivemro_reward_ascension_v6.ypt",
-      "zip": "fivemro-reward-ascension-v6-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "reward-beacon-clear-preset.js",
       "thumb": "thumbs/reward-ascension-v6.webp",
       "bytes": 62190,
@@ -278,14 +293,19 @@
       "category": "reward",
       "dict": "fivemro_reward_ascension_v6",
       "rules": [
-        "fivemro_reward_ascension_v6_departure",
-        "fivemro_reward_ascension_v6_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 300,
-      "duration": 2660,
+      "duration": 1574,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_reward_ascension_v6_departure",
+        "fivemro_reward_ascension_v6_arrival"
+      ]
     },
     {
       "id": "reward-ascension-v5",
@@ -305,7 +325,7 @@
       "edit": true,
       "sample": 0.48,
       "ypt": "fivemro_reward_ascension_v5.ypt",
-      "zip": "fivemro-reward-ascension-v5-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "reward-beacon-preset.js",
       "thumb": "thumbs/reward-ascension-v5.webp",
       "bytes": 100559,
@@ -316,14 +336,19 @@
       "category": "reward",
       "dict": "fivemro_reward_ascension_v5",
       "rules": [
-        "fivemro_reward_ascension_v5_departure",
-        "fivemro_reward_ascension_v5_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 300,
-      "duration": 2460,
+      "duration": 1940,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_reward_ascension_v5_departure",
+        "fivemro_reward_ascension_v5_arrival"
+      ]
     },
     {
       "id": "reward-ascension-v4",
@@ -343,7 +368,7 @@
       "edit": true,
       "sample": 0.6,
       "ypt": "fivemro_reward_ascension_v4.ypt",
-      "zip": "fivemro-reward-ascension-v4-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "reward-flow-preset.js",
       "thumb": "thumbs/reward-ascension-v4.webp",
       "bytes": 84031,
@@ -353,14 +378,19 @@
       "category": "reward",
       "dict": "fivemro_reward_ascension_v4",
       "rules": [
-        "fivemro_reward_ascension_v4_departure",
-        "fivemro_reward_ascension_v4_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 300,
-      "duration": 1809,
+      "duration": 1474,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_reward_ascension_v4_departure",
+        "fivemro_reward_ascension_v4_arrival"
+      ]
     },
     {
       "id": "reward-ascension-v3",
@@ -380,7 +410,7 @@
       "edit": true,
       "sample": 0.65,
       "ypt": "fivemro_reward_ascension_v3.ypt",
-      "zip": "fivemro-reward-ascension-v3-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "reward-radiance-preset.js",
       "thumb": "thumbs/reward-ascension-v3.webp",
       "bytes": 83221,
@@ -390,14 +420,19 @@
       "category": "reward",
       "dict": "fivemro_reward_ascension_v3",
       "rules": [
+        "departure",
+        "arrival"
+      ],
+      "delay": 460,
+      "duration": 1700,
+      "bone": "body",
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
         "fivemro_reward_ascension_v3_departure",
         "fivemro_reward_ascension_v3_arrival"
-      ],
-      "delay": 560,
-      "duration": 2122,
-      "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      ]
     },
     {
       "id": "reward-ascension-v2",
@@ -417,7 +452,7 @@
       "edit": true,
       "sample": 0.65,
       "ypt": "fivemro_reward_ascension_v2.ypt",
-      "zip": "fivemro-reward-ascension-v2-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "reward-celebration-preset.js",
       "thumb": "thumbs/reward-ascension-v2.webp",
       "bytes": 150073,
@@ -427,14 +462,19 @@
       "category": "reward",
       "dict": "fivemro_reward_ascension_v2",
       "rules": [
-        "fivemro_reward_ascension_v2_departure",
-        "fivemro_reward_ascension_v2_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 540,
-      "duration": 2445,
+      "duration": 2197,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_reward_ascension_v2_departure",
+        "fivemro_reward_ascension_v2_arrival"
+      ]
     },
     {
       "id": "reward-ascension-v1",
@@ -453,7 +493,7 @@
       "edit": true,
       "sample": 0.32,
       "ypt": "fivemro_reward_ascension_v1.ypt",
-      "zip": "fivemro-reward-ascension-v1-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "preset": "reward-preset.js",
       "thumb": "thumbs/reward-ascension-v1.webp",
       "bytes": 119428,
@@ -463,14 +503,19 @@
       "category": "reward",
       "dict": "fivemro_reward_ascension_v1",
       "rules": [
-        "fivemro_reward_ascension_v1_departure",
-        "fivemro_reward_ascension_v1_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 460,
-      "duration": 1912,
+      "duration": 1617,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_reward_ascension_v1_departure",
+        "fivemro_reward_ascension_v1_arrival"
+      ]
     },
     {
       "id": "void-v6",
@@ -493,20 +538,24 @@
       "bytes": 366739,
       "sha256": "ce6f6a7ebf604ed97056247c29a11dbf5aa17491c6ef1e37a62f9d0f387cfc87",
       "project": "projects/void-v6.json",
-      "zip": "fivemro-owner-void-v6-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "label": "Void Blink V6",
       "category": "blink",
       "dict": "fivemro_owner_void_v6",
       "rules": [
-        "fivemro_owner_void_v6_departure",
-        "fivemro_owner_void_v6_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 300,
-      "duration": 1700,
+      "duration": 1257,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "quarantined",
-      "nativeNote": "Client crash reported; awaiting diagnostic log."
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_owner_void_v6_departure",
+        "fivemro_owner_void_v6_arrival"
+      ]
     },
     {
       "id": "void-v5",
@@ -529,19 +578,24 @@
       "bytes": 382328,
       "sha256": "72d57727b2f0cb56328deb4e285a36c6a01a56f5fbb1e8af91a6d0a585872984",
       "project": "projects/void-v5.json",
-      "zip": "fivemro-owner-void-v5-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "label": "Void Blink V5",
       "category": "blink",
       "dict": "fivemro_owner_void_v5",
       "rules": [
-        "fivemro_owner_void_v5_departure",
-        "fivemro_owner_void_v5_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 250,
-      "duration": 1700,
+      "duration": 1124,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_owner_void_v5_departure",
+        "fivemro_owner_void_v5_arrival"
+      ]
     },
     {
       "id": "void-v4",
@@ -563,19 +617,24 @@
       "bytes": 314927,
       "sha256": "5fb5ba80b6f160a228687b2ef80fc66dbc477c69a91eb60500126efce1507092",
       "project": "projects/void-v4.json",
-      "zip": "fivemro-owner-void-v4-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "label": "Void Blink V4",
       "category": "blink",
       "dict": "fivemro_owner_void_v4",
       "rules": [
-        "fivemro_owner_void_v4_departure",
-        "fivemro_owner_void_v4_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 250,
-      "duration": 1600,
+      "duration": 1124,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_owner_void_v4_departure",
+        "fivemro_owner_void_v4_arrival"
+      ]
     },
     {
       "id": "void-v3",
@@ -598,19 +657,24 @@
       "bytes": 288964,
       "sha256": "069b29215920f9dc3ae356ffb43773ccc90f126a52734c961c6a99b3eba5fdd8",
       "project": "projects/void-v3.json",
-      "zip": "fivemro-owner-void-v3-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "label": "Void Blink V3",
       "category": "blink",
       "dict": "fivemro_owner_void_v3",
       "rules": [
-        "fivemro_owner_void_v3_departure",
-        "fivemro_owner_void_v3_arrival"
+        "departure",
+        "arrival"
       ],
       "delay": 290,
-      "duration": 1700,
+      "duration": 1080,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_owner_void_v3_departure",
+        "fivemro_owner_void_v3_arrival"
+      ]
     },
     {
       "id": "void-v2",
@@ -634,18 +698,22 @@
       "bytes": 166524,
       "sha256": "b623ec1417939a13f2e9dc0e0f80762f39b9da8835d4da1c8c313f8783e92243",
       "project": "projects/void-v2.json",
-      "zip": "fivemro-owner-void-v2-preview.zip",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
       "label": "Void Blink V2",
       "category": "blink",
       "dict": "fivemro_owner_void_v2",
       "rules": [
-        "fivemro_owner_void_v2"
+        "sequence"
       ],
       "delay": 0,
-      "duration": 4000,
+      "duration": 924,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_owner_void_v2"
+      ]
     },
     {
       "id": "void-v1-1",
@@ -670,13 +738,18 @@
       "category": "blink",
       "dict": "fivemro_owner_void",
       "rules": [
-        "fivemro_owner_void"
+        "sequence"
       ],
       "delay": 0,
-      "duration": 2200,
+      "duration": 574,
       "bone": "body",
-      "engine": "ypt",
-      "nativeState": "experimental"
+      "engine": "world",
+      "nativeState": "testable",
+      "zip": "fivemro-native-vfx-lab-v3.zip",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_owner_void"
+      ]
     },
     {
       "id": "void-v1",
@@ -698,16 +771,21 @@
       "bytes": 7136,
       "sha256": "66e4f286ed0937a1f5c55f6cb05edf75bdf0982442704033a4b1dddc61dd517c",
       "category": "blink",
-      "engine": "ypt",
-      "nativeState": "archive",
+      "engine": "world",
+      "nativeState": "testable",
       "label": "Owner Void V1",
       "bone": "body",
       "dict": "fivemro_owner_void",
       "rules": [
-        "fivemro_owner_void"
+        "sequence"
       ],
       "delay": 0,
-      "duration": 2200
+      "duration": 774,
+      "zip": "fivemro-native-vfx-lab-v3.zip",
+      "clip": true,
+      "sourceRules": [
+        "fivemro_owner_void"
+      ]
     }
   ],
   "bones": [

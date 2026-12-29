@@ -4,7 +4,7 @@
  'use strict';
  const TAU=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)},add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],length=a=>Math.hypot(...a),unit=a=>length(a)>1e-6?mul(a,1/length(a)):[0,0,0];
  const TEXTURES=Object.freeze(['void-smoke','void-mist','void-spark','void-arc','reward-halo','reward-core','reward-ribbon','reward-ring']);
- const DURATION=2.15,DELAY=.30,MAX=112,REWARD_DURATION=2.66;
+ const DURATION=2.15,DELAY=.30,MAX=1280,REWARD_DURATION=2.66;
  function rand(seed,k){const v=Math.sin(seed*91.937+k*37.137)*43758.5453;return v-Math.floor(v);}
  function phase(t,arrival,origin,scale,seed){
   if(t<0||t>DURATION)return [];
@@ -76,8 +76,52 @@
   }
   return out;
  }
- function duration(opts={}){return opts.effect==='reward-ascension-v7-world'?REWARD_DURATION:DURATION+(opts.phase==='sequence'?DELAY:0);}
+ // 60 Hz samples of each authored rule. One record per visible particle.
+ const clips=new Map(),alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+ function registerClip(id,c){
+  if(c.id!==id||!Array.isArray(c.layers)||!c.layers.length||c.layers.length>2||!Array.isArray(c.uv)||!Number.isFinite(c.duration))throw Error('Invalid clip '+id);
+  const bytes=new Uint8Array(Math.floor(c.data.length*3/4));let n=0,value=0,bits=0;
+  for(let i=0;i<c.data.length&&c.data[i]!=='=';i++){
+   const k=alphabet.indexOf(c.data[i]);if(k<0)throw Error('Clip encoding '+id);
+   value=(value<<6)|k;bits+=6;if(bits>=8){bits-=8;bytes[n++]=(value>>bits)&255;}
+  }
+  let pos=0;const frames=c.layers.map(layer=>layer.map(count=>{
+   if(!Number.isInteger(count)||count<0||count>1024)throw Error('Frame size');
+   const start=pos;pos+=count*17;return [start,pos];
+  }));
+  if(pos!==n)throw Error('Truncated '+id);
+  const uv=c.uv.map(([u,v,s,t])=>[[u,t],[s,t],[s,v],[u,v]]);
+  clips.set(id,{id,category:c.category,delay:c.delay/1000,duration:c.duration/1000,uv,frames,view:new DataView(bytes.buffer)});
+ }
+ function clipFrame(c,time,o){
+  const sprites=[],s=Math.min(4,Math.max(.1,Number(o.scale)||1)),v=c.view;
+  const forward=o.forward||[0,1,0],h=Math.hypot(forward[0],forward[1])||1,fx=forward[0]/h,fy=forward[1]/h;
+  const mode=o.phase||'sequence';
+  for(let layer=0;layer<c.frames.length;layer++){
+   if(c.frames.length===2&&((mode==='departure'&&layer)||(mode==='arrival'&&!layer)))continue;
+   const t=time-(layer&&mode==='sequence'?c.delay:0);if(t<0)continue;
+   const f=c.frames[layer][Math.round(t*60)];if(!f)continue;
+   const a=(layer&&c.category==='blink'&&o.destination)||o.origin||[0,0,0];
+   for(let p=f[0];p<f[1];p+=17){
+    const x=v.getInt16(p,true)*s/1000,y=v.getInt16(p+2,true)*s/1000,z=v.getInt16(p+4,true)*s/1000;
+    sprites.push({texture:c.id,center:[a[0]+fy*x+fx*y,a[1]-fx*x+fy*y,a[2]+z],
+     width:v.getUint16(p+6,true)*s/1000,height:v.getUint16(p+8,true)*s/1000,
+     rotation:v.getInt16(p+10,true)*Math.PI/14400,rgb:[v.getUint8(p+12),v.getUint8(p+13),v.getUint8(p+14)],
+     alpha:v.getUint8(p+15)/255,uv:c.uv[v.getUint8(p+16)]});
+   }
+  }
+  return sprites;
+ }
+ function sortSprites(sprites,eye){
+  for(const p of sprites){const c=p.center;p.distance=(c[0]-eye[0])**2+(c[1]-eye[1])**2+(c[2]-eye[2])**2;}
+  return sprites.sort((a,b)=>b.distance-a.distance);
+ }
+ function duration(opts={}){
+  const clip=clips.get(opts.effect);
+  if(clip)return opts.phase==='sequence'||clip.frames.length===1?clip.duration:clip.frames[opts.phase==='arrival'?1:0].length/60+.04;
+  return opts.effect==='reward-ascension-v7-world'?REWARD_DURATION:DURATION+(opts.phase==='sequence'?DELAY:0);}
  function frame(time,opts={}){
+  if(clips.has(opts.effect))return clipFrame(clips.get(opts.effect),time,opts);
   if(opts.effect==='reward-ascension-v7-world')return reward(time,opts);
   const origin=opts.origin||[0,0,0],dest=opts.destination||origin,scale=Math.max(.10,Math.min(4,Number(opts.scale)||1)),seed=Number(opts.seed)||17,mode=opts.phase||'sequence';
   const p=mode==='arrival'?phase(time,true,dest,scale,seed+7):mode==='departure'?phase(time,false,origin,scale,seed):phase(time,false,origin,scale,seed).concat(phase(time-DELAY,true,dest,scale,seed+7));
@@ -89,5 +133,5 @@
   const x=mul(add(mul(r,a),mul(up,b)),p.width/2),y=mul(add(mul(up,a),mul(r,-b)),p.height/2);
   return [sub(sub(p.center,x),y),sub(add(p.center,x),y),add(add(p.center,x),y),add(sub(p.center,x),y)];
  }
- return Object.freeze({TEXTURES,DURATION,DELAY,MAX,frame,quad,duration,UV:[[0,1],[1,1],[1,0],[0,0]],math:{length,sub}});
+ return Object.freeze({TEXTURES,DURATION,DELAY,MAX,frame,quad,duration,registerClip,sortSprites,UV:[[0,1],[1,1],[1,0],[0,0]],math:{length,sub}});
 });
