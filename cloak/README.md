@@ -19,4 +19,22 @@ To finish native integration, prepared matching geometry for equipped clothes an
 Browser export preserves optical parameters and explicitly sets nativeValidated=false and requires=fivem-exact-geometry-provider. It is not installable as a native visual preset in Lab 3.0. Do not copy it over a working Ember resource. Native finalization remains outstanding.
 
 ## Rendering repair
-The WebGL2 shader uses revealAmount because active is reserved in GLSL ES 3.00. The mask diagnostic overlays the scene instead of replacing it with black and white. The renderer restores scene state and displays the ordinary scene plus an error message if a future shader failure occurs. RGBA8 is used when floating-point color targets are unsupported. Full WebGL2 rendering is tested in Chromium with the rigged Freemode male and held/accessory combinations.
+The WebGL2 shader uses revealAmount because active is reserved in GLSL ES 3.00. The mask diagnostic overlays the scene instead of replacing it with black and white. The renderer restores scene state and displays the ordinary scene plus an error message if a shader or framebuffer fails. Reselecting Optical Cloak retries a failed pass.
+
+All three offscreen targets use RGBA8 without optional float extensions, at most 1,500,000 pixels and 2048 pixels per side. The visible canvas is limited to 2,073,600 pixels. Framebuffers are checked after allocation, old equipment mask materials are released, and the mask pass does not update shadow maps. Context restoration resets the cloak targets automatically. Instanced and batched equipment transforms are included in the mask. Refraction waves have their own clock and keep moving while the transition timeline is paused, including in the software preview.
+
+## Reproduce the checks
+
+From this directory:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run build
+npm test
+npm run test:gpu
+npm run test:models
+npm run test:browser
+```
+
+Set `CHROMIUM_PATH` to an existing Chromium executable to use it instead of Playwright's downloaded browser. Test models are downloaded from the same pinned upstream source as the preview and remain untracked. The GPU suite covers shader compilation, mask overlay, instanced equipment, moving waves, rollback after failure in each of four render passes, incomplete framebuffers, target size limits, and context loss/restoration. The full browser suite uses the actual rigged Freemode models and equipment controls.

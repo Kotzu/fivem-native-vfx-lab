@@ -1,7 +1,25 @@
-const fs=require('fs'),http=require('http'),{chromium}=require('playwright');
-(async()=>{const {default:lambda}=await import('../../.qa-browser/node_modules/@sparticuz/chromium/build/index.js');const binary=await lambda.executablePath();console.log('binary',binary);
-const server=http.createServer((req,res)=>{res.setHeader('content-type',req.url.endsWith('.js')?'text/javascript':'text/html');res.end(req.url.endsWith('.js')?fs.readFileSync('tests/gpu-fixture.bundle.js'):'<body><script src="/test.js"></script></body>');});server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const browser=await chromium.launch({executablePath:binary,args:lambda.args,headless:true});try{const p=await browser.newPage();p.on('pageerror',e=>console.log('pageerror',e.message));p.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice(0,1500))});await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForFunction(()=>window.ready,null,{timeout:10000});for(const byte of [false,true]){
- await p.goto('http://127.0.0.1:'+server.address().port+(byte?'/?byte=1':''));await p.waitForFunction(()=>window.ready,null,{timeout:10000});
- for(const mask of [false,true]){const r=await p.evaluate(showMask=>window.testRender({showMask}),mask);require('assert/strict').deepEqual(r.errors,[]);require('assert/strict').equal(r.error,null);fs.writeFileSync('tests/gpu-'+(byte?'rgba8':'half')+'-'+mask+'.png',Buffer.from(r.image.split(',')[1],'base64'));console.log('PASS GPU',byte?'RGBA8':'HalfFloat','overlay',mask);}
- const r=await p.evaluate(()=>window.testRender({forceFail:true}));require('assert/strict').equal(r.error,'Injected render failure');fs.writeFileSync('tests/gpu-recovered.png',Buffer.from(r.image.split(',')[1],'base64'));console.log('PASS GPU error recovery');
- }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exit(1)});
+const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chromium}=require('playwright');
+(async()=>{
+ const server=http.createServer((req,res)=>{res.setHeader('content-type',req.url.endsWith('.js')?'text/javascript':'text/html');res.end(req.url.endsWith('.js')?fs.readFileSync('tests/gpu-fixture.bundle.js'):'<body><script src="/test.js"></script></body>');});
+ server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'],headless:true});
+ try{
+  const page=await browser.newPage();await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.ready);
+  for(const showMask of [false,true]){
+   const r=await page.evaluate(opts=>window.testRender(opts),{showMask});assert.deepEqual(r.errors,[]);assert.equal(r.error,null);assert(r.restored);assert(r.targets.every(t=>t.type===1009));
+   fs.writeFileSync('tests/gpu-rgba8-'+showMask+'.png',Buffer.from(r.image.split(',')[1],'base64'));
+  }
+  const instanced=await page.evaluate(()=>window.testRender({instances:true,showMask:true}));assert.deepEqual(instanced.errors,[]);assert.deepEqual(instanced.samples,[255,255]);assert(instanced.restored);
+  const a=await page.evaluate(()=>window.testRender({flowTime:0})),b=await page.evaluate(()=>window.testRender({flowTime:4}));assert.notEqual(a.image,b.image,'Waves must keep moving with the transition paused');
+  for(const forceFail of [1,2,3,4]){
+   const r=await page.evaluate(opts=>window.testRender(opts),{reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed pass left the scene modified');
+   const next=await page.evaluate(()=>window.testRender({reset:true}));assert.equal(next.error,null);assert(next.restored);
+  }
+  const incomplete=await page.evaluate(()=>window.testRender({reset:true,forceIncomplete:true}));assert.equal(incomplete.error,'Framebuffer incomplet');assert(incomplete.restored);
+  const large=await page.evaluate(()=>window.testRender({reset:true,width:2400,height:1000}));assert.equal(large.error,null);assert(large.targets.every(t=>t.width<=2048&&t.height<=2048&&t.width*t.height<=1500000));assert.deepEqual(large.errors,[]);
+  await page.evaluate(()=>window.loseContext());await page.waitForFunction(()=>window.isContextLost());await page.waitForTimeout(100);
+  await page.evaluate(()=>window.restoreContext());await page.waitForFunction(()=>!window.isContextLost());
+  const restored=await page.evaluate(()=>window.testRender({}));assert.equal(restored.error,null);assert(restored.restored);assert.deepEqual(restored.errors,[]);
+  console.log('PASS GPU: RGBA8, refraction + mask, instanced equipment, animated waves, failures in all four passes, incomplete framebuffer, bounded targets, context loss/restoration');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

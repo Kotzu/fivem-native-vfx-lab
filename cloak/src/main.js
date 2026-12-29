@@ -26,6 +26,10 @@ const rim=new THREE.DirectionalLight(0xa6c8ef,1.5);rim.position.set(6,5,-6);scen
 const fill=new THREE.DirectionalLight(0xf6e9d8,.45);fill.position.set(-7,1,-1);scene.add(fill);
 const actor=new THREE.Group(),poseRoot=new THREE.Group(),fxGroup=new THREE.Group(),skelGroup=new THREE.Group(),arena=new THREE.Group(),trailGroup=new THREE.Group();actor.add(poseRoot);scene.add(actor,fxGroup,skelGroup,arena,trailGroup);
 let cloakGPU=null;
+if(!renderer.isSoftware){
+ renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();note('Imaginea se reîncarcă automat…',true);});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{state.cloakErrorReported=false;note('Imaginea a fost restabilită.');});
+}
 const equipment=createEquipment(actor,id=>({...boneAnchor(id),key:state.bones.get(id)?.o.uuid}));equipment.rig.visible=false;
 const trail=createTrailPreview(THREE,window.FiveMFootTrail,trailGroup);trail.toggle(false);
 const worldGroup=new THREE.Group();fxGroup.add(worldGroup);const worldFX=createWorldPreview(THREE,window.FiveMWorldFX,worldGroup);
@@ -307,7 +311,7 @@ $('compare').onchange=async()=>{
  updateDuration();state.time=Math.min(t,state.total);state.playing=playing;updatePlay();
 };
 const cloakItem={id:'optical-cloak-v1',engine:'cloak',playback:'cloak',category:'cloak',version:'v1',title:'Optical Cloak',subtitle:'Contur exact · refracție',tags:['cloak','camuflaj','Predator','invisibility','backpack','weapon']};
-function cloakOptions(){return {time:state.time,mode:$('cloakHold').checked?'hold':'sequence',strength:Number($('cloakStrength').value),turbulence:Number($('cloakFlow').value),rim:Number($('cloakRim').value),dispersion:.28,showMask:$('cloakMask').checked,motion:state.walk?.6:0};}
+function cloakOptions(){return {time:state.time,flowTime:performance.now()/1000,mode:$('cloakHold').checked?'hold':'sequence',strength:Number($('cloakStrength').value),turbulence:Number($('cloakFlow').value),rim:Number($('cloakRim').value),dispersion:.28,showMask:$('cloakMask').checked,motion:state.walk?.6:0};}
 function refreshEquipment(){equipment.set($('cloakBag').value,$('cloakWeapon').value,$('cloakTactical').checked);}
 for(const id of ['cloakBag','cloakWeapon','cloakTactical'])$(id).onchange=refreshEquipment;
 $('cloakAttachFile').onchange=async e=>{
@@ -322,6 +326,7 @@ $('cloakActivate').onclick=()=>{$('cloakHold').checked=false;state.time=0;state.
 $('cloakDeactivate').onclick=()=>{$('cloakHold').checked=false;state.time=6.65;state.playing=true;updatePlay();};
 function loadCloak(item){
  if(!renderer.isSoftware&&!cloakGPU)cloakGPU=createCloakPreview(renderer);
+ if(cloakGPU?.error){cloakGPU.reset();state.cloakErrorReported=false;}
  ++fxToken;state.playing=false;exitTrail();worldFX.clear();state.item=item;state.rule='cloak';state.pair=null;state.time=2;state.cloak=cloakOptions();equipment.rig.visible=true;
  $('activeEffect').textContent=item.title;$('effectInfo').textContent='Browser · geometrie reală · FiveM în integrare';$('openEditor').href='../cloak/README.md';$('resourceLink').hidden=true;
  $('copyNative').disabled=true;$('export').disabled=false;$('compareRow').hidden=true;$('sequenceRow').hidden=true;$('blinkRow').hidden=true;$('worldSpreadRow').hidden=true;
@@ -360,7 +365,7 @@ async function bootEngine(){
   if(!chosenTrail&&state.item?.id===first?.id&&first?.engine!=='cloak'){state.playing=false;state.time=0;updatePlay();}
  }catch(e){note('Catalog: '+e.message,true);}
 }
-function nativeConfig(){if(state.item?.engine==='cloak'&&!state.trailMode)return {format:VERSION,id:cloakItem.id,geometry:'exact-equipped-meshes',requires:'fivem-exact-geometry-provider',nativeValidated:false,settings:{...cloakOptions(),time:undefined,motion:undefined},testEquipment:{bag:$('cloakBag').value,weapon:$('cloakWeapon').value,tactical:$('cloakTactical').checked}};if(state.trailMode){const item=trailItems.find(i=>i.version===state.trailVariant);return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'trail',phase:'sequence',bones:[null],offset:[0,0,0],scale:1,spread:0,profile:state.shoeProfile,previewOnly:true};}const item=state.item;if(item.engine==='world'||item.sourcePreview)return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'world',phase:$('sequence').checked||!state.pair?'sequence':state.rule.endsWith('arrival')?'arrival':'departure',bones:anchorIds().map(x=>x==='root'?null:Number(x)),offset:offsetGTA().toArray(),scale:state.scale,spread:Number($('worldSpread').value),previewOnly:true};const ids=anchorIds().map(x=>x==='root'?null:Number(x));if(ids.some(x=>x!==null&&!Number.isInteger(x)))throw Error('Bone-ul selectat nu are un ID numeric GTA.');return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'ypt',phase:$('sequence').checked?'sequence':state.rule?.endsWith('_arrival')?'arrival':'departure',dictionary:item.ypt.replace(/\.ypt$/i,''),effect:state.rule,rules:state.pair&&$('sequence').checked?state.pair:[state.rule],secondDelay:state.pair&&$('sequence').checked?sequenceDelay():0,model:state.sex==='male'?'mp_m_freemode_01':state.sex==='female'?'mp_f_freemode_01':'custom',bones:ids,attachmentMode:state.selectedBone==='root'?'fullBody':'bones',origin:state.selectedBone==='root'?'modelBoundsFloorCenter':'bone',offset:offsetGTA().toArray(),scale:state.scale,followBoneRotation:$('followRotation').checked,blinkPreview:blinkActive(),previewOnly:true};}
+function nativeConfig(){if(state.item?.engine==='cloak'&&!state.trailMode)return {format:VERSION,id:cloakItem.id,geometry:'exact-equipped-meshes',requires:'fivem-exact-geometry-provider',nativeValidated:false,settings:{...cloakOptions(),time:undefined,flowTime:undefined,motion:undefined},testEquipment:{bag:$('cloakBag').value,weapon:$('cloakWeapon').value,tactical:$('cloakTactical').checked}};if(state.trailMode){const item=trailItems.find(i=>i.version===state.trailVariant);return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'trail',phase:'sequence',bones:[null],offset:[0,0,0],scale:1,spread:0,profile:state.shoeProfile,previewOnly:true};}const item=state.item;if(item.engine==='world'||item.sourcePreview)return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'world',phase:$('sequence').checked||!state.pair?'sequence':state.rule.endsWith('arrival')?'arrival':'departure',bones:anchorIds().map(x=>x==='root'?null:Number(x)),offset:offsetGTA().toArray(),scale:state.scale,spread:Number($('worldSpread').value),previewOnly:true};const ids=anchorIds().map(x=>x==='root'?null:Number(x));if(ids.some(x=>x!==null&&!Number.isInteger(x)))throw Error('Bone-ul selectat nu are un ID numeric GTA.');return {format:'fivem-ro-vfxlab-v2',id:item.id,engine:'ypt',phase:$('sequence').checked?'sequence':state.rule?.endsWith('_arrival')?'arrival':'departure',dictionary:item.ypt.replace(/\.ypt$/i,''),effect:state.rule,rules:state.pair&&$('sequence').checked?state.pair:[state.rule],secondDelay:state.pair&&$('sequence').checked?sequenceDelay():0,model:state.sex==='male'?'mp_m_freemode_01':state.sex==='female'?'mp_f_freemode_01':'custom',bones:ids,attachmentMode:state.selectedBone==='root'?'fullBody':'bones',origin:state.selectedBone==='root'?'modelBoundsFloorCenter':'bone',offset:offsetGTA().toArray(),scale:state.scale,followBoneRotation:$('followRotation').checked,blinkPreview:blinkActive(),previewOnly:true};}
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('export').onclick=()=>{if(state.rule||state.trailMode)try{download('fivem-devkit-attachment.json',JSON.stringify(nativeConfig(),null,2),'application/json');}catch(e){note(e.message,true);}};
 $('presetFile').onchange=async e=>{
@@ -402,7 +407,7 @@ $('toggleNui').onclick=()=>{$('nuiPanel').hidden=false;$('nuiPanel').scrollIntoV
 $('closeNui').onclick=()=>{$('nuiPanel').hidden=true;$('nuiFrame').hidden=true;};$('runNui').onclick=runNui;$('nuiFile').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<2e6){$('nuiHtml').value=await f.text();runNui();}e.target.value=''};
 $('sendNui').onclick=()=>{try{const d=JSON.parse($('nuiMessage').value);$('nuiFrame').contentWindow.postMessage(d,'*');nuiLog('SendNUIMessage '+JSON.stringify(d));}catch(e){nuiLog(e.message);}};
 window.addEventListener('message',e=>{if(e.source===$('nuiFrame').contentWindow&&e.data?.__devkit)nuiLog(e.data.callback?'Callback '+e.data.callback+' '+JSON.stringify(e.data.body):'Error '+e.data.error)});
-function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}}
+function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;if(w&&h){if(!renderer.isSoftware)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4,Math.sqrt(2073600/(w*h))));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}}
 new ResizeObserver(resize).observe($('stage'));resize();
 let last=performance.now(),fpsAt=last,frames=0;
 function tick(now){const elapsed=Math.max(0,Math.min(1.0,(now-last)/1000)),dt=Math.min(.12,elapsed);last=now;
