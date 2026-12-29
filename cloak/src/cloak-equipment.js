@@ -30,6 +30,7 @@ export function createEquipment(actor,anchor){
    const relative=actor.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(a.q);
    if(a.key&&!bases.has(a.key))bases.set(a.key,relative.clone().invert());
    g.quaternion.copy(a.key?relative.multiply(bases.get(a.key)):new THREE.Quaternion());
+   if(g===held){const rotation=weapon==='rifle'?new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2):new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI);g.quaternion.multiply(rotation);}
   }
  }
  rebuild();return {rig,update,set(c,w,t){carry=c;weapon=w;tactical=t;rebuild();},dispose(){clear(worn);clear(held);rig.removeFromParent();for(const m of [material,black,wood,steel])m.dispose();}};
