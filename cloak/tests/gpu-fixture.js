@@ -42,4 +42,5 @@ window.loseContext=()=>loseExtension.loseContext();
 window.restoreContext=()=>loseExtension.restoreContext();
 window.isContextLost=()=>gl.isContextLost();
 window.cleanFrame=()=>{actor.visible=false;renderer.render(scene,camera);actor.visible=true;return renderer.domElement.toDataURL();};
+window.flatBackground=()=>{wall.material.map=null;wall.material.color.set('#8496a8');wall.material.needsUpdate=true;};
 window.ready=true;

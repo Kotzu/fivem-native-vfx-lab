@@ -7,11 +7,11 @@ async function mod(path){return import(require('url').pathToFileURL(require('pat
  const frame={format:'optical-cloak-1',exact:true,time:1000,entities:graph};assert(validateFrame(graph,frame,1020).ok);assert(!validateFrame(graph,frame,1120).ok);
  for(const field of ['model','parent','appearance']){let bad=JSON.parse(JSON.stringify(frame));bad.entities[2][field]=null;assert(!validateFrame(graph,bad,1020).ok);}
  assert(!validateFrame(graph,{...frame,entities:graph.slice(1)},1020).ok);
- const {envelope,field}=await mod('shared/cloak.js');assert.equal(envelope(0),0);assert.equal(envelope(2),1);assert.equal(envelope(8),0);assert.equal(envelope(0,'hold'),1);
+ const {envelope,field,SWEEP_DURATION}=await mod('shared/cloak.js');assert.equal(envelope(0),0);assert.equal(envelope(2),1);assert.equal(envelope(8),0);assert.equal(envelope(0,'hold'),1);
  for(let t=0;t<10;t+=.1){assert(envelope(t)>=0&&envelope(t)<=1);assert(field(20,30,t).every(Number.isFinite));}
- assert.equal(envelope(.85,'activate'),1);assert.equal(envelope(.85,'deactivate'),0);
- const halfway=envelope(.4,'activate');assert(halfway>0&&halfway<1);assert.equal(envelope(0,'deactivate',halfway),halfway);assert.equal(envelope(.85,'deactivate',halfway),0);
- for(let t=0;t<=.85;t+=.01){assert(envelope(t,'activate',.3)>=.3);assert(envelope(t,'deactivate',.8)<=.8);}
+ assert.equal(envelope(SWEEP_DURATION,'activate'),1);assert.equal(envelope(SWEEP_DURATION,'deactivate'),0);
+ const halfway=envelope(.4,'activate');assert(halfway>0&&halfway<1);assert.equal(envelope(0,'deactivate',halfway),halfway);assert.equal(envelope(SWEEP_DURATION,'deactivate',halfway),0);
+ for(let t=0;t<=SWEEP_DURATION;t+=.01){assert(envelope(t,'activate',.3)>=.3);assert(envelope(t,'deactivate',.8)<=.8);}
 
  const {createCanvas}=require('@napi-rs/canvas'),{softwareCloak}=await mod('src/cloak-software.js');
  const canvas=createCanvas(80,80),ctx=canvas.getContext('2d'),bg=createCanvas(80,80),b=bg.getContext('2d');

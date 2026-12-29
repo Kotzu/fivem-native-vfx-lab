@@ -310,7 +310,7 @@ $('compare').onchange=async()=>{
  if(state.pair&&phase!=='sequence'){state.rule=state.pair[phase.endsWith('arrival')?1:0];$('rule').value=state.rule;}
  updateDuration();state.time=Math.min(t,state.total);state.playing=playing;updatePlay();
 };
-const cloakItem={id:'optical-cloak-v1',engine:'cloak',playback:'cloak',category:'cloak',version:'v3',title:'Predator Cloak',subtitle:'Camuflaj optic · tranziție 850 ms',tags:['cloak','camuflaj','Predator','invisibility','backpack','weapon']};
+const cloakItem={id:'optical-cloak-v1',engine:'cloak',playback:'cloak',category:'cloak',version:'v4',title:'Predator Cloak',subtitle:'Camuflaj optic · tranziție 1,8 s',tags:['cloak','camuflaj','Predator','invisibility','backpack','weapon']};
 function cloakOptions(){return {time:state.time,flowTime:performance.now()/1000,mode:$('cloakHold').checked?'hold':state.cloakMode||'sequence',fromAmount:state.cloakFrom,strength:Number($('cloakStrength').value),turbulence:Number($('cloakFlow').value),rim:Number($('cloakRim').value),dispersion:state.cloakDispersion??SETTINGS.dispersion,showMask:$('cloakMask').checked,motion:state.cloakMotion||0};}
 function refreshEquipment(){equipment.set($('cloakBag').value,$('cloakWeapon').value,$('cloakTactical').checked);}
 for(const id of ['cloakBag','cloakWeapon','cloakTactical'])$(id).onchange=refreshEquipment;
@@ -352,7 +352,7 @@ function loadCloak(item){
  if(!renderer.isSoftware&&!cloakGPU)cloakGPU=createCloakPreview(renderer);
  if(cloakGPU?.error){cloakGPU.reset();state.cloakErrorReported=false;}
  ++fxToken;state.playing=false;exitTrail();worldFX.clear();state.item=item;state.cloakMode='off';state.cloakFrom=0;state.cloakMotion=0;$('cloakHold').checked=false;state.rule='cloak';state.pair=null;state.time=0;state.cloak=cloakOptions();equipment.rig.visible=true;
- $('activeEffect').textContent=item.title;$('effectInfo').textContent='Browser · geometrie reală · FiveM în integrare';$('openEditor').href='../cloak/README.md';$('resourceLink').hidden=true;
+ $('fxTransport').hidden=true;$('activeEffect').textContent=item.title;$('effectInfo').textContent='Browser · geometrie reală · FiveM în integrare';$('openEditor').href='../cloak/README.md';$('resourceLink').hidden=true;
  $('copyNative').disabled=true;$('export').disabled=false;$('compareRow').hidden=true;$('sequenceRow').hidden=true;$('blinkRow').hidden=true;$('worldSpreadRow').hidden=true;
  refreshEquipment();setPane('effect');updateDuration();updatePlay();renderLibrary();cameraPreset('front');
  note('Masca folosește toate mesh-urile vizibile ale personajului și accesoriilor. FiveM necesită un furnizor de geometrie identică.');

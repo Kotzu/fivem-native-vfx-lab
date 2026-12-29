@@ -16,8 +16,10 @@ function stats(image){const png=PNG.sync.read(Buffer.from(image.split(',')[1],'b
  await page.route(/freemode_(male|female)\.glb$/,modelRoute);
  await page.goto('http://127.0.0.1:'+serve.address().port+'/devkit-cloak/?effect=optical-cloak-v1');await page.waitForFunction(()=>window.__devkit?.state.item?.engine==='cloak');await page.locator('[data-ped="male"]').first().click();await page.waitForFunction(()=>window.__devkit?.state.ped&&!window.__devkit.state.loading);
  assert((await page.locator('#engine').textContent()).includes('WebGL'));
- assert.equal(await page.locator('#cloakControls').isVisible(),true);assert.equal(await page.locator('#cloakState').textContent(),'OPRIT');assert.equal(await page.locator('#cloakDeactivate').isDisabled(),true);
- await page.locator('#cloakActivate').click();await page.waitForFunction(()=>!window.__devkit.state.playing);assert.equal(await page.locator('#cloakState').textContent(),'ACTIV');
+ assert.equal(await page.locator('#cloakControls').isVisible(),true);assert.equal(await page.locator('#fxTransport').isVisible(),false);assert.equal(await page.locator('#cloakState').textContent(),'OPRIT');assert.equal(await page.locator('#cloakDeactivate').isDisabled(),true);
+ await page.locator('#cloakActivate').click();await page.waitForTimeout(1000);assert.equal(await page.evaluate(()=>window.__devkit.state.playing),true,'Activation should last longer than one second');await page.waitForFunction(()=>!window.__devkit.state.playing);assert.equal(await page.locator('#cloakState').textContent(),'ACTIV');
+ await page.waitForTimeout(2500);assert.equal(await page.locator('#cloakState').textContent(),'ACTIV','Cloak must stay active after the sweep');
+
 
  if(!process.argv.includes('--responsive-only')){
  for(const [bag,weapon,pose] of [['backpack','rifle','aim'],['duffle','sword','walk'],['backpack','bat','idle']]){

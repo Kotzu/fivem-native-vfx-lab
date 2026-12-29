@@ -1,10 +1,10 @@
 export const VERSION='optical-cloak-1';
-export const VISUAL_REVISION='predator-3';
-export const SWEEP_DURATION=.85;
+export const VISUAL_REVISION='predator-4';
+export const SWEEP_DURATION=1.8;
 export const PRESETS=Object.freeze({
- subtle:Object.freeze({strength:4,rim:.03,turbulence:.12,dispersion:.015}),
- predator:Object.freeze({strength:8,rim:.06,turbulence:.18,dispersion:.025}),
- intense:Object.freeze({strength:14,rim:.11,turbulence:.32,dispersion:.045})
+ subtle:Object.freeze({strength:10,rim:.12,turbulence:.16,dispersion:.02}),
+ predator:Object.freeze({strength:16,rim:.20,turbulence:.24,dispersion:.04}),
+ intense:Object.freeze({strength:22,rim:.28,turbulence:.32,dispersion:.06})
 });
 export const SETTINGS=PRESETS.predator;
 export function envelope(t,mode='sequence',from=mode==='deactivate'?1:0){
@@ -55,12 +55,17 @@ void main(){
    vec2 wave=flow(vec2(vUv.x,1.-vUv.y)*resolution*(720./resolution.y),time);
    float moving=clamp(motion,0.,1.);
    float transition=4.*amount*(1.-amount);
-   vec2 bend=(normal*(.30+.18*moving)+wave*turbulence*(.06+.28*moving+.9*transition)+grad*.035)*strength*(resolution.y/720.)*px;
+   vec2 bend=(normal*(.45+.16*moving)+wave*turbulence*(.06+.28*moving+.9*transition)+grad*.035)*strength*(resolution.y/720.)*px;
    vec2 at=clamp(vUv+bend,px,1.-px),split=bend*dispersion*.10;
    vec3 glass=vec3(texture2D(cleanFrame,clamp(at+split,px,1.-px)).r,texture2D(cleanFrame,at).g,texture2D(cleanFrame,clamp(at-split,px,1.-px)).b);
    float fresnel=pow(1.-sqrt(max(0.,1.-min(dot(normal,normal),1.))),2.5);
    float shimmer=.65+.35*sin(wave.x*2.8+wave.y*1.9+time*.4);
-   glass=glass*(1.-edge*rim*.025)+vec3(.80,.88,.92)*(fresnel*.14+edge*.025)*rim*shimmer*(.3+.7*moving);
+   // A persistent optical surface keeps the silhouette readable on plain backgrounds.
+   float backgroundLuma=dot(glass,vec3(.2126,.7152,.0722));
+   float polarity=backgroundLuma<.30?1.:-1.;
+   float surface=clamp(backgroundLuma*.11,.008,.035)*(.75+.6*min(dot(normal,normal),1.));
+   glass+=vec3(polarity*surface);
+   glass+=vec3(.80,.88,.92)*(fresnel*.10+edge*.055)*rim*shimmer*(.8+.2*moving);
    float front=amount*1.12-.06;
    float height=shape.b+dot(wave,vec2(.002,.0015));
    float visibility=smoothstep(height-.015,height+.015,front)*shape.a;
