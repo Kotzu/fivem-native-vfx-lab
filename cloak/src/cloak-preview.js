@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import {vertexShader,fragmentShader,SETTINGS,envelope} from '../shared/cloak.js';
 export function createCloakPreview(renderer){
- const clean=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType}),original=clean.clone(),shape=new THREE.WebGLRenderTarget(1,1);
+ const colorType=renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType;
+ let failed=null;
+ const clean=new THREE.WebGLRenderTarget(1,1,{type:colorType}),original=clean.clone(),shape=new THREE.WebGLRenderTarget(1,1);
  const uniforms={cleanFrame:{value:clean.texture},originalFrame:{value:original.texture},shapeFrame:{value:shape.texture},resolution:{value:new THREE.Vector2(1,1)}};
  for(const [k,v] of Object.entries({...SETTINGS,time:0,amount:0,motion:0,showMask:0}))uniforms[k]={value:v};
  const material=new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false}),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material),post=new THREE.Scene(),cam=new THREE.Camera();post.add(quad);
@@ -33,13 +35,15 @@ export function createCloakPreview(renderer){
   maskCache.set(m,mask);return mask;
  };
  function render(scene,camera,actor,opts){
+  if(failed){renderer.render(scene,camera);return true;}
   renderer.getDrawingBufferSize(size);if(clean.width!==size.x||clean.height!==size.y){for(const rt of [clean,original,shape])rt.setSize(size.x,size.y);uniforms.resolution.value.copy(size);}
   for(const k of Object.keys(SETTINGS))uniforms[k].value=Number(opts[k]??SETTINGS[k]);
   uniforms.time.value=opts.time;uniforms.amount.value=envelope(opts.time,opts.mode);uniforms.motion.value=opts.motion||0;uniforms.showMask.value=opts.showMask?1:0;
-  const previous=renderer.getRenderTarget(),clear=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha(),bg=scene.background,fog=scene.fog,saved=[];
+  const previous=renderer.getRenderTarget(),clear=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha(),bg=scene.background,fog=scene.fog,saved=[],visible=actor.visible,priorError=renderer.debug.onShaderError;
+  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{failed=gl.getProgramInfoLog(program)||gl.getShaderInfoLog(fragment)||'GPU shader error';if(priorError)priorError(gl,program,vertex,fragment);};
   try{
    renderer.setRenderTarget(original);renderer.clear();renderer.render(scene,camera);
-   const vis=actor.visible;actor.visible=false;renderer.setRenderTarget(clean);renderer.clear();renderer.render(scene,camera);actor.visible=vis;
+   actor.visible=false;renderer.setRenderTarget(clean);renderer.clear();renderer.render(scene,camera);actor.visible=visible;
    bounds.setFromObject(actor,true);const height=Math.max(.1,bounds.max.y-bounds.min.y);
    const members=new Set();actor.traverse(o=>members.add(o));
    scene.traverse(o=>{
@@ -50,11 +54,15 @@ export function createCloakPreview(renderer){
     else if(o.isLine||o.isSprite){saved.push([o,o.visible,'visible']);o.visible=false;}
    });
    scene.background=null;scene.fog=null;renderer.setClearColor(0,0);renderer.setRenderTarget(shape);renderer.clear();renderer.render(scene,camera);
-  }finally{
+  }catch(e){failed=e.message||String(e);}
+  finally{
    for(const [o,v,k] of saved)o[k||'material']=v;
-   actor.visible=true;scene.background=bg;scene.fog=fog;renderer.setClearColor(clear,alpha);renderer.setRenderTarget(previous);
+   actor.visible=visible;scene.background=bg;scene.fog=fog;renderer.setClearColor(clear,alpha);renderer.setRenderTarget(previous);
   }
-  renderer.render(post,cam);return true;
+  if(!failed){try{renderer.render(post,cam);}catch(e){failed=e.message||String(e);}}
+  renderer.debug.onShaderError=priorError;
+  if(failed){renderer.setRenderTarget(previous);renderer.render(scene,camera);}
+  return true;
  }
- return {render,dispose(){for(const rt of [clean,original,shape])rt.dispose();for(const m of maskCache.values())m.dispose();material.dispose();depth.dispose();quad.geometry.dispose();}};
+ return {render,get error(){return failed;},dispose(){for(const rt of [clean,original,shape])rt.dispose();for(const m of maskCache.values())m.dispose();material.dispose();depth.dispose();quad.geometry.dispose();}};
 }

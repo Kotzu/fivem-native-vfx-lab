@@ -20,7 +20,7 @@
 <section data-inspector="effect" id="cloakPanel" hidden><h3>Optical Cloak</h3><p class="hint">Contur din geometria echipată. Integrarea FiveM necesită geometria outfitului și accesoriilor.</p>
 <div class="choose"><button id="cloakActivate">Activează</button><button id="cloakDeactivate">Dezactivează</button></div><label class="inline"><input type="checkbox" id="cloakHold" checked> Menține camuflajul</label>
 <label>Distorsiune <input id="cloakStrength" type="range" min="0" max="18" step=".5" value="6.5"></label><label>Unde <input id="cloakFlow" type="range" min="0" max="1.5" step=".05" value=".65"></label><label>Contur <input id="cloakRim" type="range" min="0" max=".5" step=".01" value=".12"></label>
-<label class="inline"><input type="checkbox" id="cloakMask"> Verifică masca exactă</label>
+<label class="inline"><input type="checkbox" id="cloakMask"> Suprapune conturul de verificare</label>
 <h3>Echipament de test</h3><p class="hint">Modele originale pentru verificarea conturului. Poziția urmează oasele.</p><label>Geantă<select id="cloakBag"><option value="none">Fără geantă</option><option value="backpack" selected>Backpack</option><option value="duffle">Dufflebag</option></select></label>
 <label class="inline"><input type="checkbox" id="cloakTactical"> Vestă tactică de test</label>
 <label>Obiect în mână<select id="cloakWeapon"><option value="none">Nimic</option><option value="rifle">Rifle fictiv</option><option value="sword">Sabie</option><option value="bat">Baseball bat</option></select></label>
@@ -32,5 +32,5 @@
 </div>
 <section class="nui panel" id="nuiPanel" hidden><div class="panelHead"><h2>NUI Preview</h2><button id="closeNui">Închide</button></div><div class="nuiGrid"><div><label>HTML/CSS/JS (standalone)</label><textarea id="nuiHtml" spellcheck="false"></textarea><div class="transportBottom"><label class="fileButton">Importă HTML<input type="file" id="nuiFile" accept=".html,.htm"></label><button id="runNui" class="primary">Run overlay</button></div></div><div><label>SendNUIMessage · JSON</label><textarea id="nuiMessage" spellcheck="false">{"action":"update","health":84,"cash":1250}</textarea><button id="sendNui">Send message</button><label>Mock callback log</label><pre id="nuiLog"></pre></div></div></section>
 <div id="notice" role="status" aria-live="polite"></div><footer>Preview independent · RageKit / WebGL · nu este motorul RAGE. Modele încărcate la cerere.</footer>
-</main><script src="../v12/ragekit-lab.js"></script><script src="../footsteps/v3/trail-core.js?v=3"></script><script src="../lab/world/world-fx.js?v=30"></script><script src="devkit.js?v=cloak3"></script></body></html>
+</main><script src="../v12/ragekit-lab.js"></script><script src="../footsteps/v3/trail-core.js?v=3"></script><script src="../lab/world/world-fx.js?v=30"></script><script src="devkit.js?v=cloak4"></script></body></html>
 

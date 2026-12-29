@@ -18,7 +18,7 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
  const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},sat=x=>Math.max(0,Math.min(1,x)),amount=envelope(opts.time,opts.mode),strength=opts.strength??SETTINGS.strength,motion=sat(opts.motion||0),rim=opts.rim??SETTINGS.rim;
  const sample=(x,y,k)=>{x=Math.max(0,Math.min(W-1,Math.round(x)));y=Math.max(0,Math.min(H-1,Math.round(y)));return clean[(y*W+x)*4+k]};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const i=y*W+x,j=i*4;if(opts.showMask){const c=shape[i]*255;source.data[j]=source.data[j+1]=source.data[j+2]=c;continue;}
+  const i=y*W+x,j=i*4;if(opts.showMask){if(shape[i])for(let k=0;k<3;k++)source.data[j+k]=source.data[j+k]*.3+[80,230,150][k]*.7;continue;}
   if(!shape[i]||amount<=0)continue;
   const m=(x,y)=>shape[Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))],gx=m(x-1,y)-m(x+1,y),gy=m(x,y+1)-m(x,y-1),edge=Math.min(1,Math.hypot(gx,gy)),wave=field(x,y,opts.time),turb=opts.turbulence??SETTINGS.turbulence;
   const dx=(nx[i]*(.42+.2*motion)+wave[0]*turb*(.28+.46*motion)+gx*.23)*strength,dy=-(ny[i]*(.42+.2*motion)+wave[1]*turb*(.28+.46*motion)+gy*.23)*strength;

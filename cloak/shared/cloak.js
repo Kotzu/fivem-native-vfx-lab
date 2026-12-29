@@ -25,7 +25,10 @@ void main(){
  vec2 px=1./resolution;
  vec4 shape=texture2D(shapeFrame,vUv);
  vec4 original=texture2D(originalFrame,vUv);
- if(showMask>.5){gl_FragColor=vec4(vec3(shape.a),1.);return;}
+ if(showMask>.5){gl_FragColor=vec4(mix(original.rgb,vec3(.08,.75,.34),shape.a*.7),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ return;}
  if(shape.a<.001||amount<.001){gl_FragColor=original;
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -38,8 +41,8 @@ void main(){
  float edge=clamp(length(grad),0.,1.);
  vec2 normal=shape.rg*2.-1.;
  vec2 wave=flow(vec2(vUv.x,1.-vUv.y)*resolution);
- float active=smoothstep(shape.b-.075,shape.b+.075,amount*1.18-.08);
- float visibility=active*shape.a;
+ float revealAmount=smoothstep(shape.b-.075,shape.b+.075,amount*1.18-.08);
+ float visibility=revealAmount*shape.a;
  float moving=clamp(motion,0.,1.);
  vec2 bend=(normal*(.42+.20*moving)+wave*turbulence*(.28+.46*moving)+grad*.23)*strength*px;
  vec2 at=clamp(vUv+bend,px,1.-px);

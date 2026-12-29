@@ -15,7 +15,7 @@ async function mod(path){return import(require('url').pathToFileURL(require('pat
  const job={points:[[20,10],[60,10],[60,70],[20,70]],depth:[2,2,2,2],height:[1,1,0,0],normal:[.3,.3],z:2};
  const smaller={points:[[30,20],[50,20],[50,60],[30,60]],depth:[1,1,1,1],z:1};
  const n=softwareCloak(ctx,bg,[job],[smaller],{time:2,mode:'hold',showMask:true});assert.equal(n,1600);
- const image=ctx.getImageData(0,0,80,80).data;assert.equal(image[(40*80+40)*4],0);assert.equal(image[(40*80+25)*4],255);assert.equal(image[(40*80+10)*4],0);
+ const image=ctx.getImageData(0,0,80,80).data;assert.equal(image[(40*80+40)*4],120);assert(image[(40*80+25)*4+1]>image[(40*80+25)*4]);assert.equal(image[(40*80+10)*4],120);
  ctx.drawImage(bg,0,0);softwareCloak(ctx,bg,[job],[],{time:2,mode:'hold'});const d=ctx.getImageData(0,0,80,80).data;assert.equal(d[(2*80+2)*4],bg.getContext('2d').getImageData(2,2,1,1).data[0]);
  fs.writeFileSync('tests/mask-test.png',canvas.toBuffer('image/png'));
  console.log('PASS attachment descendants, current weapon, unsupported/mismatched/stale geometry rejection, transition bounds, exact polygon mask and foreground depth');
