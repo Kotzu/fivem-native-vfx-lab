@@ -1,0 +1,6 @@
+fx_version 'cerulean'
+game 'gta5'
+author 'FiveM.ro'
+description 'Optical Cloak exact geometry inspector — development only, no visual activation'
+version '0.1.0'
+client_script 'inspect.bundle.js'

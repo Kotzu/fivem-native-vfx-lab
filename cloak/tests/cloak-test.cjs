@@ -1,0 +1,22 @@
+const fs=require('fs'),assert=require('node:assert/strict');
+async function mod(path){return import(require('url').pathToFileURL(require('path').resolve(path)).href);}
+(async()=>{
+ const {attachedGraph,validateFrame}=await mod('native/geometry-contract.js');const parents={2:1,3:2,4:3,5:999,8:7,7:8,12:0};
+ const api={exists:e=>e>0,parent:e=>parents[e]||0,model:e=>100+e,appearance:e=>'outfit-'+e};
+ const graph=attachedGraph(1,[4,3,2,5,7,8],12,api);assert.deepEqual(graph.map(n=>n.entity),[1,12,2,3,4]);
+ const frame={format:'optical-cloak-1',exact:true,time:1000,entities:graph};assert(validateFrame(graph,frame,1020).ok);assert(!validateFrame(graph,frame,1120).ok);
+ for(const field of ['model','parent','appearance']){let bad=JSON.parse(JSON.stringify(frame));bad.entities[2][field]=null;assert(!validateFrame(graph,bad,1020).ok);}
+ assert(!validateFrame(graph,{...frame,entities:graph.slice(1)},1020).ok);
+ const {envelope,field}=await mod('shared/cloak.js');assert.equal(envelope(0),0);assert.equal(envelope(2),1);assert.equal(envelope(8),0);assert.equal(envelope(0,'hold'),1);
+ for(let t=0;t<10;t+=.1){assert(envelope(t)>=0&&envelope(t)<=1);assert(field(20,30,t).every(Number.isFinite));}
+ const {createCanvas}=require('@napi-rs/canvas'),{softwareCloak}=await mod('src/cloak-software.js');
+ const canvas=createCanvas(80,80),ctx=canvas.getContext('2d'),bg=createCanvas(80,80),b=bg.getContext('2d');
+ for(let y=0;y<80;y++){b.fillStyle='rgb('+y*3+',90,60)';b.fillRect(0,y,80,1)}ctx.drawImage(bg,0,0);
+ const job={points:[[20,10],[60,10],[60,70],[20,70]],depth:[2,2,2,2],height:[1,1,0,0],normal:[.3,.3],z:2};
+ const smaller={points:[[30,20],[50,20],[50,60],[30,60]],depth:[1,1,1,1],z:1};
+ const n=softwareCloak(ctx,bg,[job],[smaller],{time:2,mode:'hold',showMask:true});assert.equal(n,1600);
+ const image=ctx.getImageData(0,0,80,80).data;assert.equal(image[(40*80+40)*4],0);assert.equal(image[(40*80+25)*4],255);assert.equal(image[(40*80+10)*4],0);
+ ctx.drawImage(bg,0,0);softwareCloak(ctx,bg,[job],[],{time:2,mode:'hold'});const d=ctx.getImageData(0,0,80,80).data;assert.equal(d[(2*80+2)*4],bg.getContext('2d').getImageData(2,2,1,1).data[0]);
+ fs.writeFileSync('tests/mask-test.png',canvas.toBuffer('image/png'));
+ console.log('PASS attachment descendants, current weapon, unsupported/mismatched/stale geometry rejection, transition bounds, exact polygon mask and foreground depth');
+})();

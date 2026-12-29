@@ -1,0 +1,6 @@
+import fs from 'node:fs';import * as THREE from 'three';import {vertexShader,fragmentShader} from '../shared/cloak.js';
+function expand(s){return s.replace(/#include <(\w+)>/g,(_,n)=>expand(THREE.ShaderChunk[n]||''));}
+const src=fs.readFileSync('src/cloak-preview.js','utf8');const mask=src.match(/vertexShader:`([\s\S]*?)`,fragmentShader:`([\s\S]*?)`/);
+const common='uniform mat4 modelMatrix,viewMatrix,projectionMatrix,modelViewMatrix;uniform mat3 normalMatrix;attribute vec3 position,normal;attribute vec2 uv;';
+const postFrag=fragmentShader.replaceAll('#include <tonemapping_fragment>','').replaceAll('#include <colorspace_fragment>','');
+fs.writeFileSync('tests/shaders.json',JSON.stringify({post:[common+vertexShader,postFrag],mask:[common+expand(mask[1]),mask[2]],skinned:[('#version 300 es\n#define USE_SKINNING\nprecision highp float;precision highp sampler2D;'+common+'attribute vec4 skinIndex,skinWeight;'+expand(mask[1])).replaceAll('attribute ','in ').replaceAll('varying ','out ').replaceAll('texture2D(','texture('),'#version 300 es\n'+mask[2].replaceAll('varying ','in ').replaceAll('texture2D(','texture(').replace('void main()', 'out vec4 outColor;void main()').replaceAll('gl_FragColor','outColor')]}));
