@@ -353,7 +353,7 @@ function syncCloakControls(){
  $('cloakActivate').setAttribute('aria-pressed',String(amount>.999));$('cloakDeactivate').setAttribute('aria-pressed',String(amount<.001));
 }
 function refreshCloakControls(){
- $('cloakVariantInfo').textContent={adaptive:'Aproape invizibil pe loc. Mișcarea dezvăluie distorsiunea fundalului.',classic:'Varianta anterioară: contur și refracție vizibile inclusiv pe loc.',glass:'Suprafață sticloasă cu reflexii ale scenei, refracție puternică și margini luminoase.'}[$('cloakVariant').value];
+ $('cloakVariantInfo').textContent={adaptive:'Aproape invizibil pe loc. Mișcarea dezvăluie distorsiunea fundalului.',classic:'Varianta anterioară: contur și refracție vizibile inclusiv pe loc.',glass:'Fundal deformat prin siluetă, fără reflexii de material sau pete de lumină.'}[$('cloakVariant').value];
  for(const [id,key] of [['cloakStrength','strength'],['cloakFlow','turbulence'],['cloakRim','rim'],['cloakEdgeWidth','edgeWidth']])$(id+'Value').textContent=Number($(id).value).toFixed(key==='strength'?0:2);
  for(const b of document.querySelectorAll('[data-cloak-preset]')){const p=PRESETS[b.dataset.cloakPreset],active=Number($('cloakStrength').value)===p.strength&&Number($('cloakFlow').value)===p.turbulence&&Number($('cloakRim').value)===p.rim;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}
 }

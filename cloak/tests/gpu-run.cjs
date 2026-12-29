@@ -31,10 +31,10 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   const glassLater=await page.evaluate(()=>window.testRender({variant:'glass',flowTime:4,motion:0}));assert.equal(glassLater.image,glass.image,'A stationary glass surface must not generate a moving procedural pattern');
   const sweep=await page.evaluate(()=>window.testRender({variant:'glass',mode:'activate',time:.9,flowTime:0}));assert.equal(sweep.error,null);assert.deepEqual(sweep.errors,[]);fs.writeFileSync('tests/gpu-glass-sweep.png',Buffer.from(sweep.image.split(',')[1],'base64'));
   assert.equal(orange(glass.image),0,'Actor albedo must not leak into held glass camouflage');
-  assert(glass.targets.some(t=>t.width===128&&t.height===128),'Glass should capture its scene environment');
+  assert.equal(glass.targets.length,3,'Pure refraction must not render an environment cube');
   const back=await page.evaluate(()=>window.testRender({variant:'adaptive',flowTime:0,motion:0}));assert.equal(back.image,a.image,'Switching styles must preserve the adaptive look');
-  for(const forceFail of [3,5,8,9,10]){
-   const r=await page.evaluate(opts=>window.testRender(opts),{variant:'glass',reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed reflection pass left scene/XR state modified');
+  for(const forceFail of [1,2,3,4]){
+   const r=await page.evaluate(opts=>window.testRender(opts),{variant:'glass',reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed refraction pass left the scene modified');
   }
   const glassReset=await page.evaluate(()=>window.testRender({variant:'glass',reset:true}));assert.equal(glassReset.error,null);assert(glassReset.restored);
   await page.evaluate(()=>window.flatBackground());
@@ -45,6 +45,7 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   const flatThin=await page.evaluate(()=>window.testRender({variant:'classic',rim:.6,edgeWidth:.45})),flatThick=await page.evaluate(()=>window.testRender({variant:'classic',rim:.6,edgeWidth:3}));
   const rimPixels=image=>{const p=PNG.sync.read(Buffer.from(image.split(',')[1],'base64')).data;let n=0;for(let i=0;i<p.length;i+=4)if(Math.max(...[0,1,2].map(k=>Math.abs(p[i+k]-p2[i+k])))>=3)n++;return n;};
   const thinCount=rimPixels(flatThin.image),thickCount=rimPixels(flatThick.image);console.log('Outline pixels · thin/thick:',thinCount,thickCount);assert(thickCount>thinCount*1.5&&thickCount>0,'Outline width must change the actual rim band, not just opacity');
+  const unlitPlasma=await page.evaluate(()=>window.testRender({variant:'glass',rim:0,motion:0}));assert.equal(unlitPlasma.image,flatClean,'A uniform background must pass through Plasma without white lighting patches or porcelain shading');
   const mid=(150*400+200)*4;assert(Math.max(...[0,1,2].map(k=>Math.abs(p1[mid+k]-p2[mid+k])))<=2,'Body-wide tint must not replace the clean background');
   for(const forceFail of [1,2,3,4]){
    const r=await page.evaluate(opts=>window.testRender(opts),{reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed pass left the scene modified');

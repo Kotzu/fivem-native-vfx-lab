@@ -39,9 +39,10 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
    let refracted=clean[j+k]*(1-signal)+bent*signal;
    if(plasma){
     const rx=x+nx[i]*1.10*strength*H/720,ry=y-ny[i]*1.10*strength*H/720;
-    const reflection=sample(centerX+nx[i]*W*.55,H*.65-ny[i]*H*.5,k),reflectionWeight=.18+.48*fresnel;
-    const highlight=Math.pow(Math.max(0,nx[i]*-.4+ny[i]*.8+Math.sqrt(Math.max(0,1-nx[i]*nx[i]-ny[i]*ny[i]))*.45),32)*60;
-    refracted=sample(rx,ry,k)*(1-reflectionWeight)+Math.min(255,reflection*1.25)*reflectionWeight+highlight*.6+shell*9;
+    const transmitted=sample(rx,ry,k);
+    const light=(.2126*sample(rx,ry,0)+.7152*sample(rx,ry,1)+.0722*sample(rx,ry,2))/255;
+    const edgeSign=Math.pow(light,2.2)<.30?1:-1;
+    refracted=transmitted+edgeSign*shell*.025*rim*255;
    }
    const sweep=frontier*(plasma?.7:.30),glass=refracted*(1-sweep)+(plasma?[.12,.85,1]:[.75,.90,1])[k]*sweep*255;
    source.data[j+k]=source.data[j+k]*(1-active)+glass*active;

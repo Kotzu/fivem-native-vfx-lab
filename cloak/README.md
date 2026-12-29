@@ -90,3 +90,11 @@ All three variants default to an actual .45-reference-pixel inner outline width,
 Exports carry `visualRevision: predator-8`. A fixed scene and camera must produce identical held-glass images at different flow times, preventing the previous animated surface pattern from returning. The software fallback also removes procedural glass offsets and uses the narrower outline width.
 
 The Grosime contur control adjusts `settings.edgeWidth` independently of Intensitate contur (`rim`). Its default is .45 reference pixels; presets retain a manually chosen width. Additive grazing highlights in the Predator branches are restricted to this same inner edge band so they cannot broaden it into a halo. Import/export keeps the chosen width. GPU checks compare the occupied contour pixels at .45 versus 3 reference pixels with unchanged intensity to verify that this is a real width adjustment.
+
+## V9 — remove porcelain lighting
+
+Plasma now uses clean-background refraction only. Its synthetic specular lights, environment reflection blend, reflection gain and material highlights have been removed entirely. This removes the opaque-looking white patches on the head and chest. No lighting lobe or shaded fill is applied to the held cloak. The only added edge term is the narrow signed-contrast contour controlled independently by width and intensity; the cyan activation front remains transient.
+
+The unused cubemap, six extra camera renders and reflection uniforms have also been removed. All variants again use three bounded RGBA8 targets. `glass` remains the internal preset key for compatibility; the visible label is now Plasmă · refracție curată. Adaptive and Classic keep their established behaviors and the thin-outline controls remain.
+
+A held Plasma frame with zero contour intensity must exactly equal the clean frame against a uniform background. This regression rejects specular patches, reflection fill and other material shading. Textured-background tests still require a visible refractive difference. Exports carry visual revision `predator-9`.

@@ -1,6 +1,6 @@
 import {insetGLSL} from './optical-layers.js';
 export const VERSION='optical-cloak-1';
-export const VISUAL_REVISION='predator-8';
+export const VISUAL_REVISION='predator-9';
 export const VARIANTS=Object.freeze({adaptive:0,classic:1,glass:2});
 export function variantIndex(value){return VARIANTS[value]??0;}
 export const SWEEP_DURATION=1.8;
@@ -41,9 +41,6 @@ void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export const fragmentShader=`
 precision highp float;
 uniform sampler2D cleanFrame,originalFrame,shapeFrame;
-uniform samplerCube environmentFrame;
-uniform mat3 viewToWorld;
-uniform mat4 inverseProjection;
 uniform vec2 resolution,lensCenter;
 uniform float time,amount,strength,rim,turbulence,dispersion,motion,showMask,variant,edgeWidth;
 varying vec2 vUv;
@@ -89,22 +86,14 @@ void main(){
    float signal=mix(.01+.99*max(moving*(2.-moving),transition*.8),1.,classic);
    glass=mix(texture2D(cleanFrame,vUv).rgb,glass,signal);
    if(variant>1.5){
-    // Clear refractive shell with actual scene reflections, not clothing colors.
-    // The real mesh normals define the surface; flat bags must stay optically flat.
-    vec3 n=normalize(vec3(normal,sqrt(max(.0025,1.-min(dot(normal,normal),.9975)))));
-    vec4 farPoint=inverseProjection*vec4(vUv*2.-1.,1.,1.);
-    vec3 incident=normalize(farPoint.xyz/farPoint.w);
-    vec3 worldN=normalize(viewToWorld*n),worldEye=normalize(viewToWorld*(-incident));
-    vec3 reflection=textureCube(environmentFrame,viewToWorld*reflect(incident,n)).rgb;
-    vec2 thick=n.xy*1.10*strength*refScale*px;
+    // Optical camouflage: only the clean background is displaced through the silhouette.
+    // No material lighting, environment reflection or specular contribution.
+    vec2 thick=normal*1.10*strength*refScale*px;
     vec2 refractAt=clamp(vUv+thick,px,1.-px),chromatic=thick*.012;
-    vec3 transmitted=vec3(texture2D(cleanFrame,clamp(refractAt+chromatic,px,1.-px)).r,texture2D(cleanFrame,refractAt).g,texture2D(cleanFrame,clamp(refractAt-chromatic,px,1.-px)).b);
-    float grazing=pow(1.-clamp(dot(n,-incident),0.,1.),3.);
-    float spec=pow(max(0.,dot(reflect(-normalize(vec3(-.4,.8,.45)),worldN),worldEye)),36.);
-    spec+=pow(max(0.,dot(reflect(-normalize(vec3(.6,.4,-.6)),worldN),worldEye)),32.)*.35;
+    glass=vec3(texture2D(cleanFrame,clamp(refractAt+chromatic,px,1.-px)).r,texture2D(cleanFrame,refractAt).g,texture2D(cleanFrame,clamp(refractAt-chromatic,px,1.-px)).b);
     float seam=1.-insetCoverage(vUv,px*edgeWidth*refScale);
-    glass=mix(transmitted,reflection*1.35,.18+.48*grazing);
-    glass+=vec3(.88,.96,1.)*(spec*.38+seam*.025)*(0.65+rim*1.75);
+    float edgePolarity=dot(glass,vec3(.2126,.7152,.0722))<.30?1.:-1.;
+    glass+=vec3(edgePolarity*seam*.025*rim);
    }
    float front=amount*1.12-.06;
    float height=shape.b+normal.x*.016+normal.y*.012+dot(wave,vec2(.002,.0015));
