@@ -10,19 +10,25 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
    fs.writeFileSync('tests/gpu-rgba8-'+showMask+'.png',Buffer.from(r.image.split(',')[1],'base64'));
   }
   const instanced=await page.evaluate(()=>window.testRender({instances:true,showMask:true}));assert.deepEqual(instanced.errors,[]);assert.deepEqual(instanced.samples,[255,255]);assert(instanced.restored);
-  const a=await page.evaluate(()=>window.testRender({flowTime:0})),b=await page.evaluate(()=>window.testRender({flowTime:4}));assert.notEqual(a.image,b.image,'Waves must keep moving with the transition paused');
+  const a=await page.evaluate(()=>window.testRender({flowTime:0})),b=await page.evaluate(()=>window.testRender({flowTime:4}));assert.deepEqual(b.errors,[]);
   const {PNG}=require('pngjs'),orange=image=>{const p=PNG.sync.read(Buffer.from(image.split(',')[1],'base64'));let n=0;for(let i=0;i<p.data.length;i+=4)if(p.data[i]>120&&p.data[i]>p.data[i+1]*1.3&&p.data[i+1]>p.data[i+2]*1.15)n++;return n;};
   const visible=await page.evaluate(()=>window.testRender({mode:'off'}));assert(orange(visible.image)>500,'Visible actor fixture missing');assert.equal(orange(a.image),0,'Actor texture leaked through full camouflage');
   const clean=await page.evaluate(()=>window.cleanFrame()),moving=await page.evaluate(()=>window.testRender({flowTime:0,motion:1}));
   const deviation=image=>{const p=PNG.sync.read(Buffer.from(image.split(',')[1],'base64')).data,c=PNG.sync.read(Buffer.from(clean.split(',')[1],'base64')).data;let n=0;for(let i=0;i<p.length;i+=4)n+=Math.abs(p[i]-c[i])+Math.abs(p[i+1]-c[i+1])+Math.abs(p[i+2]-c[i+2]);return n;};
-  assert(deviation(moving.image)>deviation(a.image)*1.05,'Moving cloak must be more visible than stationary cloak');
+  const walk=await page.evaluate(()=>window.testRender({flowTime:0,motion:.5})),movingLater=await page.evaluate(()=>window.testRender({flowTime:4,motion:1}));
+  const restError=deviation(a.image),walkError=deviation(walk.image),runError=deviation(moving.image);
+  console.log('Background deviation · rest/walk/run:',restError,walkError,runError);
+  assert(restError<runError*.02,'Stationary cloak should leave only a near-invisible optical residue');
+  assert(walkError>restError*20&&runError>walkError*1.05,'Movement must reveal increasingly stronger background refraction');
+  assert.notEqual(moving.image,movingLater.image,'Moving interference must continue with the activation sweep paused');
+  for(const [name,r] of [['still',a],['walk',walk],['run',moving]])fs.writeFileSync('tests/gpu-'+name+'.png',Buffer.from(r.image.split(',')[1],'base64'));
 
 
   await page.evaluate(()=>window.flatBackground());
   const flat=await page.evaluate(()=>window.testRender({flowTime:0,motion:0})),flatClean=await page.evaluate(()=>window.cleanFrame());
   const p1=PNG.sync.read(Buffer.from(flat.image.split(',')[1],'base64')).data,p2=PNG.sync.read(Buffer.from(flatClean.split(',')[1],'base64')).data;let readable=0;
   for(let i=0;i<p1.length;i+=4)if(Math.max(Math.abs(p1[i]-p2[i]),Math.abs(p1[i+1]-p2[i+1]),Math.abs(p1[i+2]-p2[i+2]))>=4)readable++;
-  console.log('Stationary silhouette pixels on a plain background:',readable);assert(readable>300,'Optical edge disappeared against a plain background');
+  console.log('Stationary silhouette pixels on a plain background:',readable);assert.equal(readable,0,'Stationary gray outline must disappear against a plain background');
   const mid=(150*400+200)*4;assert(Math.max(...[0,1,2].map(k=>Math.abs(p1[mid+k]-p2[mid+k])))<=2,'Body-wide tint must not replace the clean background');
   for(const forceFail of [1,2,3,4]){
    const r=await page.evaluate(opts=>window.testRender(opts),{reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed pass left the scene modified');

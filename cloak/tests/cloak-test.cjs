@@ -7,12 +7,16 @@ async function mod(path){return import(require('url').pathToFileURL(require('pat
  const frame={format:'optical-cloak-1',exact:true,time:1000,entities:graph};assert(validateFrame(graph,frame,1020).ok);assert(!validateFrame(graph,frame,1120).ok);
  for(const field of ['model','parent','appearance']){let bad=JSON.parse(JSON.stringify(frame));bad.entities[2][field]=null;assert(!validateFrame(graph,bad,1020).ok);}
  assert(!validateFrame(graph,{...frame,entities:graph.slice(1)},1020).ok);
- const {envelope,field,SWEEP_DURATION}=await mod('shared/cloak.js');assert.equal(envelope(0),0);assert.equal(envelope(2),1);assert.equal(envelope(8),0);assert.equal(envelope(0,'hold'),1);
+ const {envelope,field,SWEEP_DURATION,opticalSignal,advanceMotion}=await mod('shared/cloak.js');assert.equal(envelope(0),0);assert.equal(envelope(2),1);assert.equal(envelope(8),0);assert.equal(envelope(0,'hold'),1);
  for(let t=0;t<10;t+=.1){assert(envelope(t)>=0&&envelope(t)<=1);assert(field(20,30,t).every(Number.isFinite));}
  assert.equal(envelope(SWEEP_DURATION,'activate'),1);assert.equal(envelope(SWEEP_DURATION,'deactivate'),0);
  const halfway=envelope(.4,'activate');assert(halfway>0&&halfway<1);assert.equal(envelope(0,'deactivate',halfway),halfway);assert.equal(envelope(SWEEP_DURATION,'deactivate',halfway),0);
  for(let t=0;t<=SWEEP_DURATION;t+=.01){assert(envelope(t,'activate',.3)>=.3);assert(envelope(t,'deactivate',.8)<=.8);}
 
+ assert.equal(opticalSignal(0),.01);assert.equal(opticalSignal(1),1);assert(opticalSignal(.5)>.7);
+ let motion=0;for(let i=0;i<30;i++)motion=advanceMotion(motion,1,1/60);assert(motion>.99);
+ for(let i=0;i<90;i++)motion=advanceMotion(motion,0,1/60);assert.equal(motion,0);
+ const a30=Array.from({length:30}).reduce(m=>advanceMotion(m,.5,1/30),0),a120=Array.from({length:120}).reduce(m=>advanceMotion(m,.5,1/120),0);assert(Math.abs(a30-a120)<1e-10,'Motion envelope must be frame-rate independent');
  const {opticalLayersAt,insetCoverageAt}=await mod('shared/optical-layers.js');
  const rect=new Float32Array(100*100);for(let y=10;y<90;y++)for(let x=10;x<90;x++)rect[y*100+x]=1;
  assert.equal(opticalLayersAt(50,50,100,100,rect,1),1);

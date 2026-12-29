@@ -1,6 +1,6 @@
 import {insetGLSL} from './optical-layers.js';
 export const VERSION='optical-cloak-1';
-export const VISUAL_REVISION='predator-5';
+export const VISUAL_REVISION='predator-6';
 export const SWEEP_DURATION=1.8;
 export const PRESETS=Object.freeze({
  subtle:Object.freeze({strength:10,rim:.12,turbulence:.16,dispersion:.02}),
@@ -15,6 +15,16 @@ export function envelope(t,mode='sequence',from=mode==='deactivate'?1:0){
  if(mode==='activate')return from+(1-from)*s(t/SWEEP_DURATION);
  if(mode==='deactivate')return from*(1-s(t/SWEEP_DURATION));
  return s(t/SWEEP_DURATION)*(1-s((t-(8-SWEEP_DURATION))/SWEEP_DURATION));
+}
+// Rest is a barely perceptible optical residue; movement exposes the refraction.
+export function opticalSignal(motion,amount=1){
+ const m=Math.max(0,Math.min(1,motion)),transition=4*amount*(1-amount);
+ return .01+.99*Math.max(m*(2-m),transition*.8);
+}
+export function advanceMotion(current,target,dt){
+ target=Math.max(0,Math.min(1,target));
+ const next=current+(target-current)*(1-Math.exp(-Math.max(0,dt)*(target>current?12:7)));
+ return target===0&&next<.0002?0:next;
 }
 // Optical coordinates are measured at a reference height of 720 pixels.
 export function field(x,y,t,motion=0){
@@ -57,7 +67,7 @@ void main(){
    // The image steps follow limbs and equipment, instead of sliding over them.
    float refScale=resolution.y/720.;
    float layers=opticalLayers(vUv,px,refScale);
-   float shell=1.-insetCoverage(vUv,px*3.5*refScale);
+   float shell=1.-insetCoverage(vUv,px*.85*refScale);
    float lensGain=(strength/16.)*(.18+.08*moving);
    vec2 lens=(vUv-lensCenter)*layers*lensGain;
    vec2 bend=lens+(normal*(.36+.20*moving)+wave*turbulence*(.025+.22*moving+.7*transition))*strength*refScale*px;
@@ -65,11 +75,13 @@ void main(){
    vec3 glass=vec3(texture2D(cleanFrame,clamp(at+split,px,1.-px)).r,texture2D(cleanFrame,at).g,texture2D(cleanFrame,clamp(at-split,px,1.-px)).b);
    float fresnel=pow(1.-sqrt(max(0.,1.-min(dot(normal,normal),1.))),3.5);
    float shimmer=.85+.15*sin(wave.x*2.8+wave.y*1.9+time*.4);
-   // A narrow optical edge remains on featureless backgrounds. No body tint.
+   // Subpixel optical edge; all highlights settle almost completely at rest.
    float backgroundLuma=dot(glass,vec3(.2126,.7152,.0722));
    float polarity=backgroundLuma<.30?1.:-1.;
-   glass+=vec3(polarity*shell*.12)*rim;
-   glass+=vec3(.78,.88,1.)*fresnel*.06*rim*shimmer*(.8+.2*moving);
+   glass+=vec3(polarity*shell*.035)*rim;
+   glass+=vec3(.78,.88,1.)*fresnel*.025*rim*shimmer*(.8+.2*moving);
+   float signal=.01+.99*max(moving*(2.-moving),transition*.8);
+   glass=mix(texture2D(cleanFrame,vUv).rgb,glass,signal);
    float front=amount*1.12-.06;
    float height=shape.b+normal.x*.016+normal.y*.012+dot(wave,vec2(.002,.0015));
    float visibility=smoothstep(height-.015,height+.015,front)*shape.a;

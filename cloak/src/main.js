@@ -1,6 +1,6 @@
 import {createCloakPreview} from './cloak-preview.js';
 import {createEquipment} from './cloak-equipment.js';
-import {SETTINGS,VERSION,VISUAL_REVISION,PRESETS,SWEEP_DURATION,envelope} from '../shared/cloak.js';
+import {SETTINGS,VERSION,VISUAL_REVISION,PRESETS,SWEEP_DURATION,envelope,advanceMotion} from '../shared/cloak.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -453,7 +453,7 @@ function tick(now){const elapsed=Math.max(0,Math.min(1.0,(now-last)/1000)),dt=Ma
  for(let i=0;i<count;i++){moving=movement(step);updatePose(step,moving);if(state.trailMode)trail.sample({moving,phase:state.gaitPhase,foot:side=>byName('SKEL_'+side+'_Foot')?.getWorldPosition(new THREE.Vector3()),forward:worldV(new THREE.Vector3(0,0,1)),now:now/1000-(count-1-i)*step});}controls.update();skeletonFrame();drawFX();if(state.trailMode){const f=trail.frame(now/1000,camera);$('trailCounter').textContent=f.count+' / 10 urme';$('trailPanelCount').textContent=f.count+' / 10';$('trailSmokeCount').textContent=String(f.smokeCount);$('trailContacts').textContent=f.contacts+' contacte';$('trailState').textContent=!state.ped?'Alege un ped.':!f.ready?'Încarc texturile…':moving?(runningNow()?'Alergare':'Mers'):f.count?'Urmele se estompează automat.':'Gata · WASD sau demo';$('particles').textContent=f.count+' FOOTPRINTS'+(state.trailVariant==='v2'?' · '+f.smokeCount+' SMOKE':'');}if(state.item?.engine==='cloak'&&!state.trailMode){
  equipment.rig.visible=!!state.ped;equipment.update();
  for(const a of state.cloakImports||[]){const b=boneAnchor(a.id);a.group.position.copy(actor.worldToLocal(b.p.clone()));a.group.quaternion.copy(actor.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(b.q));}
- const targetMotion=moving?(runningNow()?1:.5):state.pose==='run'?1:state.pose==='walk'?.5:0;state.cloakMotion=(state.cloakMotion||0)+(targetMotion-(state.cloakMotion||0))*(1-Math.exp(-dt*9));
+ const targetMotion=moving?(runningNow()?1:.5):state.pose==='run'?1:state.pose==='walk'?.5:0;state.cloakMotion=advanceMotion(state.cloakMotion||0,targetMotion,elapsed);
  state.cloak=cloakOptions();
  }else state.cloak=null;
  syncCloakControls();

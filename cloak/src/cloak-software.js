@@ -1,5 +1,5 @@
 import {opticalLayersAt,insetCoverageAt} from '../shared/optical-layers.js';
-import {SETTINGS,envelope,field} from '../shared/cloak.js';
+import {SETTINGS,envelope,field,opticalSignal} from '../shared/cloak.js';
 export function softwareCloak(ctx,background,actorJobs,occluders,opts){
  const W=ctx.canvas.width,H=ctx.canvas.height,N=W*H,source=ctx.getImageData(0,0,W,H),clean=background.getContext('2d').getImageData(0,0,W,H).data;
  const zbuf=new Float32Array(N);zbuf.fill(Infinity);const shape=new Float32Array(N),nx=new Float32Array(N),ny=new Float32Array(N),ys=new Float32Array(N);
@@ -26,7 +26,7 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   if(!shape[i]){for(let k=0;k<3;k++)source.data[j+k]=source.data[j+k]*(1-amount)+clean[j+k]*amount;continue;}
   const wave=field(x*720/H,y*720/H,opts.flowTime??opts.time,motion),turb=opts.turbulence??SETTINGS.turbulence;
   const transition=4*amount*(1-amount),noise=.025+.22*motion+.7*transition;
-  const layers=opticalLayersAt(x,y,W,H,shape,H/720),shell=1-insetCoverageAt(x,y,W,H,shape,3.5*H/720),gain=(strength/16)*(.18+.08*motion);
+  const layers=opticalLayersAt(x,y,W,H,shape,H/720),shell=1-insetCoverageAt(x,y,W,H,shape,.85*H/720),gain=(strength/16)*(.18+.08*motion);
   const dx=(x-centerX)*layers*gain+(nx[i]*(.36+.20*motion)+wave[0]*turb*noise)*strength*(H/720),dy=(y-centerY)*layers*gain-(ny[i]*(.36+.20*motion)+wave[1]*turb*noise)*strength*(H/720);
   const height=ys[i]+nx[i]*.016+ny[i]*.012+wave[0]*.002+wave[1]*.0015,front=amount*1.12-.06;
   const active=smooth(height-.015,height+.015,front),frontier=(amount>.001&&amount<.999)?Math.pow(Math.max(0,1-Math.abs(height-front)/.015),2):0;
@@ -34,8 +34,9 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   const luma=Math.pow((.2126*sample(x+dx,y+dy,0)+.7152*sample(x+dx,y+dy,1)+.0722*sample(x+dx,y+dy,2))/255,2.2),polarity=luma<.30?1:-1;
   for(let k=0;k<3;k++){
    const split=1+(k===0?1:k===2?-1:0)*(opts.dispersion??SETTINGS.dispersion)*.10;
-   const linear=Math.pow(sample(x+dx*split,y+dy*split,k)/255,2.2)+polarity*shell*.12*rim+[.78,.88,1][k]*fresnel*.06*rim*shimmer*(.8+.2*motion);
-   const refracted=Math.pow(Math.max(0,linear),1/2.2)*255;
+   const linear=Math.pow(sample(x+dx*split,y+dy*split,k)/255,2.2)+polarity*shell*.035*rim+[.78,.88,1][k]*fresnel*.025*rim*shimmer*(.8+.2*motion);
+   const bent=Math.pow(Math.max(0,linear),1/2.2)*255,signal=opticalSignal(motion,amount);
+   const refracted=clean[j+k]*(1-signal)+bent*signal;
    const glass=refracted*(1-frontier*.30)+[.75,.90,1][k]*frontier*.30*255;
    source.data[j+k]=source.data[j+k]*(1-active)+glass*active;
   }

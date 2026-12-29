@@ -41,6 +41,6 @@ const loseExtension=gl.getExtension('WEBGL_lose_context');
 window.loseContext=()=>loseExtension.loseContext();
 window.restoreContext=()=>loseExtension.restoreContext();
 window.isContextLost=()=>gl.isContextLost();
-window.cleanFrame=()=>{actor.visible=false;renderer.render(scene,camera);actor.visible=true;return renderer.domElement.toDataURL();};
+window.cleanFrame=()=>{actor.visible=false;try{cloak.render(scene,camera,actor,{time:2,mode:'hold',motion:0});return renderer.domElement.toDataURL();}finally{actor.visible=true;}};
 window.flatBackground=()=>{wall.material.map=null;wall.material.color.set('#8496a8');wall.material.needsUpdate=true;};
 window.ready=true;

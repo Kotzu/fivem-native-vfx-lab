@@ -35,6 +35,16 @@ function stats(image){const png=PNG.sync.read(Buffer.from(image.split(',')[1],'b
  const originalImage=await page.locator('#canvas').evaluate(c=>new Promise(resolve=>requestAnimationFrame(()=>resolve(c.toDataURL()))));fs.writeFileSync('tests/predator-visible.png',Buffer.from(originalImage.split(',')[1],'base64'));
  await page.locator('#cloakActivate').click();await page.waitForFunction(()=>window.__devkit.state.cloakMode==='activate'&&!window.__devkit.state.playing);assert.equal(await page.locator('#cloakMask').isChecked(),false);
  const liquidImage=await page.locator('#canvas').evaluate(c=>new Promise(resolve=>requestAnimationFrame(()=>resolve(c.toDataURL()))));fs.writeFileSync('tests/predator-active.png',Buffer.from(liquidImage.split(',')[1],'base64'));console.log('PASS Predator presets and persistent activation/deactivation');
+ await page.getByRole('tab',{name:'Ped',exact:true}).click();await page.locator('#pose').selectOption('walk');
+ await page.waitForFunction(()=>window.__devkit.state.cloakMotion>.48);
+ let shot=await page.locator('#canvas').evaluate(c=>new Promise(r=>requestAnimationFrame(()=>r(c.toDataURL()))));fs.writeFileSync('tests/predator-moving.png',Buffer.from(shot.split(',')[1],'base64'));
+ await page.locator('#pose').selectOption('idle');await page.waitForFunction(()=>window.__devkit.state.cloakMotion===0);
+ shot=await page.locator('#canvas').evaluate(c=>new Promise(r=>requestAnimationFrame(()=>r(c.toDataURL()))));fs.writeFileSync('tests/predator-still.png',Buffer.from(shot.split(',')[1],'base64'));
+ const before=await page.evaluate(()=>window.__devkit.actor.position.toArray());await page.locator('#canvas').click();await page.keyboard.down('w');await page.waitForFunction(()=>window.__devkit.state.cloakMotion>.3);await page.keyboard.up('w');
+ await page.waitForFunction(()=>window.__devkit.state.cloakMotion===0);
+ const after=await page.evaluate(()=>window.__devkit.actor.position.toArray());assert.notDeepEqual(before,after,'WASD movement must drive refraction');
+ assert.equal(await page.locator('#cloakState').textContent(),'ACTIV','Stopping should keep cloak active');
+ console.log('PASS walk/idle/WASD motion reveal and smooth return to near-invisibility');
  }
  await page.getByRole('tab',{name:'Ped',exact:true}).click();await page.locator('[data-ped="female"]').last().click();await page.waitForFunction(()=>window.__devkit?.state.sex==='female'&&!window.__devkit.state.loading);await page.getByRole('tab',{name:'Effect',exact:true}).click();
  if(await page.locator('#cloakActivate').isEnabled()){await page.locator('#cloakActivate').click();await page.waitForFunction(()=>!window.__devkit.state.playing);}await page.locator('#cloakMask').check();

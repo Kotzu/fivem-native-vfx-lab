@@ -1,4 +1,4 @@
-# Predator Optical Cloak V5 — browser prototype
+# Predator Optical Cloak V6 — browser prototype
 
 VFX Lab now includes Optical Cloak. The browser uses every visible mesh under the actor, its deformed skinned triangles, and every attached object to generate the silhouette. The mask encodes view normals in RG, normalized world height in B and coverage in A. The same geometry depth-tests against arena objects. The clean background is rendered with the whole actor group hidden. The original, clean and mask frames feed the shared refraction shader in shared/cloak.js.
 
@@ -54,3 +54,13 @@ Activation lasts 1.8 s, sweeping bottom-to-top through a shared height mask for 
 The external preset format remains `optical-cloak-1`; exports add `visualRevision: predator-5`. The post shader also needs `lensCenter`, the actor bounds center projected into normalized framebuffer UVs. Distances use a 720-pixel reference height. Native geometry and clean-frame integration remain outstanding.
 
 Regression checks cover inward masks/gaps, absence of clothing colors at full cloak, a readable narrow edge on a flat background without tinting its central area, stronger motion refraction, attachment masks, rendering failures, context restoration, mobile controls and bounded render targets.
+
+## Predator V6 — motion reveal
+
+Held cloak now blends only 1% of the optical treatment over the clean frame when motion has settled to zero. This is a shader blend weight, not a measured physical invisibility percentage. Walking (motion .5) raises the optical signal to .7525; running (motion 1) raises it to 1. Refraction, surface interference, the thin outline and grazing highlights all follow this signal. The stationary body retains no clothing color or body-wide contrast fill. Ambient idle breathing does not reveal the cloak.
+
+The optical edge width is reduced from 3.5 to .85 reference pixels, its contrast coefficient from .12 to .035 and its grazing highlight coefficient from .06 to .025. Appearance in V5's section describes the underlying lens only; persistent readability at rest is deliberately replaced by near-invisibility in V6.
+
+Movement ramps up exponentially at 12/s and settles at 7/s, using actual elapsed time. The same response drives body, attached bags and held objects. Walk/Run poses demonstrate motion without translation; WASD translation also drives it. Completed activation remains active while stopping removes the optical reveal. The 1.8 s activation/deactivation sweep remains independent and retains its visible traveling front.
+
+Exports carry `visualRevision: predator-6`. GPU tests compare rest/walk/run against the same textured clean frame, require stationary RGB deviation below 2% of running deviation, reject a visible stationary gray edge on a flat frame and verify that movement keeps the interference animated. UI tests exercise Walk → Idle and WASD → stop while checking cloak remains active. All numerical comparisons are controlled test-scene measurements, not universal percentages for arbitrary backgrounds.
