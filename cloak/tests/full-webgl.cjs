@@ -45,13 +45,25 @@ function stats(image){const png=PNG.sync.read(Buffer.from(image.split(',')[1],'b
  const after=await page.evaluate(()=>window.__devkit.actor.position.toArray());assert.notDeepEqual(before,after,'WASD movement must drive refraction');
  assert.equal(await page.locator('#cloakState').textContent(),'ACTIV','Stopping should keep cloak active');
  console.log('PASS walk/idle/WASD motion reveal and smooth return to near-invisibility');
+ await page.getByRole('tab',{name:'Effect',exact:true}).click();await page.locator('#cloakBag').selectOption('backpack');await page.locator('#cloakWeapon').selectOption('rifle');
+ await page.getByRole('tab',{name:'Ped',exact:true}).click();await page.locator('#pose').selectOption('aim');await page.getByRole('tab',{name:'Effect',exact:true}).click();
+ for(const variant of ['classic','glass','adaptive']){
+  await page.locator('#cloakVariant').selectOption(variant);await page.waitForFunction(v=>window.__devkit.state.cloak.variant===v,variant);
+  assert.equal(await page.locator('#cloakState').textContent(),'ACTIV');assert.equal(await page.evaluate(()=>window.__devkit.config().settings.variant),variant);
+  assert.equal(await page.evaluate(()=>!!window.__devkit.state.cloakErrorReported),false);
+  const shot=await page.locator('#canvas').evaluate(c=>new Promise(r=>requestAnimationFrame(()=>r(c.toDataURL()))));fs.writeFileSync('tests/predator-variant-'+variant+'.png',Buffer.from(shot.split(',')[1],'base64'));
+ }
+ await page.locator('#cloakVariant').selectOption('glass');await page.getByRole('tab',{name:'Scene',exact:true}).click();await page.locator('[data-light="day"]').click();
+ const glassDay=await page.locator('#canvas').evaluate(c=>new Promise(r=>requestAnimationFrame(()=>r(c.toDataURL()))));fs.writeFileSync('tests/predator-glass-day.png',Buffer.from(glassDay.split(',')[1],'base64'));
+ console.log('PASS three independent variants and retained active state / export selection');
  }
  await page.getByRole('tab',{name:'Ped',exact:true}).click();await page.locator('[data-ped="female"]').last().click();await page.waitForFunction(()=>window.__devkit?.state.sex==='female'&&!window.__devkit.state.loading);await page.getByRole('tab',{name:'Effect',exact:true}).click();
  if(await page.locator('#cloakActivate').isEnabled()){await page.locator('#cloakActivate').click();await page.waitForFunction(()=>!window.__devkit.state.playing);}await page.locator('#cloakMask').check();
  const femaleImage=await page.locator('#canvas').evaluate(c=>new Promise(resolve=>requestAnimationFrame(()=>resolve(c.toDataURL()))));assert(stats(femaleImage).green>.001,'Female mask missing');
  await page.setViewportSize({width:3840,height:2160});await page.waitForTimeout(300);const pixels=await page.locator('#canvas').evaluate(c=>c.width*c.height);assert(pixels<=2073600,'UHD canvas exceeds pixel budget');console.log('PASS Female mask and UHD canvas budget',pixels);await page.screenshot({path:'tests/webgl-full-page.png'});await page.close();
- const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});mobile.on('pageerror',e=>errors.push(e.message));await mobile.route(/freemode_(male|female)\.glb$/,modelRoute);
- await mobile.goto('http://127.0.0.1:'+serve.address().port+'/devkit-cloak/?effect=optical-cloak-v1',{waitUntil:'domcontentloaded',timeout:60000});await mobile.locator('[data-ped="female"]').first().click();await mobile.waitForFunction(()=>window.__devkit?.state.sex==='female'&&!window.__devkit.state.loading);
+ const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});mobile.on('pageerror',e=>errors.push(e.message));mobile.on('console',m=>{if(m.type()==='error'&&/Shader|WebGL|GL_INVALID|Program/.test(m.text()))errors.push(m.text())});await mobile.route(/freemode_(male|female)\.glb$/,modelRoute);
+ await mobile.goto('http://127.0.0.1:'+serve.address().port+'/devkit-cloak/?effect=optical-cloak-v1&variant=glass&light=day',{waitUntil:'domcontentloaded',timeout:60000});await mobile.locator('[data-ped="female"]').first().click();await mobile.waitForFunction(()=>window.__devkit?.state.sex==='female'&&!window.__devkit.state.loading);
+ assert.equal(await mobile.locator('#cloakVariant').inputValue(),'glass');assert.equal(await mobile.evaluate(()=>window.__devkit.state.light),'day');
  assert(await mobile.locator('#cloakActivate').isVisible());assert(await mobile.locator('#cloakDeactivate').isVisible());
  await mobile.locator('#cloakActivate').click();await mobile.waitForFunction(()=>!window.__devkit.state.playing);assert.equal(await mobile.locator('#cloakState').textContent(),'ACTIV');
  await mobile.locator('#cloakDeactivate').click();await mobile.waitForFunction(()=>!window.__devkit.state.playing);assert.equal(await mobile.locator('#cloakState').textContent(),'OPRIT');

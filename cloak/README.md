@@ -1,4 +1,4 @@
-# Predator Optical Cloak V6 — browser prototype
+# Predator Optical Cloak — three variants — browser prototype
 
 VFX Lab now includes Optical Cloak. The browser uses every visible mesh under the actor, its deformed skinned triangles, and every attached object to generate the silhouette. The mask encodes view normals in RG, normalized world height in B and coverage in A. The same geometry depth-tests against arena objects. The clean background is rendered with the whole actor group hidden. The original, clean and mask frames feed the shared refraction shader in shared/cloak.js.
 
@@ -64,3 +64,19 @@ The optical edge width is reduced from 3.5 to .85 reference pixels, its contrast
 Movement ramps up exponentially at 12/s and settles at 7/s, using actual elapsed time. The same response drives body, attached bags and held objects. Walk/Run poses demonstrate motion without translation; WASD translation also drives it. Completed activation remains active while stopping removes the optical reveal. The 1.8 s activation/deactivation sweep remains independent and retains its visible traveling front.
 
 Exports carry `visualRevision: predator-6`. GPU tests compare rest/walk/run against the same textured clean frame, require stationary RGB deviation below 2% of running deviation, reject a visible stationary gray edge on a flat frame and verify that movement keeps the interference animated. UI tests exercise Walk → Idle and WASD → stop while checking cloak remains active. All numerical comparisons are controlled test-scene measurements, not universal percentages for arbitrary backgrounds.
+
+## Three preserved variants (V7)
+
+The Variant selector keeps all three looks independently selectable without interrupting an active cloak, changing the camera or resetting optical strength controls:
+
+- **Adaptiv · dezvăluire în mișcare** (`adaptive`): the V6 behavior, near-invisible at rest and revealed by movement. This remains the default.
+- **Predator · contur permanent** (`classic`): the previous V5 look, including its 3.5-reference-pixel optical edge, .12 edge contrast and .06 grazing highlight coefficients. Refraction remains visible at rest.
+- **Plasmă · referință sticloasă** (`glass`): the supplied visual reference direction, with stronger refractive thickness, perturbed surface normals, environment reflections, grazing highlights, and a cyan moving activation front. The actual arena and its lighting determine the reflected appearance; a bright outdoor reference is not reproduced as an environment photograph.
+
+The glass variant captures the actor-hidden scene from the actor bounds center into a 128² RGBA8 cubemap. Capture refreshes at 4 Hz, on entering the variant, after context reset or after a sufficiently large position change. The post shader reflects the camera ray about view-space surface normals and converts that ray to world space for cubemap lookup. It combines reflection, screen refraction and restrained specular highlights. It never uses the actor's original clothing albedo in the completed optical material. The capture skips repeated shadow-map updates and restores scene, target and XR state on failures.
+
+The CPU fallback approximates reflection from the clean 2D frame and flat triangle normals; it does not produce the WebGL cubemap. Native rendering would also need an appropriate environment-reflection provider in addition to the previously documented clean image and exact geometry inputs. Native support remains unfinished.
+
+`?variant=adaptive|classic|glass` selects an initial variant. `?light=day|studio|night` selects initial lighting; a direct glass preview can use `?effect=optical-cloak-v1&variant=glass&light=day`. The earlier `v=predator5` link selects Classic if no variant is supplied. Exported presets retain `settings.variant` under visual revision `predator-7`; importing a V5 preset without this field selects Classic and a V6 preset selects Adaptive.
+
+Checks cover distinct renders of all three variants, switching back to identical adaptive output in a fixed scene, bounded RGBA8 capture targets, rollback during cube/mask/post failures including XR restoration, glass rendering after context restoration, selection in exported settings, unchanged active state while switching, and glass initialization on a mobile viewport.

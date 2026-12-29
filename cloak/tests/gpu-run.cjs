@@ -24,6 +24,18 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   for(const [name,r] of [['still',a],['walk',walk],['run',moving]])fs.writeFileSync('tests/gpu-'+name+'.png',Buffer.from(r.image.split(',')[1],'base64'));
 
 
+  const classic=await page.evaluate(()=>window.testRender({variant:'classic',motion:0,flowTime:0}));
+  const glass=await page.evaluate(()=>window.testRender({variant:'glass',motion:0,flowTime:0}));
+  for(const [name,r] of [['classic',classic],['glass',glass]]){assert.equal(r.error,null);assert.deepEqual(r.errors,[]);assert(r.restored);assert(deviation(r.image)>restError*20);fs.writeFileSync('tests/gpu-'+name+'.png',Buffer.from(r.image.split(',')[1],'base64'));}
+  assert.notEqual(classic.image,glass.image,'Reference glass must differ from the preserved Predator version');
+  const sweep=await page.evaluate(()=>window.testRender({variant:'glass',mode:'activate',time:.9,flowTime:0}));assert.equal(sweep.error,null);assert.deepEqual(sweep.errors,[]);fs.writeFileSync('tests/gpu-glass-sweep.png',Buffer.from(sweep.image.split(',')[1],'base64'));
+  assert.equal(orange(glass.image),0,'Actor albedo must not leak into held glass camouflage');
+  assert(glass.targets.some(t=>t.width===128&&t.height===128),'Glass should capture its scene environment');
+  const back=await page.evaluate(()=>window.testRender({variant:'adaptive',flowTime:0,motion:0}));assert.equal(back.image,a.image,'Switching styles must preserve the adaptive look');
+  for(const forceFail of [3,5,8,9,10]){
+   const r=await page.evaluate(opts=>window.testRender(opts),{variant:'glass',reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed reflection pass left scene/XR state modified');
+  }
+  const glassReset=await page.evaluate(()=>window.testRender({variant:'glass',reset:true}));assert.equal(glassReset.error,null);assert(glassReset.restored);
   await page.evaluate(()=>window.flatBackground());
   const flat=await page.evaluate(()=>window.testRender({flowTime:0,motion:0})),flatClean=await page.evaluate(()=>window.cleanFrame());
   const p1=PNG.sync.read(Buffer.from(flat.image.split(',')[1],'base64')).data,p2=PNG.sync.read(Buffer.from(flatClean.split(',')[1],'base64')).data;let readable=0;
@@ -39,6 +51,7 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   await page.evaluate(()=>window.loseContext());await page.waitForFunction(()=>window.isContextLost());await page.waitForTimeout(100);
   await page.evaluate(()=>window.restoreContext());await page.waitForFunction(()=>!window.isContextLost());
   const restored=await page.evaluate(()=>window.testRender({}));assert.equal(restored.error,null);assert(restored.restored);assert.deepEqual(restored.errors,[]);
+  const restoredGlass=await page.evaluate(()=>window.testRender({variant:'glass'}));assert.equal(restoredGlass.error,null);assert(restoredGlass.restored);assert.deepEqual(restoredGlass.errors,[]);
   console.log('PASS GPU: RGBA8, refraction + mask, instanced equipment, animated waves, failures in all four passes, incomplete framebuffer, bounded targets, context loss/restoration');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

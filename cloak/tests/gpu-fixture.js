@@ -20,7 +20,7 @@ window.testRender=opts=>{
  if(opts.width){renderer.setSize(opts.width,opts.height);camera.aspect=opts.width/opts.height;camera.updateProjectionMatrix();}
  body.visible=!opts.instances;instances.visible=!!opts.instances;
  const targets=[],setTarget=renderer.setRenderTarget.bind(renderer),render=renderer.render.bind(renderer),check=gl.checkFramebufferStatus.bind(gl);
- const background=scene.background,shadow=renderer.shadowMap.autoUpdate,autoClear=renderer.autoClear;
+ const background=scene.background,shadow=renderer.shadowMap.autoUpdate,autoClear=renderer.autoClear,xrEnabled=renderer.xr.enabled;
  let pass=0;
  renderer.setRenderTarget=rt=>{if(rt&&!targets.includes(rt))targets.push(rt);setTarget(rt);};
  renderer.render=(...args)=>{if(++pass===opts.forceFail)throw Error('Injected render failure');return render(...args);};
@@ -34,7 +34,7 @@ window.testRender=opts=>{
   }
   return {image:renderer.domElement.toDataURL(),errors:window.failures,error:cloak.error,samples,
    targets:targets.map(t=>({width:t.width,height:t.height,type:t.texture.type})),
-   restored:actor.visible&&body.material===bodyMaterial&&instances.material===bodyMaterial&&scene.background===background&&renderer.shadowMap.autoUpdate===shadow&&renderer.autoClear===autoClear&&renderer.getRenderTarget()===null};
+   restored:actor.visible&&body.material===bodyMaterial&&instances.material===bodyMaterial&&scene.background===background&&renderer.shadowMap.autoUpdate===shadow&&renderer.autoClear===autoClear&&renderer.xr.enabled===xrEnabled&&renderer.getRenderTarget()===null};
  }finally{renderer.setRenderTarget=setTarget;renderer.render=render;gl.checkFramebufferStatus=check;}
 };
 const loseExtension=gl.getExtension('WEBGL_lose_context');

@@ -16,7 +16,7 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   }
  }
  for(const j of occluders)raster(j,false);for(const j of actorJobs)raster(j,true);
- const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},sat=x=>Math.max(0,Math.min(1,x)),amount=envelope(opts.time,opts.mode,opts.fromAmount),strength=opts.strength??SETTINGS.strength,motion=sat(opts.motion||0),rim=opts.rim??SETTINGS.rim;
+ const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},sat=x=>Math.max(0,Math.min(1,x)),amount=envelope(opts.time,opts.mode,opts.fromAmount),strength=opts.strength??SETTINGS.strength,motion=sat(opts.motion||0),rim=opts.rim??SETTINGS.rim,classic=opts.variant==='classic',plasma=opts.variant==='glass';
  let loX=W,hiX=0,loY=H,hiY=0;for(let i=0;i<N;i++)if(shape[i]){const x=i%W,y=Math.floor(i/W);loX=Math.min(loX,x);hiX=Math.max(hiX,x);loY=Math.min(loY,y);hiY=Math.max(hiY,y);}
  const centerX=(loX+hiX)/2,centerY=(loY+hiY)/2;
  const sample=(x,y,k)=>{x=Math.max(0,Math.min(W-1,Math.round(x)));y=Math.max(0,Math.min(H-1,Math.round(y)));return clean[(y*W+x)*4+k]};
@@ -26,18 +26,24 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   if(!shape[i]){for(let k=0;k<3;k++)source.data[j+k]=source.data[j+k]*(1-amount)+clean[j+k]*amount;continue;}
   const wave=field(x*720/H,y*720/H,opts.flowTime??opts.time,motion),turb=opts.turbulence??SETTINGS.turbulence;
   const transition=4*amount*(1-amount),noise=.025+.22*motion+.7*transition;
-  const layers=opticalLayersAt(x,y,W,H,shape,H/720),shell=1-insetCoverageAt(x,y,W,H,shape,.85*H/720),gain=(strength/16)*(.18+.08*motion);
+  const layers=opticalLayersAt(x,y,W,H,shape,H/720),shell=1-insetCoverageAt(x,y,W,H,shape,(classic?3.5:.85)*H/720),gain=(strength/16)*(.18+.08*motion);
   const dx=(x-centerX)*layers*gain+(nx[i]*(.36+.20*motion)+wave[0]*turb*noise)*strength*(H/720),dy=(y-centerY)*layers*gain-(ny[i]*(.36+.20*motion)+wave[1]*turb*noise)*strength*(H/720);
-  const height=ys[i]+nx[i]*.016+ny[i]*.012+wave[0]*.002+wave[1]*.0015,front=amount*1.12-.06;
+  const height=(plasma?Math.sin(x*.025*720/H+(opts.flowTime??opts.time)*1.7)*.012:0)+ys[i]+nx[i]*.016+ny[i]*.012+wave[0]*.002+wave[1]*.0015,front=amount*1.12-.06;
   const active=smooth(height-.015,height+.015,front),frontier=(amount>.001&&amount<.999)?Math.pow(Math.max(0,1-Math.abs(height-front)/.015),2):0;
   const fresnel=Math.pow(1-Math.sqrt(Math.max(0,1-Math.min(nx[i]*nx[i]+ny[i]*ny[i],1))),3.5),shimmer=.85+.15*Math.sin(wave[0]*2.8+wave[1]*1.9+(opts.flowTime??opts.time)*.4);
   const luma=Math.pow((.2126*sample(x+dx,y+dy,0)+.7152*sample(x+dx,y+dy,1)+.0722*sample(x+dx,y+dy,2))/255,2.2),polarity=luma<.30?1:-1;
   for(let k=0;k<3;k++){
    const split=1+(k===0?1:k===2?-1:0)*(opts.dispersion??SETTINGS.dispersion)*.10;
-   const linear=Math.pow(sample(x+dx*split,y+dy*split,k)/255,2.2)+polarity*shell*.035*rim+[.78,.88,1][k]*fresnel*.025*rim*shimmer*(.8+.2*motion);
-   const bent=Math.pow(Math.max(0,linear),1/2.2)*255,signal=opticalSignal(motion,amount);
-   const refracted=clean[j+k]*(1-signal)+bent*signal;
-   const glass=refracted*(1-frontier*.30)+[.75,.90,1][k]*frontier*.30*255;
+   const linear=Math.pow(sample(x+dx*split,y+dy*split,k)/255,2.2)+polarity*shell*(classic?.12:.035)*rim+[.78,.88,1][k]*fresnel*(classic?.06:.025)*rim*shimmer*(.8+.2*motion);
+   const bent=Math.pow(Math.max(0,linear),1/2.2)*255,signal=classic||plasma?1:opticalSignal(motion,amount);
+   let refracted=clean[j+k]*(1-signal)+bent*signal;
+   if(plasma){
+    const rx=x+(nx[i]*1.65+wave[0]*.15)*strength*H/720,ry=y-(ny[i]*1.65+wave[1]*.15)*strength*H/720;
+    const reflection=sample(centerX+nx[i]*W*.55,H*.65-ny[i]*H*.5,k),reflectionWeight=.30+.58*fresnel;
+    const highlight=Math.pow(Math.max(0,nx[i]*-.4+ny[i]*.8+Math.sqrt(Math.max(0,1-nx[i]*nx[i]-ny[i]*ny[i]))*.45),32)*60;
+    refracted=sample(rx,ry,k)*(1-reflectionWeight)+Math.min(255,reflection*1.5)*reflectionWeight+highlight+shell*9+fresnel*12;
+   }
+   const sweep=frontier*(plasma?.7:.30),glass=refracted*(1-sweep)+(plasma?[.12,.85,1]:[.75,.90,1])[k]*sweep*255;
    source.data[j+k]=source.data[j+k]*(1-active)+glass*active;
   }
  }
