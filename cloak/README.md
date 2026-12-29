@@ -1,4 +1,4 @@
-# Predator Optical Cloak V4 — browser prototype
+# Predator Optical Cloak V5 — browser prototype
 
 VFX Lab now includes Optical Cloak. The browser uses every visible mesh under the actor, its deformed skinned triangles, and every attached object to generate the silhouette. The mask encodes view normals in RG, normalized world height in B and coverage in A. The same geometry depth-tests against arena objects. The clean background is rendered with the whole actor group hidden. The original, clean and mask frames feed the shared refraction shader in shared/cloak.js.
 
@@ -39,14 +39,18 @@ npm run test:browser
 
 Set `CHROMIUM_PATH` to an existing Chromium executable to use it instead of Playwright's downloaded browser. Test models are downloaded from the same pinned upstream source as the preview and remain untracked. The GPU suite covers shader compilation, mask overlay, instanced equipment, moving waves, rollback after failure in each of four render passes, incomplete framebuffers, target size limits, and context loss/restoration. The full browser suite uses the actual rigged Freemode models and equipment controls.
 
-## Predator V4 appearance
+## Predator V5 appearance
 
-Three selectable looks (Subtil, Predator, Intens) share the exact same geometry mask. Predator is the default: a persistent normal-driven refractive silhouette at rest, stronger distortion and grazing highlights in motion, and a fine heat-like field instead of broad liquid waves. A curvature-shaped contrast treatment keeps the optical body readable against plain backgrounds without reintroducing clothing textures. Water caustics and the continuous bright silhouette rim have been removed. Procedural walk/run poses and keyboard movement both drive a smoothed motion response.
+The visual reference is the original Predator camouflage tests and Joel Hynek's first-person description of concentric inward mattes in [the VFX supervisor interview](https://vfxblog.com/2017/06/12/predator-vfx-optical-red-suit-thermal-camera/). The Crysis still reference shows a finer structured surface on hands and weapon, not a fully erased mesh. The Crysis gameplay video did not play in the research browser; no frame-by-frame video comparison is claimed. [CRYENGINE's shader reference](https://www.cryengine.com/docs/static/engines/cryengine-3/categories/1114113/pages/1048660) describes CloakLayer as a see-through/aberration shader.
 
-The 1.8 s activation sweep travels bottom-to-top on a shared world-height mask for body, bags, and held objects. Deactivation travels top-to-bottom. Its normalized half-width is .015, with a pale highlight blended at 30%, matching the visual transition described in the supplied reference. Completed activation stays active and deactivation stays off, regardless of timeline Loop. Manual switching keeps its real-time 1.8 s duration independently of the timeline speed setting. The buttons remain available outside inspector drawers and can reverse a partial transition.
+V5 adds eight nested insets generated from the actual actor/equipment mask. Each inset samples eight directions and preserves earlier gaps, approximating inward silhouette mattes. Together they rescale the clean environment around the projected actor center. Limb and bag boundaries change the lens layers. Normal-based refraction adds the surface shape; small motion-dependent interference supplements it. No original clothing colors are sampled during held cloak. This is an original real-time approximation, not the film's exact optical process or Crytek's shader implementation.
 
-Distortion uses a 720-pixel reference height. Full-cloak rendering samples the clean scene without original clothing colors; actor shadows fade with coverage. The CPU fallback uses the same wave field, coverage timing, motion response, and optical controls, with its documented lower rendering fidelity.
+The body-wide V4 gray contrast treatment has been removed. On a featureless wall the effect retains a narrow optical edge and grazing highlights, while the central body samples the unchanged background. Detailed original wall and floor patterns are enabled for cloak so refraction can be judged against real scene detail; switch Fond cu detalii off to compare the original plain chamber. The backdrop itself remains static. Changing effects restores the original walls and floor.
 
-The external preset format remains `optical-cloak-1`; exports add `visualRevision: predator-4`. Native geometry validation is still required.
+Three selectable looks (Subtil, Predator, Intens) use the same geometry mask. Procedural walk/run and actual keyboard movement drive a smoothed motion response. The CPU fallback uses the same inset radii and lens concept, with integer pixel sampling, flat normals and a projected-mask center; its appearance remains approximate.
 
-The GPU regression suite checks that the held camouflage remains visibly different from a plain background, as well as being more visible in motion. Browser checks cover the longer transition and persistence after it has finished.
+Activation lasts 1.8 s, sweeping bottom-to-top through a shared height mask for body, bags and held objects. Small normal-dependent offsets break up the front along the surface. Deactivation reverses it. Both controls remain below the scene, transitions reverse from their current coverage and the final state persists independently of the timeline loop/speed.
+
+The external preset format remains `optical-cloak-1`; exports add `visualRevision: predator-5`. The post shader also needs `lensCenter`, the actor bounds center projected into normalized framebuffer UVs. Distances use a 720-pixel reference height. Native geometry and clean-frame integration remain outstanding.
+
+Regression checks cover inward masks/gaps, absence of clothing colors at full cloak, a readable narrow edge on a flat background without tinting its central area, stronger motion refraction, attachment masks, rendering failures, context restoration, mobile controls and bounded render targets.

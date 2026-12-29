@@ -1,5 +1,6 @@
+import {insetGLSL} from './optical-layers.js';
 export const VERSION='optical-cloak-1';
-export const VISUAL_REVISION='predator-4';
+export const VISUAL_REVISION='predator-5';
 export const SWEEP_DURATION=1.8;
 export const PRESETS=Object.freeze({
  subtle:Object.freeze({strength:10,rim:.12,turbulence:.16,dispersion:.02}),
@@ -28,7 +29,7 @@ void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 export const fragmentShader=`
 precision highp float;
 uniform sampler2D cleanFrame,originalFrame,shapeFrame;
-uniform vec2 resolution;
+uniform vec2 resolution,lensCenter;
 uniform float time,amount,strength,rim,turbulence,dispersion,motion,showMask;
 varying vec2 vUv;
 vec2 flow(vec2 p,float t){
@@ -37,6 +38,7 @@ vec2 flow(vec2 p,float t){
  sin(p.x*.41+p.y*.27+t*1.1)*sin(p.y*.35-p.x*.19-t*.8)*.45+cos(p.x*.11-p.y*.16+t*.31)*.12,
  cos(p.y*.39-p.x*.23+t*.9)*sin(p.x*.33+p.y*.17+t*.7)*.45+sin(p.y*.13+p.x*.14-t*.27)*.12);
 }
+${insetGLSL}
 void main(){
  vec2 px=1./resolution;
  vec4 shape=texture2D(shapeFrame,vUv);
@@ -47,27 +49,29 @@ void main(){
   // The clean frame also removes the cloaked actor's shadow, gradually.
   if(shape.a<.001){color=mix(original,texture2D(cleanFrame,vUv).rgb,amount);}
   else{
-   vec2 grad=vec2(
-    texture2D(shapeFrame,vUv-vec2(px.x*1.5,0.)).a-texture2D(shapeFrame,vUv+vec2(px.x*1.5,0.)).a,
-    texture2D(shapeFrame,vUv-vec2(0.,px.y*1.5)).a-texture2D(shapeFrame,vUv+vec2(0.,px.y*1.5)).a);
-   float edge=clamp(length(grad),0.,1.);
    vec2 normal=shape.rg*2.-1.;
    vec2 wave=flow(vec2(vUv.x,1.-vUv.y)*resolution*(720./resolution.y),time);
    float moving=clamp(motion,0.,1.);
    float transition=4.*amount*(1.-amount);
-   vec2 bend=(normal*(.45+.16*moving)+wave*turbulence*(.06+.28*moving+.9*transition)+grad*.035)*strength*(resolution.y/720.)*px;
+   // Nested inward masks rescale the clean environment around the actor.
+   // The image steps follow limbs and equipment, instead of sliding over them.
+   float refScale=resolution.y/720.;
+   float layers=opticalLayers(vUv,px,refScale);
+   float shell=1.-insetCoverage(vUv,px*3.5*refScale);
+   float lensGain=(strength/16.)*(.18+.08*moving);
+   vec2 lens=(vUv-lensCenter)*layers*lensGain;
+   vec2 bend=lens+(normal*(.36+.20*moving)+wave*turbulence*(.025+.22*moving+.7*transition))*strength*refScale*px;
    vec2 at=clamp(vUv+bend,px,1.-px),split=bend*dispersion*.10;
    vec3 glass=vec3(texture2D(cleanFrame,clamp(at+split,px,1.-px)).r,texture2D(cleanFrame,at).g,texture2D(cleanFrame,clamp(at-split,px,1.-px)).b);
-   float fresnel=pow(1.-sqrt(max(0.,1.-min(dot(normal,normal),1.))),2.5);
-   float shimmer=.65+.35*sin(wave.x*2.8+wave.y*1.9+time*.4);
-   // A persistent optical surface keeps the silhouette readable on plain backgrounds.
+   float fresnel=pow(1.-sqrt(max(0.,1.-min(dot(normal,normal),1.))),3.5);
+   float shimmer=.85+.15*sin(wave.x*2.8+wave.y*1.9+time*.4);
+   // A narrow optical edge remains on featureless backgrounds. No body tint.
    float backgroundLuma=dot(glass,vec3(.2126,.7152,.0722));
    float polarity=backgroundLuma<.30?1.:-1.;
-   float surface=clamp(backgroundLuma*.11,.008,.035)*(.75+.6*min(dot(normal,normal),1.));
-   glass+=vec3(polarity*surface);
-   glass+=vec3(.80,.88,.92)*(fresnel*.10+edge*.055)*rim*shimmer*(.8+.2*moving);
+   glass+=vec3(polarity*shell*.12)*rim;
+   glass+=vec3(.78,.88,1.)*fresnel*.06*rim*shimmer*(.8+.2*moving);
    float front=amount*1.12-.06;
-   float height=shape.b+dot(wave,vec2(.002,.0015));
+   float height=shape.b+normal.x*.016+normal.y*.012+dot(wave,vec2(.002,.0015));
    float visibility=smoothstep(height-.015,height+.015,front)*shape.a;
    float band=pow(max(0.,1.-abs(height-front)/.015),2.)*step(.001,amount)*step(amount,.999);
    glass=mix(glass,vec3(.75,.90,1.),band*.30);

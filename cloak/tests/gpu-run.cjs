@@ -22,7 +22,8 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   const flat=await page.evaluate(()=>window.testRender({flowTime:0,motion:0})),flatClean=await page.evaluate(()=>window.cleanFrame());
   const p1=PNG.sync.read(Buffer.from(flat.image.split(',')[1],'base64')).data,p2=PNG.sync.read(Buffer.from(flatClean.split(',')[1],'base64')).data;let readable=0;
   for(let i=0;i<p1.length;i+=4)if(Math.max(Math.abs(p1[i]-p2[i]),Math.abs(p1[i+1]-p2[i+1]),Math.abs(p1[i+2]-p2[i+2]))>=4)readable++;
-  console.log('Stationary silhouette pixels on a plain background:',readable);assert(readable>600,'Full cloak disappeared against a plain background');
+  console.log('Stationary silhouette pixels on a plain background:',readable);assert(readable>300,'Optical edge disappeared against a plain background');
+  const mid=(150*400+200)*4;assert(Math.max(...[0,1,2].map(k=>Math.abs(p1[mid+k]-p2[mid+k])))<=2,'Body-wide tint must not replace the clean background');
   for(const forceFail of [1,2,3,4]){
    const r=await page.evaluate(opts=>window.testRender(opts),{reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed pass left the scene modified');
    const next=await page.evaluate(()=>window.testRender({reset:true}));assert.equal(next.error,null);assert(next.restored);

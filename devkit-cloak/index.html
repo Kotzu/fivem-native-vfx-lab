@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>FiveM.ro | Developer Playground</title><link rel="stylesheet" href="style.css?v=predator4?v=6"></head>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>FiveM.ro | Developer Playground</title><link rel="stylesheet" href="style.css?v=predator5"></head>
 <body>
 <header><a class="brand" href="../"><span class="mark">5</span><span>FiveM<span class="mint">.ro</span><small>DEVKIT</small></span></a><nav aria-label="Navigare"><a class="on" href="./">Playground</a><a href="../">Bibliotecă</a><a href="../v18/?view=studio">Creator VFX</a><a href="../footsteps/">Trail Lab</a></nav><div class="runtime"><span id="engineDot"></span><span id="engine">Inițializare RageKit</span></div></header>
 <main>
@@ -21,7 +21,8 @@
 <section data-inspector="effect" id="cloakPanel" hidden><h3>Predator · Optical Cloak</h3><p class="hint">Contur din geometria echipată. Integrarea FiveM necesită geometria outfitului și accesoriilor.</p>
 <p class="hint">Activarea și dezactivarea durează 1,8 secunde. Camuflajul rămâne activ până îl oprești.</p><input type="checkbox" id="cloakHold" hidden>
 <div class="choose" aria-label="Aspect camuflaj"><button data-cloak-preset="subtle">Subtil</button><button data-cloak-preset="predator" class="selected">Predator</button><button data-cloak-preset="intense">Intens</button></div>
-<label>Distorsiune · <output id="cloakStrengthValue">16</output><input id="cloakStrength" type="range" min="0" max="40" step="1" value="16"></label><label>Unde · <output id="cloakFlowValue">0.24</output><input id="cloakFlow" type="range" min="0" max="1.5" step=".01" value=".24"></label><label>Contur · <output id="cloakRimValue">0.20</output><input id="cloakRim" type="range" min="0" max=".6" step=".01" value=".20"></label>
+<label>Distorsiune · <output id="cloakStrengthValue">16</output><input id="cloakStrength" type="range" min="0" max="40" step="1" value="16"></label><label>Microdistorsiune · <output id="cloakFlowValue">0.24</output><input id="cloakFlow" type="range" min="0" max="1.5" step=".01" value=".24"></label><label>Contur · <output id="cloakRimValue">0.20</output><input id="cloakRim" type="range" min="0" max=".6" step=".01" value=".20"></label>
+<label class="inline"><input type="checkbox" id="cloakBackdrop" checked> Fond cu detalii</label>
 <label class="inline"><input type="checkbox" id="cloakMask"> Suprapune conturul de verificare</label>
 <h3>Echipament de test</h3><p class="hint">Modele originale pentru verificarea conturului. Poziția urmează oasele.</p><label>Geantă<select id="cloakBag"><option value="none">Fără geantă</option><option value="backpack" selected>Backpack</option><option value="duffle">Dufflebag</option></select></label>
 <label class="inline"><input type="checkbox" id="cloakTactical"> Vestă tactică de test</label>
@@ -34,5 +35,5 @@
 </div>
 <section class="nui panel" id="nuiPanel" hidden><div class="panelHead"><h2>NUI Preview</h2><button id="closeNui">Închide</button></div><div class="nuiGrid"><div><label>HTML/CSS/JS (standalone)</label><textarea id="nuiHtml" spellcheck="false"></textarea><div class="transportBottom"><label class="fileButton">Importă HTML<input type="file" id="nuiFile" accept=".html,.htm"></label><button id="runNui" class="primary">Run overlay</button></div></div><div><label>SendNUIMessage · JSON</label><textarea id="nuiMessage" spellcheck="false">{"action":"update","health":84,"cash":1250}</textarea><button id="sendNui">Send message</button><label>Mock callback log</label><pre id="nuiLog"></pre></div></div></section>
 <div id="notice" role="status" aria-live="polite"></div><footer>Preview independent · RageKit / WebGL · nu este motorul RAGE. Modele încărcate la cerere.</footer>
-</main><script src="../v12/ragekit-lab.js"></script><script src="../footsteps/v3/trail-core.js?v=3"></script><script src="../lab/world/world-fx.js?v=30"></script><script src="devkit.js?v=predator4"></script></body></html>
+</main><script src="../v12/ragekit-lab.js"></script><script src="../footsteps/v3/trail-core.js?v=3"></script><script src="../lab/world/world-fx.js?v=30"></script><script src="devkit.js?v=predator5"></script></body></html>
 

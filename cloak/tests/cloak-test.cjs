@@ -13,6 +13,12 @@ async function mod(path){return import(require('url').pathToFileURL(require('pat
  const halfway=envelope(.4,'activate');assert(halfway>0&&halfway<1);assert.equal(envelope(0,'deactivate',halfway),halfway);assert.equal(envelope(SWEEP_DURATION,'deactivate',halfway),0);
  for(let t=0;t<=SWEEP_DURATION;t+=.01){assert(envelope(t,'activate',.3)>=.3);assert(envelope(t,'deactivate',.8)<=.8);}
 
+ const {opticalLayersAt,insetCoverageAt}=await mod('shared/optical-layers.js');
+ const rect=new Float32Array(100*100);for(let y=10;y<90;y++)for(let x=10;x<90;x++)rect[y*100+x]=1;
+ assert.equal(opticalLayersAt(50,50,100,100,rect,1),1);
+ assert(opticalLayersAt(11,50,100,100,rect,1)<opticalLayersAt(20,50,100,100,rect,1));
+ assert.equal(insetCoverageAt(11,50,100,100,rect,3.5),0);
+ rect[50*100+52]=0;assert.equal(insetCoverageAt(50,50,100,100,rect,2),0,'Inset must preserve a gap beside equipment');
  const {createCanvas}=require('@napi-rs/canvas'),{softwareCloak}=await mod('src/cloak-software.js');
  const canvas=createCanvas(80,80),ctx=canvas.getContext('2d'),bg=createCanvas(80,80),b=bg.getContext('2d');
  for(let y=0;y<80;y++){b.fillStyle='rgb('+y*3+',90,60)';b.fillRect(0,y,80,1)}ctx.drawImage(bg,0,0);

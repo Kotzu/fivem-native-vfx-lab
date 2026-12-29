@@ -38,6 +38,19 @@ const wallMat=new THREE.MeshStandardMaterial({color:0x1e252e,roughness:.9});
 const boxMat=new THREE.MeshStandardMaterial({color:0x343c47,roughness:.77});
 const edgeMat=new THREE.MeshBasicMaterial({color:0x596572,transparent:true,opacity:.35});
 const wallGrid=new THREE.LineBasicMaterial({color:0x526170,transparent:true,opacity:.22});
+// An original, static backdrop makes background refraction inspectable at head height.
+const cloakPattern=document.createElement('canvas');cloakPattern.width=1024;cloakPattern.height=512;
+const patternCtx=cloakPattern.getContext('2d');patternCtx.fillStyle='#414b47';patternCtx.fillRect(0,0,1024,512);
+for(let x=0;x<1024;x+=32){patternCtx.fillStyle=['#68716a','#293d36','#879083','#4c5a51'][(x/32)%4];patternCtx.fillRect(x+2,0,23,512);patternCtx.fillStyle='#a5afa0';patternCtx.fillRect(x+7,0,2,512);}
+for(let y=16;y<512;y+=61){patternCtx.fillStyle='#222d2b';patternCtx.fillRect(0,y,1024,6);patternCtx.fillStyle='#a0a895';patternCtx.fillRect(0,y+6,1024,2);}
+for(let i=0;i<75;i++){const x=(i*173)%1024,y=(i*97)%512;patternCtx.fillStyle=i%3?'#3c4740':'#bcc1a8';patternCtx.fillRect(x,y,9+(i%5)*7,3);}
+const cloakBackdrop=new THREE.CanvasTexture(cloakPattern);cloakBackdrop.colorSpace=THREE.SRGBColorSpace;cloakBackdrop.wrapS=cloakBackdrop.wrapT=THREE.RepeatWrapping;cloakBackdrop.repeat.set(3,1);
+const cloakFloorPattern=document.createElement('canvas');cloakFloorPattern.width=cloakFloorPattern.height=512;
+const floorCtx=cloakFloorPattern.getContext('2d');floorCtx.fillStyle='#b7bfba';floorCtx.fillRect(0,0,512,512);
+for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){floorCtx.fillStyle=['#a4afa8','#c0c6c0','#8f9d94','#b4bdb5'][((x+y*3)/128)%4];floorCtx.fillRect(x+2,y+2,124,124);floorCtx.strokeStyle='#5e716b';floorCtx.lineWidth=2;floorCtx.strokeRect(x+5,y+5,118,118);for(let n=0;n<9;n++){floorCtx.fillStyle=n%2?'#7b8b83':'#cbd0c8';floorCtx.fillRect(x+12+(n*31)%99,y+15+(n*17)%90,5+(n*7)%29,2);}}
+const cloakFloor=new THREE.CanvasTexture(cloakFloorPattern);cloakFloor.colorSpace=THREE.SRGBColorSpace;cloakFloor.wrapS=cloakFloor.wrapT=THREE.RepeatWrapping;cloakFloor.repeat.set(10,9);
+let detailedBackdrop=false;
+function updateCloakBackdrop(){const enabled=state.item?.engine==='cloak'&&$('cloakBackdrop').checked;if(enabled===detailedBackdrop)return;detailedBackdrop=enabled;wallMat.map=enabled?cloakBackdrop:null;wallMat.color.set(enabled?0xa9b3a7:0x1e252e);wallMat.needsUpdate=true;floorMat.map=enabled?cloakFloor:null;floorMat.needsUpdate=true;}
 const gridParts=[];
 function solid(w,h,d,x,y,z,mat=boxMat,edges=true){const geom=new THREE.BoxGeometry(w,h,d);const o=new THREE.Mesh(geom,mat);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;arena.add(o);if(edges){const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geom),edgeMat);o.add(outline)}return o;}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(42,36),floorMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;arena.add(ground);
@@ -444,6 +457,7 @@ function tick(now){const elapsed=Math.max(0,Math.min(1.0,(now-last)/1000)),dt=Ma
  state.cloak=cloakOptions();
  }else state.cloak=null;
  syncCloakControls();
+ updateCloakBackdrop();
  const rendered=state.cloak&&state.ped&&!renderer.isSoftware?cloakGPU.render(scene,camera,actor,state.cloak):renderer.render(scene,camera);if(cloakGPU?.error&&!state.cloakErrorReported){state.cloakErrorReported=true;state.playing=false;updatePlay();note('Camuflajul GPU nu a putut fi redat. Arena rămâne vizibilă. '+cloakGPU.error,true);}$('time').textContent=state.time.toFixed(2)+'s';$('seek').value=Math.round(state.time*1000);$('coords').textContent='X '+actor.position.x.toFixed(2)+' · Y '+(-actor.position.z).toFixed(2)+' · Z '+actor.position.y.toFixed(2);if(rendered!==false)frames++;if(now-fpsAt>700){$('fps').textContent=Math.round(1000*frames/(now-fpsAt))+' FPS';frames=0;fpsAt=now;}
  requestAnimationFrame(tick);
 }

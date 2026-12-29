@@ -5,10 +5,10 @@ export function createCloakPreview(renderer){
  const colorType=THREE.UnsignedByteType;
  let failed=null;
  const clean=new THREE.WebGLRenderTarget(1,1,{type:colorType,generateMipmaps:false}),original=clean.clone(),shape=clean.clone();
- const uniforms={cleanFrame:{value:clean.texture},originalFrame:{value:original.texture},shapeFrame:{value:shape.texture},resolution:{value:new THREE.Vector2(1,1)}};
+ const uniforms={cleanFrame:{value:clean.texture},originalFrame:{value:original.texture},shapeFrame:{value:shape.texture},resolution:{value:new THREE.Vector2(1,1)},lensCenter:{value:new THREE.Vector2(.5,.5)}};
  for(const [k,v] of Object.entries({...SETTINGS,time:0,amount:0,motion:0,showMask:0}))uniforms[k]={value:v};
  const material=new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false}),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material),post=new THREE.Scene(),cam=new THREE.Camera();post.add(quad);
- const maskCache=new Map(),validatedTargets=new Set(),depth=new THREE.MeshBasicMaterial({colorWrite:false}),bounds=new THREE.Box3(),size=new THREE.Vector2();
+ const maskCache=new Map(),validatedTargets=new Set(),depth=new THREE.MeshBasicMaterial({colorWrite:false}),bounds=new THREE.Box3(),size=new THREE.Vector2(),center=new THREE.Vector3();
  const maskFor=m=>{
   if(maskCache.has(m))return maskCache.get(m);
   const mask=new THREE.ShaderMaterial({side:m.side,alphaTest:m.alphaTest||0,uniforms:{map:{value:m.map},cutoff:{value:m.alphaTest||.01},useMap:{value:m.map?1:0},baseY:{value:0},bodyHeight:{value:1.8}},vertexShader:`
@@ -63,7 +63,7 @@ export function createCloakPreview(renderer){
    renderer.autoClear=true;
    target(original);renderer.clear();renderer.render(scene,camera);
    actor.visible=false;target(clean);renderer.clear();renderer.render(scene,camera);actor.visible=visible;
-   bounds.setFromObject(actor,true);const height=Math.max(.1,bounds.max.y-bounds.min.y);
+   bounds.setFromObject(actor,true);bounds.getCenter(center).project(camera);uniforms.lensCenter.value.set(center.x*.5+.5,center.y*.5+.5);const height=Math.max(.1,bounds.max.y-bounds.min.y);
    const members=new Set();actor.traverse(o=>members.add(o));
    scene.traverse(o=>{
     if(o.isMesh){saved.push([o,o.material]);const replace=m=>{
