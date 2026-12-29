@@ -28,6 +28,7 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   const glass=await page.evaluate(()=>window.testRender({variant:'glass',motion:0,flowTime:0}));
   for(const [name,r] of [['classic',classic],['glass',glass]]){assert.equal(r.error,null);assert.deepEqual(r.errors,[]);assert(r.restored);assert(deviation(r.image)>restError*20);fs.writeFileSync('tests/gpu-'+name+'.png',Buffer.from(r.image.split(',')[1],'base64'));}
   assert.notEqual(classic.image,glass.image,'Reference glass must differ from the preserved Predator version');
+  const glassLater=await page.evaluate(()=>window.testRender({variant:'glass',flowTime:4,motion:0}));assert.equal(glassLater.image,glass.image,'A stationary glass surface must not generate a moving procedural pattern');
   const sweep=await page.evaluate(()=>window.testRender({variant:'glass',mode:'activate',time:.9,flowTime:0}));assert.equal(sweep.error,null);assert.deepEqual(sweep.errors,[]);fs.writeFileSync('tests/gpu-glass-sweep.png',Buffer.from(sweep.image.split(',')[1],'base64'));
   assert.equal(orange(glass.image),0,'Actor albedo must not leak into held glass camouflage');
   assert(glass.targets.some(t=>t.width===128&&t.height===128),'Glass should capture its scene environment');
@@ -41,6 +42,9 @@ const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chr
   const p1=PNG.sync.read(Buffer.from(flat.image.split(',')[1],'base64')).data,p2=PNG.sync.read(Buffer.from(flatClean.split(',')[1],'base64')).data;let readable=0;
   for(let i=0;i<p1.length;i+=4)if(Math.max(Math.abs(p1[i]-p2[i]),Math.abs(p1[i+1]-p2[i+1]),Math.abs(p1[i+2]-p2[i+2]))>=4)readable++;
   console.log('Stationary silhouette pixels on a plain background:',readable);assert.equal(readable,0,'Stationary gray outline must disappear against a plain background');
+  const flatThin=await page.evaluate(()=>window.testRender({variant:'classic',rim:.6,edgeWidth:.45})),flatThick=await page.evaluate(()=>window.testRender({variant:'classic',rim:.6,edgeWidth:3}));
+  const rimPixels=image=>{const p=PNG.sync.read(Buffer.from(image.split(',')[1],'base64')).data;let n=0;for(let i=0;i<p.length;i+=4)if(Math.max(...[0,1,2].map(k=>Math.abs(p[i+k]-p2[i+k])))>=3)n++;return n;};
+  const thinCount=rimPixels(flatThin.image),thickCount=rimPixels(flatThick.image);console.log('Outline pixels · thin/thick:',thinCount,thickCount);assert(thickCount>thinCount*1.5&&thickCount>0,'Outline width must change the actual rim band, not just opacity');
   const mid=(150*400+200)*4;assert(Math.max(...[0,1,2].map(k=>Math.abs(p1[mid+k]-p2[mid+k])))<=2,'Body-wide tint must not replace the clean background');
   for(const forceFail of [1,2,3,4]){
    const r=await page.evaluate(opts=>window.testRender(opts),{reset:true,forceFail});assert.equal(r.error,'Injected render failure');assert(r.restored,'Failed pass left the scene modified');

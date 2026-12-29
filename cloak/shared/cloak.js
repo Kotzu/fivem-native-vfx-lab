@@ -1,6 +1,6 @@
 import {insetGLSL} from './optical-layers.js';
 export const VERSION='optical-cloak-1';
-export const VISUAL_REVISION='predator-7';
+export const VISUAL_REVISION='predator-8';
 export const VARIANTS=Object.freeze({adaptive:0,classic:1,glass:2});
 export function variantIndex(value){return VARIANTS[value]??0;}
 export const SWEEP_DURATION=1.8;
@@ -9,7 +9,7 @@ export const PRESETS=Object.freeze({
  predator:Object.freeze({strength:16,rim:.20,turbulence:.24,dispersion:.04}),
  intense:Object.freeze({strength:22,rim:.28,turbulence:.32,dispersion:.06})
 });
-export const SETTINGS=PRESETS.predator;
+export const SETTINGS=Object.freeze({...PRESETS.predator,edgeWidth:.45});
 export function envelope(t,mode='sequence',from=mode==='deactivate'?1:0){
  const s=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
  if(mode==='hold')return 1;
@@ -45,7 +45,7 @@ uniform samplerCube environmentFrame;
 uniform mat3 viewToWorld;
 uniform mat4 inverseProjection;
 uniform vec2 resolution,lensCenter;
-uniform float time,amount,strength,rim,turbulence,dispersion,motion,showMask,variant;
+uniform float time,amount,strength,rim,turbulence,dispersion,motion,showMask,variant,edgeWidth;
 varying vec2 vUv;
 vec2 flow(vec2 p,float t){
  t*=.12+clamp(motion,0.,1.)*.55;
@@ -73,7 +73,7 @@ void main(){
    float refScale=resolution.y/720.;
    float layers=opticalLayers(vUv,px,refScale);
    float classic=step(.5,variant)*(1.-step(1.5,variant));
-   float shell=1.-insetCoverage(vUv,px*mix(.85,3.5,classic)*refScale);
+   float shell=1.-insetCoverage(vUv,px*edgeWidth*refScale);
    float lensGain=(strength/16.)*(.18+.08*moving);
    vec2 lens=(vUv-lensCenter)*layers*lensGain;
    vec2 bend=lens+(normal*(.36+.20*moving)+wave*turbulence*(.025+.22*moving+.7*transition))*strength*refScale*px;
@@ -85,26 +85,26 @@ void main(){
    float backgroundLuma=dot(glass,vec3(.2126,.7152,.0722));
    float polarity=backgroundLuma<.30?1.:-1.;
    glass+=vec3(polarity*shell*mix(.035,.12,classic))*rim;
-   glass+=vec3(.78,.88,1.)*fresnel*mix(.025,.06,classic)*rim*shimmer*(.8+.2*moving);
+   glass+=vec3(.78,.88,1.)*fresnel*mix(.025,.06,classic)*rim*shimmer*(.8+.2*moving)*shell;
    float signal=mix(.01+.99*max(moving*(2.-moving),transition*.8),1.,classic);
    glass=mix(texture2D(cleanFrame,vUv).rgb,glass,signal);
    if(variant>1.5){
     // Clear refractive shell with actual scene reflections, not clothing colors.
-    vec2 micro=flow(vec2(vUv.x,1.-vUv.y)*resolution*(440./resolution.y)+normal*13.,time*.55);
-    vec3 n=normalize(vec3(normal+micro*(.17+.05*moving),sqrt(max(.025,1.-min(dot(normal,normal),.98)))));
+    // The real mesh normals define the surface; flat bags must stay optically flat.
+    vec3 n=normalize(vec3(normal,sqrt(max(.0025,1.-min(dot(normal,normal),.9975)))));
     vec4 farPoint=inverseProjection*vec4(vUv*2.-1.,1.,1.);
     vec3 incident=normalize(farPoint.xyz/farPoint.w);
     vec3 worldN=normalize(viewToWorld*n),worldEye=normalize(viewToWorld*(-incident));
     vec3 reflection=textureCube(environmentFrame,viewToWorld*reflect(incident,n)).rgb;
-    vec2 thick=(n.xy*1.65+micro*.28)*strength*refScale*px+lens*.42;
+    vec2 thick=n.xy*1.10*strength*refScale*px;
     vec2 refractAt=clamp(vUv+thick,px,1.-px),chromatic=thick*.012;
     vec3 transmitted=vec3(texture2D(cleanFrame,clamp(refractAt+chromatic,px,1.-px)).r,texture2D(cleanFrame,refractAt).g,texture2D(cleanFrame,clamp(refractAt-chromatic,px,1.-px)).b);
     float grazing=pow(1.-clamp(dot(n,-incident),0.,1.),3.);
     float spec=pow(max(0.,dot(reflect(-normalize(vec3(-.4,.8,.45)),worldN),worldEye)),36.);
     spec+=pow(max(0.,dot(reflect(-normalize(vec3(.6,.4,-.6)),worldN),worldEye)),32.)*.35;
-    float seam=1.-insetCoverage(vUv,px*1.05*refScale);
-    glass=mix(transmitted,reflection*1.85,.30+.58*grazing);
-    glass+=vec3(.88,.96,1.)*(spec*.68+grazing*.085+seam*.025)*(0.65+rim*1.75);
+    float seam=1.-insetCoverage(vUv,px*edgeWidth*refScale);
+    glass=mix(transmitted,reflection*1.35,.18+.48*grazing);
+    glass+=vec3(.88,.96,1.)*(spec*.38+seam*.025)*(0.65+rim*1.75);
    }
    float front=amount*1.12-.06;
    float height=shape.b+normal.x*.016+normal.y*.012+dot(wave,vec2(.002,.0015));

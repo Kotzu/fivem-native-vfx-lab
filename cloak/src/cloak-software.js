@@ -26,7 +26,7 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   if(!shape[i]){for(let k=0;k<3;k++)source.data[j+k]=source.data[j+k]*(1-amount)+clean[j+k]*amount;continue;}
   const wave=field(x*720/H,y*720/H,opts.flowTime??opts.time,motion),turb=opts.turbulence??SETTINGS.turbulence;
   const transition=4*amount*(1-amount),noise=.025+.22*motion+.7*transition;
-  const layers=opticalLayersAt(x,y,W,H,shape,H/720),shell=1-insetCoverageAt(x,y,W,H,shape,(classic?3.5:.85)*H/720),gain=(strength/16)*(.18+.08*motion);
+  const layers=opticalLayersAt(x,y,W,H,shape,H/720),shell=1-insetCoverageAt(x,y,W,H,shape,(opts.edgeWidth??SETTINGS.edgeWidth)*H/720),gain=(strength/16)*(.18+.08*motion);
   const dx=(x-centerX)*layers*gain+(nx[i]*(.36+.20*motion)+wave[0]*turb*noise)*strength*(H/720),dy=(y-centerY)*layers*gain-(ny[i]*(.36+.20*motion)+wave[1]*turb*noise)*strength*(H/720);
   const height=(plasma?Math.sin(x*.025*720/H+(opts.flowTime??opts.time)*1.7)*.012:0)+ys[i]+nx[i]*.016+ny[i]*.012+wave[0]*.002+wave[1]*.0015,front=amount*1.12-.06;
   const active=smooth(height-.015,height+.015,front),frontier=(amount>.001&&amount<.999)?Math.pow(Math.max(0,1-Math.abs(height-front)/.015),2):0;
@@ -34,14 +34,14 @@ export function softwareCloak(ctx,background,actorJobs,occluders,opts){
   const luma=Math.pow((.2126*sample(x+dx,y+dy,0)+.7152*sample(x+dx,y+dy,1)+.0722*sample(x+dx,y+dy,2))/255,2.2),polarity=luma<.30?1:-1;
   for(let k=0;k<3;k++){
    const split=1+(k===0?1:k===2?-1:0)*(opts.dispersion??SETTINGS.dispersion)*.10;
-   const linear=Math.pow(sample(x+dx*split,y+dy*split,k)/255,2.2)+polarity*shell*(classic?.12:.035)*rim+[.78,.88,1][k]*fresnel*(classic?.06:.025)*rim*shimmer*(.8+.2*motion);
+   const linear=Math.pow(sample(x+dx*split,y+dy*split,k)/255,2.2)+polarity*shell*(classic?.12:.035)*rim+[.78,.88,1][k]*fresnel*(classic?.06:.025)*rim*shimmer*(.8+.2*motion)*shell;
    const bent=Math.pow(Math.max(0,linear),1/2.2)*255,signal=classic||plasma?1:opticalSignal(motion,amount);
    let refracted=clean[j+k]*(1-signal)+bent*signal;
    if(plasma){
-    const rx=x+(nx[i]*1.65+wave[0]*.15)*strength*H/720,ry=y-(ny[i]*1.65+wave[1]*.15)*strength*H/720;
-    const reflection=sample(centerX+nx[i]*W*.55,H*.65-ny[i]*H*.5,k),reflectionWeight=.30+.58*fresnel;
+    const rx=x+nx[i]*1.10*strength*H/720,ry=y-ny[i]*1.10*strength*H/720;
+    const reflection=sample(centerX+nx[i]*W*.55,H*.65-ny[i]*H*.5,k),reflectionWeight=.18+.48*fresnel;
     const highlight=Math.pow(Math.max(0,nx[i]*-.4+ny[i]*.8+Math.sqrt(Math.max(0,1-nx[i]*nx[i]-ny[i]*ny[i]))*.45),32)*60;
-    refracted=sample(rx,ry,k)*(1-reflectionWeight)+Math.min(255,reflection*1.5)*reflectionWeight+highlight+shell*9+fresnel*12;
+    refracted=sample(rx,ry,k)*(1-reflectionWeight)+Math.min(255,reflection*1.25)*reflectionWeight+highlight*.6+shell*9;
    }
    const sweep=frontier*(plasma?.7:.30),glass=refracted*(1-sweep)+(plasma?[.12,.85,1]:[.75,.90,1])[k]*sweep*255;
    source.data[j+k]=source.data[j+k]*(1-active)+glass*active;

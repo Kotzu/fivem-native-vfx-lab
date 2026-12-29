@@ -324,7 +324,7 @@ $('compare').onchange=async()=>{
  updateDuration();state.time=Math.min(t,state.total);state.playing=playing;updatePlay();
 };
 const cloakItem={id:'optical-cloak-v1',engine:'cloak',playback:'cloak',category:'cloak',version:'v7',title:'Predator Cloak',subtitle:'3 variante · camuflaj optic',tags:['cloak','camuflaj','Predator','invisibility','backpack','weapon']};
-function cloakOptions(){return {time:state.time,flowTime:performance.now()/1000,variant:$('cloakVariant').value,mode:$('cloakHold').checked?'hold':state.cloakMode||'sequence',fromAmount:state.cloakFrom,strength:Number($('cloakStrength').value),turbulence:Number($('cloakFlow').value),rim:Number($('cloakRim').value),dispersion:state.cloakDispersion??SETTINGS.dispersion,showMask:$('cloakMask').checked,motion:state.cloakMotion||0};}
+function cloakOptions(){return {time:state.time,flowTime:performance.now()/1000,variant:$('cloakVariant').value,mode:$('cloakHold').checked?'hold':state.cloakMode||'sequence',fromAmount:state.cloakFrom,strength:Number($('cloakStrength').value),turbulence:Number($('cloakFlow').value),rim:Number($('cloakRim').value),edgeWidth:Number($('cloakEdgeWidth').value),dispersion:state.cloakDispersion??SETTINGS.dispersion,showMask:$('cloakMask').checked,motion:state.cloakMotion||0};}
 function refreshEquipment(){equipment.set($('cloakBag').value,$('cloakWeapon').value,$('cloakTactical').checked);}
 for(const id of ['cloakBag','cloakWeapon','cloakTactical'])$(id).onchange=refreshEquipment;
 $('cloakAttachFile').onchange=async e=>{
@@ -354,11 +354,11 @@ function syncCloakControls(){
 }
 function refreshCloakControls(){
  $('cloakVariantInfo').textContent={adaptive:'Aproape invizibil pe loc. Mișcarea dezvăluie distorsiunea fundalului.',classic:'Varianta anterioară: contur și refracție vizibile inclusiv pe loc.',glass:'Suprafață sticloasă cu reflexii ale scenei, refracție puternică și margini luminoase.'}[$('cloakVariant').value];
- for(const [id,key] of [['cloakStrength','strength'],['cloakFlow','turbulence'],['cloakRim','rim']])$(id+'Value').textContent=Number($(id).value).toFixed(key==='strength'?0:2);
+ for(const [id,key] of [['cloakStrength','strength'],['cloakFlow','turbulence'],['cloakRim','rim'],['cloakEdgeWidth','edgeWidth']])$(id+'Value').textContent=Number($(id).value).toFixed(key==='strength'?0:2);
  for(const b of document.querySelectorAll('[data-cloak-preset]')){const p=PRESETS[b.dataset.cloakPreset],active=Number($('cloakStrength').value)===p.strength&&Number($('cloakFlow').value)===p.turbulence&&Number($('cloakRim').value)===p.rim;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}
 }
 for(const b of document.querySelectorAll('[data-cloak-preset]'))b.onclick=()=>{const p=PRESETS[b.dataset.cloakPreset];$('cloakStrength').value=p.strength;$('cloakFlow').value=p.turbulence;$('cloakRim').value=p.rim;state.cloakDispersion=p.dispersion;refreshCloakControls();};
-for(const id of ['cloakStrength','cloakFlow','cloakRim'])$(id).oninput=refreshCloakControls;
+for(const id of ['cloakStrength','cloakFlow','cloakRim','cloakEdgeWidth'])$(id).oninput=refreshCloakControls;
 $('cloakVariant').onchange=refreshCloakControls;
 const cloakParams=new URLSearchParams(location.search),initialVariant=cloakParams.get('variant')||(cloakParams.get('v')==='predator5'?'classic':'adaptive');if(['adaptive','classic','glass'].includes(initialVariant))$('cloakVariant').value=initialVariant;
 refreshCloakControls();
@@ -415,7 +415,7 @@ $('presetFile').onchange=async e=>{
   if(!entry)throw Error('Preset ID absent from shared catalog');
   if(entry.engine==='trail'){selectTrail(entry);if(window.FiveMFootTrail.PROFILES[c.profile]){$('trailShoe').value=c.profile;state.shoeProfile=c.profile;trail.setProfile(c.profile);refreshShoeDisplay();}return;}
   if(entry.engine!=='cloak'&&(!Array.isArray(c.offset)||c.offset.length!==3||!c.offset.every(Number.isFinite)||!Array.isArray(c.bones)))throw Error('Invalid preset fields');
-  if(entry.engine==='cloak'){loadCloak(entry);const s=c.settings||{};$('cloakVariant').value=['adaptive','classic','glass'].includes(s.variant)?s.variant:c.visualRevision==='predator-5'?'classic':'adaptive';for(const [id,k] of [['cloakStrength','strength'],['cloakFlow','turbulence'],['cloakRim','rim']])if(Number.isFinite(s[k]))$(id).value=s[k];if(Number.isFinite(s.dispersion))state.cloakDispersion=s.dispersion;refreshCloakControls();return;}
+  if(entry.engine==='cloak'){loadCloak(entry);const s=c.settings||{};$('cloakVariant').value=['adaptive','classic','glass'].includes(s.variant)?s.variant:c.visualRevision==='predator-5'?'classic':'adaptive';for(const [id,k] of [['cloakStrength','strength'],['cloakFlow','turbulence'],['cloakRim','rim'],['cloakEdgeWidth','edgeWidth']])if(Number.isFinite(s[k]))$(id).value=s[k];if(Number.isFinite(s.dispersion))state.cloakDispersion=s.dispersion;refreshCloakControls();return;}
   await loadEffect(entry);state.playing=false;state.time=0;
   let id='root',ids=c.bones.filter(x=>x!==null);
   if(ids.length===1)id=String(ids[0]);else if(ids.length===2&&ids.includes(18905)&&ids.includes(57005))id='bothHands';else if(ids.length===2&&ids.includes(14201)&&ids.includes(52301))id='bothFeet';else if(ids.length===2&&ids.includes(61163)&&ids.includes(28252))id='bothForearms';else if(ids.length)throw Error('This bone pair is not supported by the browser selector');

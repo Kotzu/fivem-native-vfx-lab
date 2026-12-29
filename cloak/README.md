@@ -80,3 +80,13 @@ The CPU fallback approximates reflection from the clean 2D frame and flat triang
 `?variant=adaptive|classic|glass` selects an initial variant. `?light=day|studio|night` selects initial lighting; a direct glass preview can use `?effect=optical-cloak-v1&variant=glass&light=day`. The earlier `v=predator5` link selects Classic if no variant is supplied. Exported presets retain `settings.variant` under visual revision `predator-7`; importing a V5 preset without this field selects Classic and a V6 preset selects Adaptive.
 
 Checks cover distinct renders of all three variants, switching back to identical adaptive output in a fixed scene, bounded RGBA8 capture targets, rollback during cube/mask/post failures including XR restoration, glass rendering after context restoration, selection in exported settings, unchanged active state while switching, and glass initialization on a mobile viewport.
+
+## V8 — clean surfaces and physically thinner outlines
+
+The glass surface now uses the mesh's view normals directly. Its high-frequency normal perturbation, procedural ripple offset and nested silhouette-lens offset have been removed from the glass branch. Flat accessory faces therefore keep a smooth, planar optical response instead of showing the repeated rings/cells seen on the test backpack. Scene reflections remain, with lower reflection gain and reduced specular intensity. The continuous additive grazing glow has also been removed.
+
+All three variants default to an actual .45-reference-pixel inner outline width, replacing the adaptive .85, classic 3.5 and glass 1.05 widths. Outline contrast is not used as a substitute for reducing stroke thickness. The movement reveal and activation timing are unchanged. Classic remains the permanently visible refraction variant and Adaptive remains nearly invisible at rest; both remain selectable.
+
+Exports carry `visualRevision: predator-8`. A fixed scene and camera must produce identical held-glass images at different flow times, preventing the previous animated surface pattern from returning. The software fallback also removes procedural glass offsets and uses the narrower outline width.
+
+The Grosime contur control adjusts `settings.edgeWidth` independently of Intensitate contur (`rim`). Its default is .45 reference pixels; presets retain a manually chosen width. Additive grazing highlights in the Predator branches are restricted to this same inner edge band so they cannot broaden it into a halo. Import/export keeps the chosen width. GPU checks compare the occupied contour pixels at .45 versus 3 reference pixels with unchanged intensity to verify that this is a real width adjustment.
