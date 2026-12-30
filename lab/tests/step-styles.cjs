@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const packaged=path.resolve(__dirname,'../fivemro_native_vfx_tester/ember');
 const root=fs.existsSync(packaged)?packaged:path.resolve(__dirname,'../../native-tester/fivemro_native_vfx_tester/ember');
 const core=require(root+'/trail-core.js'),styles=require(root+'/styles.js'),m=core.math;
-assert.deepEqual(Object.keys(styles.TYPES),['ember','blood','mud','wet','poison','smoke','gold']);
+assert.deepEqual(Object.keys(styles.TYPES),['ember','blood','mud','wet','poison','smoke','gold','kinetic']);
 for(const kind of Object.keys(styles.TYPES))for(const profile of Object.keys(core.PROFILES))for(const side of ['L','R']){
  const trail=new core.Trail({profileEnabled:true,...styles.options(kind)});
  assert(trail.observe(side,{hit:true,pos:[0,0,0],normal:[0,-.12,.99277],forward:[0,1,.12],height:.03,moving:true,profile},0));
@@ -24,4 +24,4 @@ for(const kind of Object.keys(styles.TYPES))for(const profile of Object.keys(cor
  }
  assert.equal(trail.frame(styles.TYPES[kind].life+.01).length,0);
 }
-console.log('PASS seven footstep types, six soles, both feet, fade, texture references, bounded particles and finite geometry');
+console.log('PASS eight footstep types, six soles, both feet, fade, texture references, bounded particles and finite geometry');

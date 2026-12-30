@@ -18,11 +18,12 @@ function options(){
   const trail=selected.category==='trail',cloak=selected.engine==='predator';
   $('controls').hidden=trail||cloak;$('trailTip').hidden=!trail;$('trailProfile').hidden=selected.version!=='v3'&&!selected.style;
   $('predatorControls').hidden=!cloak;
+  $('trailInfo').textContent=selected.style==='kinetic'?'Micro-aură auriu-cyan pe umeri și brațe, ceață la glezne și urme anatomice. Play & hide, apoi mergi. Contur aproximat pe oase.':'Trail follows both feet while walking. The last 10 steps fade naturally. Use Play & hide, then move.';
   $('presetIO').hidden=cloak;
   $('play').textContent=cloak?'Activează':'▶ Play';$('playHide').textContent=cloak?'Activează și închide':'Play & hide';$('stop').textContent=cloak?'Dezactivează':'■ Stop';
   $('detectedShoe').hidden=selected.version!=='v3'&&!selected.style;
   $('play').disabled=false;$('playHide').disabled=false;
-  $('nativeState').textContent=cloak?'NATIVE · alpha + PTFX':trail?'NATIVE · foot contact':selected.clip?'NATIVE · 60 Hz timeline':'NATIVE · procedural';
+  $('nativeState').textContent=cloak?'NATIVE · alpha + PTFX':selected.style==='kinetic'?'NATIVE · bones + footsteps':trail?'NATIVE · foot contact':selected.clip?'NATIVE · 60 Hz timeline':'NATIVE · procedural';
   $('nativeState').style.color='#83f5a8';
   $('phaseRow').hidden=trail||selected.rules?.length!==2;
   $('spreadRow').hidden=trail||selected.category!=='blink'||$('bone').value!=='body'||selected.rules?.length!==2;

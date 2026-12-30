@@ -21,6 +21,10 @@ const server=http.createServer((req,res)=>{
    };
   });
   await page.goto('http://127.0.0.1:'+server.address().port+'/html/index.html');
+  await page.getByRole('button',{name:'Kinetic Resonance · Drift + Ground',exact:true}).click();
+  assert((await page.locator('#trailInfo').textContent()).includes('glezne'));
+  await page.getByRole('button',{name:'Play & hide',exact:true}).click();
+  assert.equal((await page.evaluate(()=>calls.at(-1).data)).id,'kinetic-resonance-v1');
   await page.getByRole('button',{name:'Ember Steps V3',exact:true}).click();
   assert.equal(await page.locator('#profile').inputValue(),'auto');
   await page.getByRole('button',{name:'Play & hide',exact:true}).click();

@@ -2,6 +2,7 @@
 "use strict";
 (function(){
  const core=globalThis.FiveMFootTrail,peel=new globalThis.FiveMBloodPeel.Peel(globalThis.FiveMFootTrail);
+ const kinetic=globalThis.FiveMKinetic?new globalThis.FiveMKinetic.Aura(core):null;
  let trail=new core.Trail({adaptiveWalk:true,profileEnabled:true});const dict="fivemro_lab_ember";
  const shoes=globalThis.EmberAutoShoe,styles=globalThis.FiveMFootStyles,cache=new Map(),textureCache=new Map();let txd;
  let surface='ember',labVariant='v3',labProfile='auto',activeProfile='neutral',activeShoe=null,profileSource='unknown',nextShoeCheck=0,shoeLabel='';
@@ -10,7 +11,7 @@
  let enabled=false,ready=false,debug=false,nextDebug=0,debugCount={L:0,R:0},debugHeight={L:null,R:null},lastProbe=-Infinity,lastPed=0,lastPosition=null,lastTimer=0,tickId;
  const vec=v=>[Number(v[0]),Number(v[1]),Number(v[2])];
  const now=()=>GetGameTimer()/1000;
- function reset(){trail.clear();peel.clear();nextShoeCheck=0;pending.L=pending.R=null;lastProbe=-Infinity;lastPosition=null;}
+ function reset(){trail.clear();peel.clear();kinetic?.clear();nextShoeCheck=0;pending.L=pending.R=null;lastProbe=-Infinity;lastPosition=null;}
  function toggle(value){enabled=!!value;reset();console.log("[VFXLab Steps / "+surface+"] "+(enabled?"enabled":"disabled"));}
  function shoeKey(ped){
   const model=GetEntityModel(ped),texture=GetPedTextureVariation(ped,6),globalDrawable=GetPedDrawableVariation(ped,6);
@@ -66,7 +67,7 @@
   if(t-q.time>.3||!moving||ped!==q.ped)return;
   const frame=core.contactFrame(q.ankle,q.toe,vec(result[2]),vec(result[3]),q.forward);
   debugHeight[side]=frame.height;
-  if(trail.observe(side,{...frame,hit:true,moving:true,speed:q.speed,toe:q.toe,profile:q.profile},q.time)){debugCount[side]++;if(surface==='blood')peel.plant(trail.prints[0],q.toe,q.time);}
+  if(trail.observe(side,{...frame,hit:true,moving:true,speed:q.speed,toe:q.toe,profile:q.profile},q.time)){debugCount[side]++;if(surface==='blood')peel.plant(trail.prints[0],q.toe,q.time);if(surface==='kinetic')kinetic.plant(trail.prints[0]);}
  }
  function probe(ped,side,t){
   if(pending[side])return;
@@ -92,6 +93,11 @@
   if(!ped||!DoesEntityExist(ped)||IsEntityDead(ped)){reset();return;}
   const pos=vec(GetEntityCoords(ped,false));if(labVariant==='v3')refreshShoe(ped,t);
   if(lastPosition&&core.math.length(core.math.sub(pos,lastPosition))>4)reset();lastPosition=pos;
+  if(surface==='kinetic'){
+   const points={};
+   if(!IsPedInAnyVehicle(ped,false)&&!IsPedSwimming(ped))for(const [key,[id]] of Object.entries(globalThis.FiveMKinetic.BONES))if(GetPedBoneIndex(ped,id)>=0)points[key]=vec(GetPedBoneCoords(ped,id,0,0,0));
+   kinetic.sample(t,points,vec(GetEntityForwardVector(ped)));
+  }
   const moving=GetEntitySpeed(ped)>.45&&!IsPedInAnyVehicle(ped,false)&&!IsPedRagdoll(ped)&&!IsPedSwimming(ped)&&!IsPedFalling(ped)&&!IsPedJumping(ped)&&!IsEntityInAir(ped);
   if(!moving){pending.L=pending.R=null;trail.resetFeet();}
   else{
@@ -117,6 +123,7 @@
   airborne.sort((a,b)=>core.math.length(core.math.sub(b.center,eye))-core.math.length(core.math.sub(a.center,eye)));
   for(const e of airborne)drawQuad(core.billboard(e,eye),core.BILLBOARD_UV,e.texture,e.alpha,e.tint);
   if(surface==='blood')for(const g of peel.frame(t,eye))drawQuad(g.quad,g.uv,g.texture,g.alpha,g.tint);
+  if(surface==='kinetic')for(const g of kinetic.frame(t,eye))drawQuad(g.quad,g.uv,g.texture,g.alpha,g.tint);
  }
  init();tickId=setTick(update);
  RegisterCommand('vfxemberinspect',()=>{
@@ -125,6 +132,7 @@
  },false);
  function setLabVariant(variant,profile='auto',kind='ember'){
   if(!styles.valid(kind)||!['v1','v2','v2.2','v3'].includes(variant))return false;
+  if(kind==='kinetic'&&!kinetic){console.error('[VFXLab] Kinetic graph not loaded. Server console: stop, refresh, ensure fivemro_native_vfx_tester.');return false;}
   surface=kind;
   labVariant=variant;labProfile=Object.prototype.hasOwnProperty.call(core.PROFILES,profile)?profile:'auto';
   const dim=variant==='v2.2'?{width:.3078,length:.4698}:{};

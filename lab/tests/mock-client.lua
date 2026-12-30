@@ -57,7 +57,7 @@ for id,e in pairs(VFX_CATALOG)do
  else assert(result.ok and trailState[e.resource]==true,id);assert(lastSurface==(e.style or 'ember'));assert(lastVariant==(e.style and 'v3' or e.version))end
  total=total+1
 end
-assert(total==29)
+assert(total==30)
 assert(invoke('play',{id='predator-native-v1',cloakProfile='ghost'}).ok and lastCloakProfile=='ghost')
 commands.vfxstop();assert(not predatorActive)
 source=65535;net['fivemro_vfxlab:open']('predator-native-v1');assert(invoke('ready').selectedEffect=='predator-native-v1')
@@ -66,4 +66,4 @@ assert(invoke('play',{id='void-v6',bone='body',hide=true}).ok)
 assert(not focus and worldActive);commands.vfxstop();assert(not worldActive)
 for _,on in pairs(trailState)do assert(on==false)end
 handlers.onResourceStop('fivemro_native_vfx_tester')
-print('PASS: 29 native catalog entries, Predator profiles/Stop/menu selection, world and trail routing, stop and focus cleanup')
+print('PASS: 30 native catalog entries, Predator profiles/Stop/menu selection, world and trail routing, stop and focus cleanup')

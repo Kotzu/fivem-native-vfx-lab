@@ -28,9 +28,9 @@ const ctx=vm.createContext({console,GetEntityModel:()=>model,GetPedDrawableVaria
  CreateRuntimeTxd:()=>123,CreateRuntimeTextureFromImage:(_d,_n,file)=>{assert(fs.existsSync(path.join(root,'..',file)));textureLoads.push(file);return 456;},
  DrawTexturedPoly:(...a)=>{assert(a.slice(0,9).every(Number.isFinite));frame.push(a);},
  setTick:fn=>{hook=fn;return 5;},clearTick(){},RegisterCommand:(n,fn)=>commands[n]=fn,exports:exp,on:(_n,fn)=>stopHook=fn,GetCurrentResourceName:()=>'resource',SendNUIMessage:m=>messages.push(m)});
-for(const n of ['trail-core.js','styles.js','blood-peel.js','auto-shoe.js','client.js'])vm.runInContext(fs.readFileSync(path.join(root,n),'utf8'),ctx);
+for(const n of ['trail-core.js','styles.js','kinetic.js','blood-peel.js','auto-shoe.js','client.js'])vm.runInContext(fs.readFileSync(path.join(root,n),'utf8'),ctx);
 assert.equal(textureLoads.length,16,'only Ember profile textures load at startup');
-function advance(seconds){let seen=new Set();for(let i=0;i<Math.ceil(seconds*60);i++){time+=1/60;frame=[];hook();assert(frame.length<=160);for(const a of frame)seen.add(a[14]);}return seen;}
+function advance(seconds,limit=160){let seen=new Set();for(let i=0;i<Math.ceil(seconds*60);i++){time+=1/60;frame=[];hook();assert(frame.length<=limit);for(const a of frame)seen.add(a[14]);}return seen;}
 assert(api.emberPlay('v3','auto'));
 assert(advance(3).has('ember-combat-heat'));assert.equal(api.emberStatus().profile,'combat');assert.equal(metadataCalls,1);
 drawable=11;metadata={valid:true,label:'Brown Oxfords'};
@@ -64,6 +64,9 @@ for(const kind of ['blood','mud','wet','poison','smoke','gold']){
 }
 assert(!api.emberPlay('v3','auto','bad'));
 assert(textureLoads.length<42,'HD surface textures load only when drawn');
+const beforeKinetic=textureLoads.length;assert(api.emberPlay('v3','auto','kinetic'));const combo=advance(3,320);
+assert([...combo].some(n=>n.startsWith('kinetic-sport-')));for(const n of ['kr-filament','kr-mist','kr-spark','kr-contact'])assert(combo.has(n),n);
+assert(textureLoads.length-beforeKinetic<=16);api.emberStop();advance(.1);assert.equal(frame.length,0);
 assert(!api.emberPlay('bad','auto'));stopHook('resource');advance(.1);assert.equal(frame.length,0);
 assert.deepEqual(Object.keys(commands),['vfxemberinspect']);
 console.log('PASS automatic footwear metadata, drawable/texture/collection/model changes, retry, all four Ember versions, fade/teleport/stop; no external resource, mapping or account state.');

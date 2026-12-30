@@ -122,44 +122,45 @@ def refined_transfer(profile,kind,variant,seed):
     pixels=np.dstack([rgb,np.clip(alpha,0,1)*255]).astype(np.uint8)
     Image.fromarray(pixels).save(out/f'{kind}-{profile}-{variant}.png',optimize=True)
 
-for pi,profile in enumerate(['neutral','sport','combat','work','formal','barefoot']):
-    for ki,kind in enumerate(['blood','mud','wet','poison','smoke','gold']):
-        for variant in [0,1]:refined_transfer(profile,kind,variant,5911+pi*151+ki*37+variant*13)
+if __name__=='__main__':
+    for pi,profile in enumerate(['neutral','sport','combat','work','formal','barefoot']):
+        for ki,kind in enumerate(['blood','mud','wet','poison','smoke','gold']):
+            for variant in [0,1]:refined_transfer(profile,kind,variant,5911+pi*151+ki*37+variant*13)
 
-# Original soft smoke, viscous bubble and gilded flake sprites.
-N=128;yy,xx=np.mgrid[-1:1:complex(N),-1:1:complex(N)];rr=np.hypot(xx,yy)
-rng=np.random.default_rng(907)
-cloud=np.asarray(Image.fromarray(rng.integers(0,256,(12,12),dtype=np.uint8)).resize((N,N),Image.Resampling.BICUBIC),float)/255
-for name in ['rp-smoke','rp-slime-bubble','rp-gold-flake']:
-    if name=='rp-smoke':
-        alpha=np.clip(1-rr,0,1)**1.55*(.45+.55*cloud);rgb=np.stack([103+22*cloud,108+22*cloud,114+22*cloud],axis=-1)
-    elif name=='rp-slime-bubble':
-        alpha=np.clip(np.exp(-((rr-.58)/.065)**2)*.56+np.exp(-rr*rr*4)*.10+np.exp(-((xx+.2)**2+(yy+.22)**2)/.008)*.5,0,1)
-        rgb=np.stack([30+50*cloud,174+75*cloud,35+52*cloud],axis=-1)
-    else:
-        diamond=np.clip(1-(np.abs(xx)*1.5+np.abs(yy)*.85),0,1)
-        alpha=np.clip(diamond*2,0,1)**1.3
-        rgb=np.stack([245+10*cloud,176+67*cloud,46+100*cloud],axis=-1)
-    rgba=np.dstack([rgb,alpha*255]).astype(np.uint8);rgba[rgba[:,:,3]<2]=0
-    Image.fromarray(rgba).save(out/(name+'.png'),optimize=True)
+    # Original soft smoke, viscous bubble and gilded flake sprites.
+    N=128;yy,xx=np.mgrid[-1:1:complex(N),-1:1:complex(N)];rr=np.hypot(xx,yy)
+    rng=np.random.default_rng(907)
+    cloud=np.asarray(Image.fromarray(rng.integers(0,256,(12,12),dtype=np.uint8)).resize((N,N),Image.Resampling.BICUBIC),float)/255
+    for name in ['rp-smoke','rp-slime-bubble','rp-gold-flake']:
+        if name=='rp-smoke':
+            alpha=np.clip(1-rr,0,1)**1.55*(.45+.55*cloud);rgb=np.stack([103+22*cloud,108+22*cloud,114+22*cloud],axis=-1)
+        elif name=='rp-slime-bubble':
+            alpha=np.clip(np.exp(-((rr-.58)/.065)**2)*.56+np.exp(-rr*rr*4)*.10+np.exp(-((xx+.2)**2+(yy+.22)**2)/.008)*.5,0,1)
+            rgb=np.stack([30+50*cloud,174+75*cloud,35+52*cloud],axis=-1)
+        else:
+            diamond=np.clip(1-(np.abs(xx)*1.5+np.abs(yy)*.85),0,1)
+            alpha=np.clip(diamond*2,0,1)**1.3
+            rgb=np.stack([245+10*cloud,176+67*cloud,46+100*cloud],axis=-1)
+        rgba=np.dstack([rgb,alpha*255]).astype(np.uint8);rgba[rgba[:,:,3]<2]=0
+        Image.fromarray(rgba).save(out/(name+'.png'),optimize=True)
 
-# Soft-edged blood/tissue film and irregular residue fragments for the lift phase.
-sy,sx=np.mgrid[0:1:complex(256),-1:1:complex(128)]
-film=np.clip(1-np.abs(sx),0,1)**1.4*(.78+.22*np.sin(sy*22+sx*2)**2)
-vein=np.exp(-((sx-.23*np.sin(sy*8))/.10)**2)
-rgba=np.dstack([124+43*vein,17+39*vein,24+28*vein,film*220]).astype(np.uint8)
-Image.fromarray(rgba).save(out/'rp-blood-film.png',optimize=True)
-fragment=np.clip(1-((sx+.12*np.sin(sy*9))**2+(sy*2-1)**2),0,1)**.7
-skin=np.exp(-((sx+.15)**2+(sy-.42)**2)/.08)
-rgba=np.dstack([125+65*skin,24+83*skin,29+54*skin,fragment*230]).astype(np.uint8)
-Image.fromarray(rgba).save(out/'rp-blood-fragment.png',optimize=True)
+    # Soft-edged blood/tissue film and irregular residue fragments for the lift phase.
+    sy,sx=np.mgrid[0:1:complex(256),-1:1:complex(128)]
+    film=np.clip(1-np.abs(sx),0,1)**1.4*(.78+.22*np.sin(sy*22+sx*2)**2)
+    vein=np.exp(-((sx-.23*np.sin(sy*8))/.10)**2)
+    rgba=np.dstack([124+43*vein,17+39*vein,24+28*vein,film*220]).astype(np.uint8)
+    Image.fromarray(rgba).save(out/'rp-blood-film.png',optimize=True)
+    fragment=np.clip(1-((sx+.12*np.sin(sy*9))**2+(sy*2-1)**2),0,1)**.7
+    skin=np.exp(-((sx+.15)**2+(sy-.42)**2)/.08)
+    rgba=np.dstack([125+65*skin,24+83*skin,29+54*skin,fragment*230]).astype(np.uint8)
+    Image.fromarray(rgba).save(out/'rp-blood-fragment.png',optimize=True)
 
-# Keep the actual resource runnable directly from the repository as well as ZIP.
-native=root.parent/'native-tester/fivemro_native_vfx_tester/ember'
-for directory in [out,native/'assets']:
-    for old in directory.glob('snow-*.png'):old.unlink()
-for p in out.glob('*.png'):shutil.copyfile(p,native/'assets'/p.name)
-shutil.copyfile(root/'styles.js',native/'styles.js')
-shutil.copyfile(root/'blood-peel.js',native/'blood-peel.js')
-shutil.copyfile(root/'v3/trail-core.js',native/'trail-core.js')
-print('72 refined surface marks, five sprites and shared native modules written.')
+    # Keep the actual resource runnable directly from the repository as well as ZIP.
+    native=root.parent/'native-tester/fivemro_native_vfx_tester/ember'
+    for directory in [out,native/'assets']:
+        for old in directory.glob('snow-*.png'):old.unlink()
+    for p in out.glob('*.png'):shutil.copyfile(p,native/'assets'/p.name)
+    shutil.copyfile(root/'styles.js',native/'styles.js')
+    shutil.copyfile(root/'blood-peel.js',native/'blood-peel.js')
+    shutil.copyfile(root/'v3/trail-core.js',native/'trail-core.js')
+    print('72 refined surface marks, five sprites and shared native modules written.')

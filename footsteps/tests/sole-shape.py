@@ -21,7 +21,7 @@ def metrics(image):
 
 if __name__=='__main__':
     cases=0
-    for kind in ['blood','mud','wet','poison','smoke','gold','ember']:
+    for kind in ['blood','mud','wet','poison','smoke','gold','kinetic','ember']:
         for profile in profiles:
             for variation in ([0] if kind=='ember' else [0,1]):
                 path=root/'v3/assets'/f'ember-{profile}-scorch.png' if kind=='ember' else root/'styles-assets'/f'{kind}-{profile}-{variation}.png'

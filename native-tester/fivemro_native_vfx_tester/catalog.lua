@@ -1,4 +1,5 @@
 VFX_CATALOG = {
+  ['kinetic-resonance-v1']={id='kinetic-resonance-v1',label='Kinetic Resonance · Drift + Ground',version='v1',style='kinetic',category='trail',engine='trail',resource='fivemro_native_vfx_tester',bone='body'},
   ['predator-native-v1']={id='predator-native-v1',label='Predator · Native cloak',version='v1',category='cloak',engine='predator',bone='body'},
   ["void-v7-world"]={["id"]="void-v7-world",["label"]="Void Blink V7 · Native world space",["version"]="v7",["category"]="blink",["engine"]="world",["bone"]="body"},
   ["ember-steps-v3"]={["id"]="ember-steps-v3",["label"]="Ember Steps V3",["version"]="v3",["resource"]="fivemro_native_vfx_tester",["category"]="trail",["engine"]="trail",["bone"]="body"},
