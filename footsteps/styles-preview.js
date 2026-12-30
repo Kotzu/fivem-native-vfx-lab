@@ -40,10 +40,11 @@ export function createTrailPreview(THREE,core,group,styles=globalThis.FiveMFootS
   if(!enabled)return;
   for(const side of ['L','R']){
    const p=foot(side);if(!p)continue;
-   const tip=toe?.(side)||p;
+   const toeBone=toe?.(side),tip=toeBone||p;
    if(!moving){if(variant==='blood')peel.sample(side,toGame(tip),now);continue;}
-   const stance=(side==='L'?1:-1)*Math.sin(phase)>=0,projected=p.clone();projected.y=0;
-   const planted=trail.observe(side,{hit:Math.abs(projected.x)<=16&&Math.abs(projected.z)<=13,pos:toGame(projected),normal:[0,0,1],forward:toGame(forward),height:stance?.035:.24,moving:true},now);
+   const stance=(side==='L'?1:-1)*Math.sin(phase)>=0,projected=tip.clone();projected.y=0;
+   const contact=toeBone?core.contactFrame(toGame(p),toGame(tip),toGame(projected),[0,0,1],toGame(forward)):{pos:toGame(projected),normal:[0,0,1],forward:toGame(forward)};
+   const planted=trail.observe(side,{...contact,hit:Math.abs(contact.pos[0])<=16&&Math.abs(contact.pos[1])<=13,height:stance?.035:.24,moving:true},now);
    if(variant==='blood'){if(planted)peel.plant(trail.prints[0],toGame(tip),now);peel.sample(side,toGame(tip),now);}
   }
   if(!moving)trail.resetFeet();

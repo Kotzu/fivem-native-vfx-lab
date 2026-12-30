@@ -10,9 +10,9 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({acceptDownloads:true});const pending=page.waitForEvent('download');
-  await page.goto('http://127.0.0.1:'+server.address().port+'/lab/download-v3.3.html');
-  const download=await pending;assert.equal(download.suggestedFilename(),'fivemro-native-vfx-lab-v3.3.zip');
-  const data=fs.readFileSync(await download.path()),meta=JSON.parse(fs.readFileSync(path.join(root,'lab/download-v3.3.json')));
+  await page.goto('http://127.0.0.1:'+server.address().port+'/lab/download-v3.4.html');
+  const download=await pending;assert.equal(download.suggestedFilename(),'fivemro-native-vfx-lab-v3.4.zip');
+  const data=fs.readFileSync(await download.path()),meta=JSON.parse(fs.readFileSync(path.join(root,'lab/download-v3.4.json')));
   assert.equal(data.length,meta.size);assert.equal(crypto.createHash('sha256').update(data).digest('hex'),meta.sha256);
   console.log('PASS browser download delivers the exact validated FiveM ZIP');
  }finally{await browser.close();server.close();}

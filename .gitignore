@@ -7,3 +7,6 @@ test-results/
 
 # Full 3.3 release is built locally; public delivery uses verified static parts.
 lab/fivemro-native-vfx-lab-v3.3.zip
+
+# Full 3.4 release; public download reassembles verified static parts.
+lab/fivemro-native-vfx-lab-v3.4.zip

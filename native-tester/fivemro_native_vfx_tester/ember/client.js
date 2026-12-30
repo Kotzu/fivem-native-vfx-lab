@@ -64,15 +64,9 @@
   pending[side]=null;
   if(status!==2||!result[1]){trail.observe(side,{hit:false,speed:q.speed},t);return;}
   if(t-q.time>.3||!moving||ped!==q.ped)return;
-  const pos=vec(result[2]),normal=vec(result[3]);
-  const height=q.toe[2]-pos[2];
-  // Actual toe direction projected onto surface; center slightly behind toe.
-  const forward=core.math.unit([q.toe[0]-q.ankle[0],q.toe[1]-q.ankle[1],0]);
-  const f=core.math.length(forward)>.5?forward:q.forward;
-  const tangent=core.math.unit(core.math.sub(f,core.math.mul(normal,core.math.dot(f,normal))));
-  const center=core.math.sub(pos,core.math.mul(tangent,.09));
-  debugHeight[side]=height;
-  if(trail.observe(side,{hit:true,pos:center,normal,forward:f,height,moving:true,speed:q.speed,toe:q.toe,profile:q.profile},q.time)){debugCount[side]++;if(surface==='blood')peel.plant(trail.prints[0],q.toe,q.time);}
+  const frame=core.contactFrame(q.ankle,q.toe,vec(result[2]),vec(result[3]),q.forward);
+  debugHeight[side]=frame.height;
+  if(trail.observe(side,{...frame,hit:true,moving:true,speed:q.speed,toe:q.toe,profile:q.profile},q.time)){debugCount[side]++;if(surface==='blood')peel.plant(trail.prints[0],q.toe,q.time);}
  }
  function probe(ped,side,t){
   if(pending[side])return;

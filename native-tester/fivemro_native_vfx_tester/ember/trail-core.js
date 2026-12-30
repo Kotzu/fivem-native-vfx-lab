@@ -4,6 +4,13 @@
  const CONFIG=Object.freeze({limit:10,life:7.2,fadeTail:2.4,width:.38,length:.58,plant:.105,lift:.185,minInterval:.135,minDistance:.23,offset:.014});
  const PROFILES=Object.freeze({neutral:Object.freeze({label:'Talpă neutră · necunoscută',width:.29,length:.46,heat:'ember-formal-heat',scorch:'ember-formal-scorch'}),sport:Object.freeze({label:'Sport · original',width:.3078,length:.4698,heat:'ember-heat-v2',scorch:'ember-scorch-v2'}),combat:Object.freeze({label:'Bocanc tactic',width:.338,length:.492,heat:'ember-combat-heat',scorch:'ember-combat-scorch'}),work:Object.freeze({label:'Bocanc de lucru',width:.325,length:.485,heat:'ember-work-heat',scorch:'ember-work-scorch'}),formal:Object.freeze({label:'Pantof elegant',width:.278,length:.452,heat:'ember-formal-heat',scorch:'ember-formal-scorch'}),barefoot:Object.freeze({label:'Desculț',width:.268,length:.445,heat:'ember-barefoot-heat',scorch:'ember-barefoot-scorch'})});
  const clamp=(v,l=0,h=1)=>Math.min(h,Math.max(l,v)),add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],length=a=>Math.hypot(...a),unit=a=>length(a)>1e-6?mul(a,1/length(a)):[0,0,0],smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a));return t*t*(3-2*t)},vec=x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);
+ // Anchor both renderers to the toe ray hit, using the foot's own ground heading.
+ function contactFrame(ankle,toe,hit,normal,fallbackForward){
+  const heading=unit([toe[0]-ankle[0],toe[1]-ankle[1],0]);
+  const forward=length(heading)>.5?heading:fallbackForward;
+  const tangent=unit(sub(forward,mul(normal,dot(forward,normal))));
+  return {pos:sub(hit,mul(tangent,.09)),normal,forward,height:toe[2]-hit[2]};
+ }
  function slot(){return {armed:true,last:null,lastTime:-Infinity,prev:null,heights:[],swing:false};}
  class Trail{
   constructor(opts={}){this.cfg=Object.assign({},CONFIG,opts,{limit:CONFIG.limit});this.profile='sport';this.clear();}
@@ -106,5 +113,5 @@
   const a=mul(add(mul(r,c),mul(up,s)),p.width/2),b=mul(add(mul(up,c),mul(r,-s)),p.height/2);
   return [sub(sub(p.center,a),b),sub(add(p.center,a),b),add(add(p.center,a),b),add(sub(p.center,a),b)];
  }
- return Object.freeze({CONFIG,PROFILES,EMISSION,BILLBOARD_UV,emissions,billboard,Trail,quad,uv,math:{clamp,add,sub,mul,dot,cross,length,unit,smooth}});
+ return Object.freeze({CONFIG,PROFILES,EMISSION,BILLBOARD_UV,emissions,billboard,Trail,quad,uv,contactFrame,math:{clamp,add,sub,mul,dot,cross,length,unit,smooth}});
 });

@@ -14,6 +14,7 @@ const server=http.createServer((req,res)=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
   try{
     const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
+    await page.addInitScript(()=>Object.defineProperty(window,'devicePixelRatio',{get:()=>.55}));
     page.on('pageerror',e=>errors.push(e.message));
     await page.route(/freemode_(male|female)\.glb$/,r=>r.fulfill({body:fs.readFileSync(path.join(__dirname,r.request().url().includes('female')?'female.glb':'male.glb')),contentType:'model/gltf-binary',headers:{'access-control-allow-origin':'*'}}));
     for(const entry of ['devkit','devkit-cloak']){
@@ -25,7 +26,14 @@ const server=http.createServer((req,res)=>{
         const proto=FiveMFootTrail.Trail.prototype,original=proto.observe;
         proto.observe=function(side,sample,now){
           const result=original.call(this,side,sample,now);
-          if(result)window.__contacts.push({...this.frame(now)[0]});
+          if(result){
+            const m=FiveMFootTrail.math,bone=name=>[...__devkit.state.bones.values()].find(b=>b.name===name).o;
+            const point=b=>{const p=b.getWorldPosition(b.position.clone());return [p.x,-p.z,p.y];};
+            const a=point(bone('SKEL_'+side+'_Foot')),toe=point(bone('SKEL_'+side+'_Toe0'));
+            const forward=m.unit([toe[0]-a[0],toe[1]-a[1],0]),expected=[toe[0]-forward[0]*.09,toe[1]-forward[1]*.09,0];
+            const print=this.frame(now)[0];
+            window.__contacts.push({...print,offset:m.length(m.sub(print.pos,expected)),headingDot:m.dot(print.forward,forward)});
+          }
           return result;
         };
       });
@@ -62,6 +70,8 @@ const server=http.createServer((req,res)=>{
           });
           assert(results.length>=2,`${entry}/${sex}/${profile}: both rendered feet`);
           assert.deepEqual(new Set(results.map(r=>r.side)),new Set(['L','R']));
+          const alignment=await page.evaluate(()=>__contacts.map(p=>({offset:p.offset,headingDot:p.headingDot})));
+          assert(alignment.every(p=>p.offset<.001&&p.headingDot>.99999),`${entry}/${sex}/${profile}: contact follows actual toe and ankle bones`);
           for(const result of results){assert(result.medial>0);assert(result.forward>0);assert.equal(result.profile,profile);assert.equal(result.flipY,false);}
         }
       }
