@@ -20,7 +20,7 @@
   const uv=core.uv(p.side),ground=[],airborne=[];
   function layer(texture,alpha,tint,lift=0){if(alpha>.003)ground.push({texture,alpha,tint,uv,quad:lift?p.quad.map(q=>core.math.add(q,core.math.mul(p.normal,lift))):p.quad});}
   if(kind==='ember'){
-   const def=variant==='v1'?{scorch:'scorch',heat:'heat'}:core.PROFILES[p.profile]||core.PROFILES.sport;
+   const def=variant==='v1'?{scorch:'scorch',heat:'heat'}:variant==='v3'?(core.PROFILES[p.profile]||core.PROFILES.sport):{scorch:'ember-scorch-v2',heat:'ember-heat-v2'};
    layer(def.scorch,p.scorch,[1,1,1]);layer(def.heat,p.heat,p.tint,.002);
    if(variant!=='v1')for(const e of core.emissions(p))airborne.push({...e,texture:e.kind==='smoke'?'ember-smoke-v2':'ember-spark-v2'});
   }else{

@@ -29,7 +29,7 @@ const ctx=vm.createContext({console,GetEntityModel:()=>model,GetPedDrawableVaria
  DrawTexturedPoly:(...a)=>{assert(a.slice(0,9).every(Number.isFinite));frame.push(a);},
  setTick:fn=>{hook=fn;return 5;},clearTick(){},RegisterCommand:(n,fn)=>commands[n]=fn,exports:exp,on:(_n,fn)=>stopHook=fn,GetCurrentResourceName:()=>'resource',SendNUIMessage:m=>messages.push(m)});
 for(const n of ['trail-core.js','styles.js','blood-peel.js','auto-shoe.js','client.js'])vm.runInContext(fs.readFileSync(path.join(root,n),'utf8'),ctx);
-assert.equal(textureLoads.length,14,'only legacy Ember textures load at startup');
+assert.equal(textureLoads.length,16,'only Ember profile textures load at startup');
 function advance(seconds){let seen=new Set();for(let i=0;i<Math.ceil(seconds*60);i++){time+=1/60;frame=[];hook();assert(frame.length<=160);for(const a of frame)seen.add(a[14]);}return seen;}
 assert(api.emberPlay('v3','auto'));
 assert(advance(3).has('ember-combat-heat'));assert.equal(api.emberStatus().profile,'combat');assert.equal(metadataCalls,1);
@@ -39,14 +39,14 @@ texture=1;metadata={valid:true,label:'Steel Toe Work Boots'};
 assert(advance(2).has('ember-work-heat'));assert.equal(api.emberStatus().profile,'work');
 collection='custom_pack';metadata={valid:false};advance(1);assert.equal(api.emberStatus().profile,'neutral');
 metadata={valid:true,label:'Barefoot'};assert(advance(3).has('ember-barefoot-heat'),'retry metadata that was not loaded at first');
-model=42;metadata={valid:true,label:'Blue Running Sneakers'};assert(advance(2).has('ember-heat-v2'));assert.equal(api.emberStatus().profile,'sport');
+model=42;metadata={valid:true,label:'Blue Running Sneakers'};assert(advance(2).has('ember-sport-heat'));assert.equal(api.emberStatus().profile,'sport');
 delete ctx.GetPedDrawableVariationCollectionName;delete ctx.GetPedDrawableVariationCollectionLocalIndex;
 advance(1);assert.equal(api.emberStatus().shoe.collection,'@global');
 assert(messages.some(m=>m.type==='emberShoe'&&m.profile==='work'));
 stopped=true;advance(8);assert.equal(frame.length,0);stopped=false;advance(2);teleport=40;advance(1/60);assert.equal(frame.length,0);
 for(const variant of ['v1','v2','v2.2','v3']){
  assert(api.emberPlay(variant,'auto'));const seen=advance(3);
- assert(seen.has(variant==='v1'?'heat':'ember-heat-v2'));
+ assert(seen.has(variant==='v1'?'heat':variant==='v3'?'ember-sport-heat':'ember-heat-v2'));
  if(variant==='v1')assert(!seen.has('ember-smoke-v2'));
  api.emberStop();advance(.1);assert.equal(frame.length,0);
 }
@@ -63,7 +63,7 @@ for(const kind of ['blood','mud','wet','poison','smoke','gold']){
  api.emberStop();advance(.1);assert.equal(frame.length,0);
 }
 assert(!api.emberPlay('v3','auto','bad'));
-assert(textureLoads.length<38,'HD surface textures load only when drawn');
+assert(textureLoads.length<42,'HD surface textures load only when drawn');
 assert(!api.emberPlay('bad','auto'));stopHook('resource');advance(.1);assert.equal(frame.length,0);
 assert.deepEqual(Object.keys(commands),['vfxemberinspect']);
 console.log('PASS automatic footwear metadata, drawable/texture/collection/model changes, retry, all four Ember versions, fade/teleport/stop; no external resource, mapping or account state.');

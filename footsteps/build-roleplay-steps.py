@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 import shutil
+from sole_shapes import SHOE_OUTLINES, smooth_outline
 
 root=Path(__file__).resolve().parent
 out=root/'styles-assets';out.mkdir(exist_ok=True)
@@ -23,21 +24,12 @@ class ScaledDraw:
         if 'width' in kwargs:kwargs['width']=round(kwargs['width']*self.scale)
         self.draw.line(self.coords(points),**kwargs)
 
-def smooth_outline(points):
-    curve=[]
-    for i,p1 in enumerate(points):
-        p0=points[i-1];p2=points[(i+1)%len(points)];p3=points[(i+2)%len(points)]
-        for t in np.linspace(0,1,16,endpoint=False):
-            curve.append(tuple(.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t*t+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t*t*t) for k in [0,1]))
-    return curve
-
 def masks(profile,refined=False):
     scale=4 if refined else 1
     sole=Image.new('L',(W*scale,H*scale));tread=Image.new('L',(W*scale,H*scale))
     d=ScaledDraw(sole,scale);t=ScaledDraw(tread,scale)
     def box(draw,b,r=5,fill=255):draw.rounded_rectangle(b,r,fill=fill)
     if profile=='sport':
-        d.polygon([(93,64),(124,50),(151,54),(173,67),(185,90),(187,139),(174,184),(162,222),(160,248),(170,281),(173,324),(167,373),(148,393),(107,398),(87,382),(79,353),(81,313),(94,269),(86,224),(73,186),(67,138),(72,91)],fill=255)
         for y,span in [(81,48),(113,53),(145,51),(177,43),(209,34)]:
             t.polygon([(128-span,y),(119,y+9),(119,y+28),(131-span,y+22),(126-span,y+12)],fill=255)
             t.polygon([(137,y+9),(128+span,y),(130+span,y+12),(126+span,y+22),(137,y+28)],fill=255)
@@ -45,13 +37,11 @@ def masks(profile,refined=False):
         for y in [265,299,333,365]:
             for x0,x1 in [(92,118),(138,163)]:t.polygon([(x0,y),(x1,y+4),(x1-2,y+23),(x0+2,y+20)],fill=255)
     elif profile=='combat':
-        box(d,(61,51,195,245),44);box(d,(75,210,181,397),25)
         for y in [67,109,153,196,274,318,359]:
             t.polygon([(69,y+5),(96,y),(112,y+14),(99,y+29),(67,y+25)],fill=255)
             t.polygon([(188,y+5),(162,y),(145,y+14),(156,y+29),(188,y+25)],fill=255)
             t.polygon([(110,y+8),(145,y+8),(143,y+25),(128,y+35),(112,y+25)],fill=240)
     elif profile=='work':
-        box(d,(64,54,192,247),40);box(d,(81,218,175,397),25)
         for y in [70,98,126,154,182,210]:
             box(t,(73,y,114,y+16),4);box(t,(141,y,183,y+16),4);box(t,(121,y+5,135,y+19),3)
         for y in [278,309,340,371]:
@@ -65,10 +55,11 @@ def masks(profile,refined=False):
             d.ellipse((69,105,182,232),fill=255);d.polygon([(81,189),(166,201),(151,257),(145,293),(104,305),(99,256)],fill=255);d.ellipse((96,295,164,397),fill=255);d.ellipse((104,217,155,300),fill=0)
         tread=sole.copy()
     else:
-        d.rounded_rectangle((76,53,181,225),radius=50,fill=255);d.polygon([(84,178),(170,178),(156,270),(161,300),(96,300),(100,259)],fill=255);box(d,(91,315,166,395),16)
         t.rounded_rectangle((81,60,176,224),radius=45,outline=255,width=9)
         for y in range(90,213,15):t.line((97,y,159,y+3),fill=160,width=3)
         box(t,(96,320,161,390),12,230)
+    if profile!='barefoot':
+        d.polygon(smooth_outline(SHOE_OUTLINES[profile]),fill=255)
     if refined:
         sole=sole.resize((512,1024),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.65))
         tread=tread.resize((512,1024),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.55))
