@@ -18,7 +18,7 @@ for file in resource.rglob('*.lua'):
     lib.lua_close(state)
 print('PASS Lua 5.4 syntax')
 os.chdir(resource.parent)
-for name in ['ember-metadata-test.lua','mock-client.lua']:
+for name in ['ember-metadata-test.lua','mock-client.lua','predator-test.lua']:
     state=lib.luaL_newstate();lib.luaL_openlibs(state)
     script=('arg={'+json.dumps(str(resource))+'};dofile('+json.dumps(str(tests/name))+')').encode()
     status=lib.luaL_loadstring(state,script) or lib.lua_pcallk(state,0,0,0,0,None)

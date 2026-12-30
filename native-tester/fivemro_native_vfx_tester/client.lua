@@ -1,4 +1,4 @@
-local generation, active, opened = 0, nil, false
+local generation, active, opened, selectedEffect = 0, nil, false, nil
 local function status(message, kind)
     print(('[VFX Lab] %s'):format(message))
     SendNUIMessage({type='status', message=message, kind=kind or 'info'})
@@ -8,6 +8,7 @@ local function stop(silent)
     active = nil
     pcall(function() exports[GetCurrentResourceName()]:worldStop() end)
     pcall(function() exports[GetCurrentResourceName()]:emberStop() end)
+    pcall(function() exports[GetCurrentResourceName()]:predatorStop() end)
     if not silent then status('Playback stopped.') end
 end
 local function hide()
@@ -15,11 +16,12 @@ local function hide()
     opened = false
     SendNUIMessage({type='close'})
 end
-RegisterNetEvent('fivemro_vfxlab:open', function()
+RegisterNetEvent('fivemro_vfxlab:open', function(preset)
     if source ~= 65535 then return end
     opened = true
+    selectedEffect=VFX_CATALOG[preset] and preset or nil
     SetNuiFocus(true, true)
-    SendNUIMessage({type='open'})
+    SendNUIMessage({type='open',selectedEffect=selectedEffect})
 end)
 RegisterCommand('vfxstop', function() stop(false) end, false)
 local function clamp(v, min, max, fallback)
@@ -32,6 +34,13 @@ local function alive(ped)
 end
 local function run(e,o,token)
     if token~=generation then return end
+    if e.engine=='predator' then
+        local ped=PlayerPedId()
+        if not alive(ped) then status('Player ped unavailable.','error'); active=nil; return end
+        local ok,accepted=pcall(function() return exports[GetCurrentResourceName()]:predatorPlay(o.cloakProfile) end)
+        if not ok or not accepted then status('Predator renderer unavailable.','error');active=nil;return end
+        status('Predator: activare solicitată. Starea apare în panoul Predator.','ok');return
+    end
     if e.engine=='world' then
         local ped=PlayerPedId()
         if not alive(ped) then status('Player ped unavailable.','error'); active=nil; return end
@@ -53,7 +62,7 @@ local function run(e,o,token)
         status(e.label..' active. Auto detects equipped footwear. /vfxstop to stop.','ok'); return
     end
 end
-RegisterNUICallback('ready',function(_,cb) cb({ok=true,opened=opened}) end)
+RegisterNUICallback('ready',function(_,cb) cb({ok=true,opened=opened,selectedEffect=selectedEffect}) end)
 RegisterNUICallback('play',function(data,cb)
     if not opened or type(data)~='table' then cb({ok=false,error='Panel not open'}); return end
     local e=VFX_CATALOG[data.id]
@@ -62,6 +71,7 @@ RegisterNUICallback('play',function(data,cb)
     local o={bone=bone,scale=clamp(data.scale,0.1,4,1),x=clamp(data.x,-3,3,0),y=clamp(data.y,-3,3,0),z=clamp(data.z,-3,3,0),spread=clamp(data.spread,0,10,0),
         phase=(data.phase=='departure' or data.phase=='arrival') and data.phase or 'sequence',loop=data.loop==true,interval=clamp(data.interval,300,8000,1000),light=data.light~=false}
     o.profile=type(data.profile)=='string' and data.profile or 'auto'
+    o.cloakProfile=data.cloakProfile=='ghost' and 'ghost' or 'adaptive'
     stop(true); active=e.id
     local token=generation
     cb({ok=true})

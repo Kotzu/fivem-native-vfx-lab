@@ -32,6 +32,18 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#detectedShoe img').count(),0);assert.equal(await page.locator('#profile').inputValue(),'auto');
   await page.getByRole('button',{name:'Ember Steps V1',exact:true}).click();assert.equal(await page.locator('#detectedShoe').isVisible(),false);
   await page.getByRole('button',{name:'■ Stop',exact:true}).click();assert((await page.evaluate(()=>calls.at(-1).url)).endsWith('/stop'));
-  assert.deepEqual(errors,[]);console.log('PASS Chromium NUI: Auto request, detected category, unknown fallback, safe label rendering, V1 and Stop');
+  await page.getByRole('button',{name:'Predator',exact:true}).click();
+  assert.equal(await page.locator('#selectedName').textContent(),'Predator · Native cloak');
+  assert(await page.locator('#predatorControls').isVisible());assert(!await page.locator('#controls').isVisible());
+  await page.locator('#cloakProfile').selectOption('ghost');
+  await page.getByRole('button',{name:'Activează și închide',exact:true}).click();
+  const cloak=await page.evaluate(()=>calls.at(-1));assert(cloak.url.endsWith('/play'));assert.equal(cloak.data.id,'predator-native-v1');assert.equal(cloak.data.cloakProfile,'ghost');assert.equal(cloak.data.hide,true);
+  await page.evaluate(()=>window.postMessage({type:'predatorState',active:false,armed:true,allowed:true,cooldown:5},'*'));
+  await page.waitForFunction(()=>document.getElementById('predatorState').textContent.includes('5 s'));
+  await page.getByRole('button',{name:'Dezactivează',exact:true}).click();assert((await page.evaluate(()=>calls.at(-1).url)).endsWith('/stop'));
+  await page.getByRole('button',{name:'Trails',exact:true}).click();
+  await page.evaluate(()=>window.postMessage({type:'open',selectedEffect:'predator-native-v1'},'*'));
+  await page.waitForFunction(()=>document.getElementById('predatorControls').hidden===false);
+  assert.deepEqual(errors,[]);console.log('PASS Chromium NUI: Auto request, detected category, unknown fallback, safe label rendering, V1, Stop, Predator category/profiles/activation/status and menu selection');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
