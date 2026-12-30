@@ -37,3 +37,5 @@ diagnosed separately; they are not related to this trail.
 
 ## VFX Lab 2.0
 Uses the common /lab/catalog.json with 21 entries, V7 shared world-space graph, and all four Ember versions. Native YPT files are experimental; V6 is quarantined after a reported client crash. Browser preview remains available. Export and import preset JSON to transfer settings between the two editors. The browser does not emulate RAGE; visual graph and textures are shared for world-space effects.
+
+Ember sole handedness fix: source PNGs are top-down right soles. Left footprints now mirror U, right footprints keep the source orientation. Shared cores and current ZIP downloads use the same correction; foot contacts and toe-forward V coordinates are unchanged.

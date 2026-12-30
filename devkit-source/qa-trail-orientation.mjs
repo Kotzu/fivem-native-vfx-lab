@@ -18,7 +18,7 @@ for(const forward of [new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0),new THRE
    const front=new THREE.Vector3(),back=new THREE.Vector3();
    for(let i=0;i<4;i++){const p=new THREE.Vector3().fromBufferAttribute(pos,i);if(uv.getY(i)===0)front.add(p);else back.add(p);}
    assert(front.sub(back).dot(forward)>1,'toe points in movement direction');
-   assert.equal(uv.getX(0),side==='L'?0:1);
+   assert.equal(uv.getX(0),side==='R'?0:1);
   }
  }
 }

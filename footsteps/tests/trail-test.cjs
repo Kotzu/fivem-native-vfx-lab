@@ -13,7 +13,7 @@ for(let i=0;i<32;i++){
 const f=T.frame(now);
 assert.equal(f.length,10);assert.equal(T.serial,32);assert(f[0].pos[1]>f.at(-1).pos[1]);assert(f[0].heat>f.at(-1).heat);
 for(const p of f)for(const v of p.quad){assert(Math.abs(M.dot(M.sub(v,p.pos),p.normal)-core.CONFIG.offset)<1e-8);}
-assert.deepEqual(core.uv('L')[0],[0,1]);assert.deepEqual(core.uv('R')[0],[1,1]);
+assert.deepEqual(core.uv('L')[0],[1,1]);assert.deepEqual(core.uv('R')[0],[0,1]);
 assert.equal(T.frame(now+7.3).length,0);
 T.clear();assert.equal(T.observe('L',{...sample(0,0,.03),normal:[1,0,0]},0),false);
 assert.equal(T.observe('R',sample(0,0,.03,false),.3),false);

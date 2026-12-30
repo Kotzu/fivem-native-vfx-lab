@@ -69,7 +69,8 @@
   // order: back left, back right, toe right, toe left. Winding points up.
   return [sub(sub(center,w),l),sub(add(center,w),l),add(add(center,w),l),add(sub(center,w),l)];
  }
- function uv(side){return side==='L'?[[0,1],[1,1],[1,0],[0,0]]:[[1,1],[0,1],[0,0],[1,0]];}
+ // Texture is a top-down right sole (big toe on image-left); mirror only the left foot.
+ function uv(side){return side==='R'?[[0,1],[1,1],[1,0],[0,0]]:[[1,1],[0,1],[0,0],[1,0]];}
  // Ember V2: deterministic world-space smoke and sparse glowing embers.
  const EMISSION=Object.freeze({smokeSlots:4,sparkSlots:2,maxAge:2.55,maxHeight:1.04});
  const BILLBOARD_UV=Object.freeze([[0,1],[1,1],[1,0],[0,0]].map(Object.freeze));
