@@ -28,7 +28,7 @@ const ctx=vm.createContext({console,GetEntityModel:()=>model,GetPedDrawableVaria
  CreateRuntimeTxd:()=>123,CreateRuntimeTextureFromImage:(_d,_n,file)=>{assert(fs.existsSync(path.join(root,'..',file)));return 456;},
  DrawTexturedPoly:(...a)=>{assert(a.slice(0,9).every(Number.isFinite));frame.push(a);},
  setTick:fn=>{hook=fn;return 5;},clearTick(){},RegisterCommand:(n,fn)=>commands[n]=fn,exports:exp,on:(_n,fn)=>stopHook=fn,GetCurrentResourceName:()=>'resource',SendNUIMessage:m=>messages.push(m)});
-for(const n of ['trail-core.js','auto-shoe.js','client.js'])vm.runInContext(fs.readFileSync(path.join(root,n),'utf8'),ctx);
+for(const n of ['trail-core.js','styles.js','auto-shoe.js','client.js'])vm.runInContext(fs.readFileSync(path.join(root,n),'utf8'),ctx);
 function advance(seconds){let seen=new Set();for(let i=0;i<Math.ceil(seconds*60);i++){time+=1/60;frame=[];hook();assert(frame.length<=160);for(const a of frame)seen.add(a[14]);}return seen;}
 assert(api.emberPlay('v3','auto'));
 assert(advance(3).has('ember-combat-heat'));assert.equal(api.emberStatus().profile,'combat');assert.equal(metadataCalls,1);
@@ -49,6 +49,18 @@ for(const variant of ['v1','v2','v2.2','v3']){
  if(variant==='v1')assert(!seen.has('ember-smoke-v2'));
  api.emberStop();advance(.1);assert.equal(frame.length,0);
 }
+for(const kind of ['blood','mud','wet','poison','smoke','gold']){
+ assert(api.emberPlay('v3','auto',kind));const seen=advance(3);
+ assert([...seen].some(n=>n.startsWith(kind+'-sport-')));
+ assert.equal(api.emberStatus().surface,kind);
+ assert(!seen.has('ember-smoke-v2')&&!seen.has('ember-spark-v2'));
+ if(kind==='smoke')assert(seen.has('rp-smoke'));
+ if(kind==='poison')assert(seen.has('rp-slime-bubble'));
+ if(kind==='gold')assert(seen.has('rp-gold-flake'));
+ stopped=true;advance(32);assert.equal(frame.length,0);stopped=false;
+ api.emberStop();advance(.1);assert.equal(frame.length,0);
+}
+assert(!api.emberPlay('v3','auto','bad'));
 assert(!api.emberPlay('bad','auto'));stopHook('resource');advance(.1);assert.equal(frame.length,0);
 assert.deepEqual(Object.keys(commands),['vfxemberinspect']);
 console.log('PASS automatic footwear metadata, drawable/texture/collection/model changes, retry, all four Ember versions, fade/teleport/stop; no external resource, mapping or account state.');

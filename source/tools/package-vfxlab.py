@@ -1,16 +1,21 @@
-"""Build the single-resource VFXLab 3.1 package from tracked project sources."""
+"""Build the single-resource VFXLab 3.2 package from tracked project sources."""
 from pathlib import Path
 import argparse, shutil, tempfile, zipfile
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
-parser.add_argument('--output', type=Path, default=root/'lab/fivemro-native-vfx-lab-v3.1.zip')
+parser.add_argument('--output', type=Path, default=root/'lab/fivemro-native-vfx-lab-v3.2.zip')
 args = parser.parse_args()
+native = root/'native-tester/fivemro_native_vfx_tester/ember'
+assert (root/'footsteps/styles.js').read_bytes() == (native/'styles.js').read_bytes()
+assert (root/'footsteps/v3/trail-core.js').read_bytes() == (native/'trail-core.js').read_bytes()
+for texture in (root/'footsteps/styles-assets').glob('*.png'):
+    assert texture.read_bytes() == (native/'assets'/texture.name).read_bytes()
 with tempfile.TemporaryDirectory() as directory:
     staging = Path(directory)
     shutil.copytree(root/'native-tester/fivemro_native_vfx_tester', staging/'fivemro_native_vfx_tester')
     shutil.copytree(root/'lab/world/assets', staging/'fivemro_native_vfx_tester/world/assets', dirs_exist_ok=True)
-    shutil.copyfile(root/'lab/README-v3.1.md', staging/'README.md')
+    shutil.copyfile(root/'lab/README-v3.2.md', staging/'README.md')
     shutil.copytree(root/'lab/tests', staging/'tests', ignore=shutil.ignore_patterns('__pycache__'))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(args.output, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

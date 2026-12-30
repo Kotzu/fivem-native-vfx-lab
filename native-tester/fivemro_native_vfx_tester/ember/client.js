@@ -3,15 +3,15 @@
 (function(){
  const core=globalThis.FiveMFootTrail;
  let trail=new core.Trail({adaptiveWalk:true,profileEnabled:true});const dict="fivemro_lab_ember";
- const shoes=globalThis.EmberAutoShoe,cache=new Map();
- let labVariant='v3',labProfile='auto',activeProfile='neutral',activeShoe=null,profileSource='unknown',nextShoeCheck=0,shoeLabel='';
+ const shoes=globalThis.EmberAutoShoe,styles=globalThis.FiveMFootStyles,cache=new Map();
+ let surface='ember',labVariant='v3',labProfile='auto',activeProfile='neutral',activeShoe=null,profileSource='unknown',nextShoeCheck=0,shoeLabel='';
  // SKEL_L_Foot, SKEL_L_Toe0, SKEL_R_Foot, SKEL_R_Toe0
  const bones={L:[0x3779,0x083C],R:[0xCC4D,0x512D]},pending={L:null,R:null};
  let enabled=false,ready=false,debug=false,nextDebug=0,debugCount={L:0,R:0},debugHeight={L:null,R:null},lastProbe=-Infinity,lastPed=0,lastPosition=null,lastTimer=0,tickId;
  const vec=v=>[Number(v[0]),Number(v[1]),Number(v[2])];
  const now=()=>GetGameTimer()/1000;
  function reset(){trail.clear();nextShoeCheck=0;pending.L=pending.R=null;lastProbe=-Infinity;lastPosition=null;}
- function toggle(value){enabled=!!value;reset();console.log("[Ember Steps V3] "+(enabled?"enabled":"disabled"));}
+ function toggle(value){enabled=!!value;reset();console.log("[VFXLab Steps / "+surface+"] "+(enabled?"enabled":"disabled"));}
  function shoeKey(ped){
   const model=GetEntityModel(ped),texture=GetPedTextureVariation(ped,6),globalDrawable=GetPedDrawableVariation(ped,6);
   let collection='@global',drawable=globalDrawable;
@@ -46,6 +46,7 @@
   const txd=CreateRuntimeTxd(dict);
   const textures=new Set(['ember-smoke-v2','ember-spark-v2','heat','scorch']);
   for(const p of Object.values(core.PROFILES)){textures.add(p.heat);textures.add(p.scorch);}
+  for(const kind of Object.keys(styles.TYPES))for(const name of styles.names(kind))textures.add(name);
   const loaded=Array.from(textures,n=>CreateRuntimeTextureFromImage(txd,n,'ember/assets/'+n+'.png'));
   ready=loaded.every(Boolean);
   if(!ready)console.warn("[Ember Steps] runtime textures not loaded; check asset paths.");
@@ -105,27 +106,27 @@
   }
   for(const p of frame.slice().reverse()){
    if(core.math.length(core.math.sub(p.pos,pos))>25)continue;
-   const uv=core.uv(p.side),def=labVariant==='v1'?{scorch:'scorch',heat:'heat'}:core.PROFILES[p.profile]||core.PROFILES.sport;drawQuad(p.quad,uv,def.scorch,p.scorch,[1,1,1]);
-   const heat=p.quad.map(x=>core.math.add(x,core.math.mul(p.normal,.002)));
-   drawQuad(heat,uv,def.heat,p.heat,p.tint);
-   if(labVariant!=='v1')airborne.push(...core.emissions(p));
+   const layers=styles.frame(surface,p,core,labVariant);
+   for(const g of layers.ground)drawQuad(g.quad,g.uv,g.texture,g.alpha,g.tint);
+   airborne.push(...layers.airborne);
   }
   airborne.sort((a,b)=>core.math.length(core.math.sub(b.center,eye))-core.math.length(core.math.sub(a.center,eye)));
-  for(const e of airborne)drawQuad(core.billboard(e,eye),core.BILLBOARD_UV,e.kind==='smoke'?'ember-smoke-v2':'ember-spark-v2',e.alpha,e.tint);
+  for(const e of airborne)drawQuad(core.billboard(e,eye),core.BILLBOARD_UV,e.texture,e.alpha,e.tint);
  }
  init();tickId=setTick(update);
  RegisterCommand('vfxemberinspect',()=>{
   refreshShoe(PlayerPedId(),now(),true);
   console.log('[VFXLab Ember] '+JSON.stringify({shoe:activeShoe,label:shoeLabel,profile:activeProfile,source:profileSource}));
  },false);
- function setLabVariant(variant,profile='auto'){
-  if(!['v1','v2','v2.2','v3'].includes(variant))return false;
+ function setLabVariant(variant,profile='auto',kind='ember'){
+  if(!styles.valid(kind)||!['v1','v2','v2.2','v3'].includes(variant))return false;
+  surface=kind;
   labVariant=variant;labProfile=Object.prototype.hasOwnProperty.call(core.PROFILES,profile)?profile:'auto';
   const dim=variant==='v2.2'?{width:.3078,length:.4698}:{};
-  trail=new core.Trail({adaptiveWalk:true,profileEnabled:variant==='v3',...dim});reset();return true;
+  trail=new core.Trail({adaptiveWalk:true,profileEnabled:variant==='v3',...styles.options(surface),...dim});reset();return true;
  }
- exports('emberPlay',(variant,profile='auto')=>{if(!ready||!setLabVariant(variant,profile))return false;toggle(true);return true;});
+ exports('emberPlay',(variant,profile='auto',kind='ember')=>{if(!ready||!setLabVariant(variant,profile,kind))return false;toggle(true);return true;});
  exports('emberStop',()=>{toggle(false);return true;});
- exports('emberStatus',()=>({enabled,variant:labVariant,profile:activeProfile,source:profileSource,label:shoeLabel,shoe:activeShoe}));
+ exports('emberStatus',()=>({enabled,surface,variant:labVariant,profile:activeProfile,source:profileSource,label:shoeLabel,shoe:activeShoe}));
  on('onResourceStop',name=>{if(name===GetCurrentResourceName()){clearTick(tickId);enabled=false;reset();}});
 })();

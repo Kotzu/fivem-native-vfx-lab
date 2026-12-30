@@ -1,6 +1,7 @@
 -- Run from package root with Lua 5.4. Simulates natives, not graphics.
 local callbacks,net,commands,handlers,events,started,trailState={},{},{},{},{},{},{}
 local clock,focus,experimental,worldActive=0,false,0,false
+local lastSurface, lastVariant
 local vmt={}
 local function v(x,y,z) return setmetatable({x=x,y=y,z=z},vmt) end
 vmt.__sub=function(a,b)return v(a.x-b.x,a.y-b.y,a.z-b.z)end
@@ -14,7 +15,7 @@ SendNUIMessage=function(m)events[#events+1]=m end
 TriggerClientEvent=function(n,s)assert(n=='fivemro_vfxlab:open' and s==1)end
 SetNuiFocus=function(f)focus=f end
 GetResourceState=function()return 'started'end
-exports=setmetatable({},{__index=function(_,r)return {emberPlay=function(_,variant,profile)trailState[r]=true;return true end,emberStop=function()trailState[r]=false end,worldPlay=function(_,o)assert(o.ped==1 and #o.offset==3);worldActive=true;return true end,worldStop=function()worldActive=false end}end})
+exports=setmetatable({},{__index=function(_,r)return {emberPlay=function(_,variant,profile,surface)trailState[r]=true;lastSurface=surface;lastVariant=variant;return true end,emberStop=function()trailState[r]=false end,worldPlay=function(_,o)assert(o.ped==1 and #o.offset==3);worldActive=true;return true end,worldStop=function()worldActive=false end}end})
 GetConvarInt=function()return experimental end
 GetGameTimer=function()return clock end
 Wait=function(ms)clock=clock+math.max(50,ms)end
@@ -52,13 +53,13 @@ for id,e in pairs(VFX_CATALOG)do
  local prev=#started
  local result=invoke('play',{id=id,bone=e.bone,scale=1,light=true})
  if e.engine=='world' then assert(result.ok and worldActive,id)
- else assert(result.ok and trailState[e.resource]==true,id)end
+ else assert(result.ok and trailState[e.resource]==true,id);assert(lastSurface==(e.style or 'ember'));assert(lastVariant==(e.style and 'v3' or e.version))end
  total=total+1
 end
-assert(total==22)
+assert(total==28)
 assert(#started==0)
 assert(invoke('play',{id='void-v6',bone='body',hide=true}).ok)
 assert(not focus and worldActive);commands.vfxstop();assert(not worldActive)
 for _,on in pairs(trailState)do assert(on==false)end
 handlers.onResourceStop('fivemro_native_vfx_tester')
-print('PASS: 22 shared catalog entries, native playback, world and trail routing, stop and focus cleanup')
+print('PASS: 28 shared catalog entries, native playback, world and trail routing, stop and focus cleanup')

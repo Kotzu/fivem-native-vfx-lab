@@ -6,7 +6,7 @@ el.query.value='';el.scale.value='1';
 const calls=[],ctx=vm.createContext({window:{addEventListener(){}},document:{getElementById:id=>el[id],documentElement:element(),addEventListener(){},createElement:element},GetParentResourceName:()=>'vfxlab',fetch:async(url,o)=>{if(o)calls.push([url,JSON.parse(o.body)]);return {json:async()=>o?{ok:true,opened:true}:cat}}});
 vm.runInContext(fs.readFileSync(base+'app.js','utf8'),ctx);
 setImmediate(async()=>{
- console.log(el.status.textContent);assert.equal(el.effects.children.length,22);
+ console.log(el.status.textContent);assert.equal(el.effects.children.length,28);
  for(const e of cat.effects){
   el.effects.children.find(b=>b.textContent===e.label).onclick();
   for(const name of ['play','playHide']){
@@ -16,5 +16,5 @@ setImmediate(async()=>{
   }
   await el.stop.onclick();assert(calls.at(-1)[0].endsWith('/stop'));
  }
- console.log('PASS NUI mocked: Play, Play & hide, Stop for 22 presets');
+ console.log('PASS NUI mocked: Play, Play & hide, Stop for 28 presets');
 });

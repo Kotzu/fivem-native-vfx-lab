@@ -48,9 +48,9 @@ local function run(e,o,token)
         status(e.label..': native world-space renderer active (no YPT).','ok'); return
     end
     if e.category=='trail' then
-        local ok,accepted=pcall(function() return exports[GetCurrentResourceName()]:emberPlay(e.version,o.profile) end)
+        local ok,accepted=pcall(function() return exports[GetCurrentResourceName()]:emberPlay(e.style and 'v3' or e.version,o.profile,e.style or 'ember') end)
         if not ok or not accepted then status('Embedded Ember renderer unavailable.','error'); active=nil; return end
-        status(e.label..' active. V3 detects equipped footwear automatically. /vfxstop to stop.','ok'); return
+        status(e.label..' active. Auto detects equipped footwear. /vfxstop to stop.','ok'); return
     end
 end
 RegisterNUICallback('ready',function(_,cb) cb({ok=true,opened=opened}) end)

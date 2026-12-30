@@ -21,4 +21,4 @@ for(const e of catalog.effects.filter(e=>e.clip)){
  }
  clips++;
 }
-assert.equal(clips,16);assert.equal(catalog.effects.length,22);assert(!logs.some(v=>v.includes('error')));console.log({clips,frames,peakTriangles:peak});
+assert.equal(clips,16);assert.equal(catalog.effects.length,28);assert(!logs.some(v=>v.includes('error')));console.log({clips,frames,peakTriangles:peak});

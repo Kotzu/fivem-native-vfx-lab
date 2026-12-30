@@ -16,8 +16,8 @@ function list(){
 function options(){
   if(!selected)return;
   const trail=selected.category==='trail';
-  $('controls').hidden=trail;$('trailTip').hidden=!trail;$('trailProfile').hidden=selected.version!=='v3';
-  $('detectedShoe').hidden=selected.version!=='v3';
+  $('controls').hidden=trail;$('trailTip').hidden=!trail;$('trailProfile').hidden=selected.version!=='v3'&&!selected.style;
+  $('detectedShoe').hidden=selected.version!=='v3'&&!selected.style;
   $('play').disabled=false;$('playHide').disabled=false;
   $('nativeState').textContent=trail?'NATIVE · foot contact':selected.clip?'NATIVE · 60 Hz timeline':'NATIVE · procedural';
   $('nativeState').style.color='#83f5a8';
