@@ -1,18 +1,13 @@
 local generation, active, opened = 0, nil, false
-local trails = {'fivemro_ember_steps_preview', 'fivemro_ember_steps_v2_preview'}
 local function status(message, kind)
     print(('[VFX Lab] %s'):format(message))
     SendNUIMessage({type='status', message=message, kind=kind or 'info'})
-end
-local function trail(resource, on)
-    if GetResourceState(resource) ~= 'started' then return false end
-    return pcall(function() exports[resource]:setEnabled(on) end)
 end
 local function stop(silent)
     generation = generation + 1
     active = nil
     pcall(function() exports[GetCurrentResourceName()]:worldStop() end)
-    for _,resource in ipairs(trails) do trail(resource, false) end
+    pcall(function() exports[GetCurrentResourceName()]:emberStop() end)
     if not silent then status('Playback stopped.') end
 end
 local function hide()
@@ -53,12 +48,9 @@ local function run(e,o,token)
         status(e.label..': native world-space renderer active (no YPT).','ok'); return
     end
     if e.category=='trail' then
-        if e.version~='v1' then
-            local ok,accepted=pcall(function() return exports[e.resource]:setLabVariant(e.version,o.profile) end)
-            if not ok or not accepted then status('Install Ember resource included in Lab 3.0 for version selection.','error'); active=nil; return end
-        end
-        if not trail(e.resource,true) then status('Missing or failed trail resource: '..e.resource,'error'); active=nil; return end
-        status(e.label..' active. Hide the panel and walk. /vfxstop to stop.','ok'); return
+        local ok,accepted=pcall(function() return exports[GetCurrentResourceName()]:emberPlay(e.version,o.profile) end)
+        if not ok or not accepted then status('Embedded Ember renderer unavailable.','error'); active=nil; return end
+        status(e.label..' active. V3 detects equipped footwear automatically. /vfxstop to stop.','ok'); return
     end
 end
 RegisterNUICallback('ready',function(_,cb) cb({ok=true,opened=opened}) end)

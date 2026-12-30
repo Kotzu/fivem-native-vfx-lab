@@ -17,6 +17,7 @@ function options(){
   if(!selected)return;
   const trail=selected.category==='trail';
   $('controls').hidden=trail;$('trailTip').hidden=!trail;$('trailProfile').hidden=selected.version!=='v3';
+  $('detectedShoe').hidden=selected.version!=='v3';
   $('play').disabled=false;$('playHide').disabled=false;
   $('nativeState').textContent=trail?'NATIVE · foot contact':selected.clip?'NATIVE · 60 Hz timeline':'NATIVE · procedural';
   $('nativeState').style.color='#83f5a8';
@@ -65,5 +66,5 @@ async function play(hide){
 $('query').oninput=list;$('reset').onclick=reset;$('play').onclick=()=>play(false);$('playHide').onclick=()=>play(true);$('stop').onclick=()=>rpc('stop');$('hide').onclick=()=>rpc('hide');
 for(const id of ['bone','scale','spread','loop'])$(id).oninput=options;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')rpc('hide');});
-window.addEventListener('message',({data:m})=>{if(m?.type==='open')setVisible(true);else if(m?.type==='close')setVisible(false);else if(m?.type==='status')status(m.message,m.kind);});
+window.addEventListener('message',({data:m})=>{if(m?.type==='open')setVisible(true);else if(m?.type==='close')setVisible(false);else if(m?.type==='status')status(m.message,m.kind);else if(m?.type==='emberShoe'){$('detectedShoe').textContent=m.label+' → '+m.profileLabel+(m.source==='unknown'||m.source==='unclassified'?' · pattern neutru':'');}});
 (async()=>{try{catalog=await(await fetch('catalog.json')).json();for(const b of catalog.bones){const o=document.createElement('option');o.value=b.id;o.textContent=b.label;$('bone').append(o);}for(const [id,label] of cats){const b=document.createElement('button');b.textContent=label;b.dataset.cat=id;b.onclick=()=>{category=id;$('query').value='';const first=catalog.effects.find(e=>id==='all'||e.category===id);if(first)choose(first);else list();};$('categories').append(b);}choose(catalog.effects[0]);if(typeof GetParentResourceName==='function'){const result=await rpc('ready');if(result?.ok){setVisible(result.opened===true);options();}}}catch(e){status('Catalog unavailable: '+e.message,'error');}})();

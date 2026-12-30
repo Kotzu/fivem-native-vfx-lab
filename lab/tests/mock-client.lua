@@ -14,7 +14,7 @@ SendNUIMessage=function(m)events[#events+1]=m end
 TriggerClientEvent=function(n,s)assert(n=='fivemro_vfxlab:open' and s==1)end
 SetNuiFocus=function(f)focus=f end
 GetResourceState=function()return 'started'end
-exports=setmetatable({},{__index=function(_,r)return {setEnabled=function(_,on)trailState[r]=on end,setLabVariant=function()return true end,worldPlay=function(_,o)assert(o.ped==1 and #o.offset==3);worldActive=true;return true end,worldStop=function()worldActive=false end}end})
+exports=setmetatable({},{__index=function(_,r)return {emberPlay=function(_,variant,profile)trailState[r]=true;return true end,emberStop=function()trailState[r]=false end,worldPlay=function(_,o)assert(o.ped==1 and #o.offset==3);worldActive=true;return true end,worldStop=function()worldActive=false end}end})
 GetConvarInt=function()return experimental end
 GetGameTimer=function()return clock end
 Wait=function(ms)clock=clock+math.max(50,ms)end

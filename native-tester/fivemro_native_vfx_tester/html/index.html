@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FiveM.ro | Native VFX Lab</title><style>html,body{background:rgba(0,0,0,0)!important}html:not(.nui-open) body{display:none!important}html.nui-open body{display:flex}</style><link rel="stylesheet" href="style.css"></head><body>
 <main id="lab" hidden>
-<header><div class="brand"><span class="logo">5</span><div><h1>Native VFX Lab</h1><p>FiveM.ro · LIVE CLIENT · 3.0</p></div></div><button id="hide" class="ghost" title="Hide (Esc)">✕</button></header>
+<header><div class="brand"><span class="logo">5</span><div><h1>Native VFX Lab</h1><p>FiveM.ro · LIVE CLIENT · 3.1</p></div></div><button id="hide" class="ghost" title="Hide (Esc)">✕</button></header>
 <div class="body">
 <label for="query">Effect library</label><input id="query" type="search" placeholder="Search effects…" autocomplete="off">
 <div id="categories" class="tabs" role="group" aria-label="Effect category"></div>
@@ -15,7 +15,7 @@
 <div class="toggles"><label><input id="light" type="checkbox" checked> Dynamic lighting</label><label><input id="loop" type="checkbox"> Repeat</label></div>
 <div id="repeatRow" hidden><label for="interval">Pause between repeats (ms)</label><input id="interval" type="number" min="300" max="8000" step="100" value="1000"></div>
 </section>
-<section id="trailTip" hidden><div id="trailProfile" hidden><label for="profile">Sole profile · for V3</label><select id="profile"><option value="auto">Auto · equipped footwear</option><option value="sport">Sport</option><option value="combat">Combat boot</option><option value="work">Work boot</option><option value="formal">Formal</option><option value="barefoot">Barefoot</option></select></div><p>Trail follows both feet while walking. The last 10 steps fade naturally. Use Play &amp; hide, then move.</p></section>
+<section id="trailTip" hidden><div id="trailProfile" hidden><label for="profile">Sole profile · for V3</label><select id="profile"><option value="auto">Auto · metadata încălțăminte</option><option value="sport">Sport</option><option value="combat">Combat boot</option><option value="work">Work boot</option><option value="formal">Formal</option><option value="barefoot">Barefoot</option><option value="neutral">Neutral</option></select></div><small id="detectedShoe">Auto: echipează încălțămintea și mergi.</small><p>Trail follows both feet while walking. The last 10 steps fade naturally. Use Play &amp; hide, then move.</p></section>
 <details id="presetIO"><summary>Preset JSON · Browser ↔ FiveM</summary><textarea id="presetText" rows="4" placeholder="Paste exported JSON"></textarea><div class="toggles"><button id="importPreset">Import settings</button><button id="exportPreset">Export settings</button></div></details><div class="diagnostics" aria-live="polite"><div class="status-title">NATIVE STATUS</div><div id="status">Ready. Choose an effect.</div></div>
 </div>
 <footer><button id="play" class="primary">▶ Play</button><button id="playHide" class="secondary">Play &amp; hide</button><button id="stop" class="stop">■ Stop</button><div class="hint">Esc to hide · /vfxstop to stop</div></footer>

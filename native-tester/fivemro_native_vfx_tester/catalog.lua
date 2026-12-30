@@ -1,9 +1,9 @@
 VFX_CATALOG = {
   ["void-v7-world"]={["id"]="void-v7-world",["label"]="Void Blink V7 · Native world space",["version"]="v7",["category"]="blink",["engine"]="world",["bone"]="body"},
-  ["ember-steps-v3"]={["id"]="ember-steps-v3",["label"]="Ember Steps V3",["version"]="v3",["resource"]="fivemro_ember_steps_v2_preview",["category"]="trail",["engine"]="trail",["bone"]="body"},
-  ["ember-steps-v2.2"]={["id"]="ember-steps-v2.2",["label"]="Ember Steps V2.2",["version"]="v2.2",["resource"]="fivemro_ember_steps_v2_preview",["category"]="trail",["engine"]="trail",["bone"]="body"},
-  ["ember-steps"]={["id"]="ember-steps",["label"]="Ember Steps V2",["version"]="v2",["resource"]="fivemro_ember_steps_v2_preview",["category"]="trail",["engine"]="trail",["bone"]="body"},
-  ["ember-steps-v1"]={["id"]="ember-steps-v1",["label"]="Ember Steps V1",["version"]="v1",["resource"]="fivemro_ember_steps_preview",["category"]="trail",["engine"]="trail",["bone"]="body"},
+  ["ember-steps-v3"]={["id"]="ember-steps-v3",["label"]="Ember Steps V3",["version"]="v3",["resource"]="fivemro_native_vfx_tester",["category"]="trail",["engine"]="trail",["bone"]="body"},
+  ["ember-steps-v2.2"]={["id"]="ember-steps-v2.2",["label"]="Ember Steps V2.2",["version"]="v2.2",["resource"]="fivemro_native_vfx_tester",["category"]="trail",["engine"]="trail",["bone"]="body"},
+  ["ember-steps"]={["id"]="ember-steps",["label"]="Ember Steps V2",["version"]="v2",["resource"]="fivemro_native_vfx_tester",["category"]="trail",["engine"]="trail",["bone"]="body"},
+  ["ember-steps-v1"]={["id"]="ember-steps-v1",["label"]="Ember Steps V1",["version"]="v1",["resource"]="fivemro_native_vfx_tester",["category"]="trail",["engine"]="trail",["bone"]="body"},
   ["heal-bandage-hands-v2"]={["id"]="heal-bandage-hands-v2",["version"]="v2",["label"]="Bandage V2 · Glowing hands",["category"]="heal",["bone"]="hands",["engine"]="world"},
   ["heal-bandage-v1"]={["id"]="heal-bandage-v1",["version"]="v1",["label"]="Bandage V1 · Full body",["category"]="heal",["bone"]="body",["engine"]="world"},
   ["heal-medkit-v1"]={["id"]="heal-medkit-v1",["version"]="v1",["label"]="Medkit V1",["category"]="heal",["bone"]="body",["engine"]="world"},
