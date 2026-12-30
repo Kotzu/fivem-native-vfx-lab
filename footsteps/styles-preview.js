@@ -1,6 +1,7 @@
 // Browser adapter for the exact shared surface mark and emission commands used by FiveM.
 export function createTrailPreview(THREE,core,group,styles=globalThis.FiveMFootStyles){
  let trail=new core.Trail(),enabled=false,variant='v2',profile='sport',error=null;
+ const peel=new globalThis.FiveMBloodPeel.Peel(core);
  const variants=new Map(),promises=new Map(),loader=new THREE.TextureLoader(),toGame=v=>[v.x,-v.z,v.y];
  const custom=v=>styles.valid(v)&&v!=='ember';
  function recipe(v){
@@ -16,17 +17,18 @@ export function createTrailPreview(THREE,core,group,styles=globalThis.FiveMFootS
  async function load(v=variant){
   if(!promises.has(v)){
    const r=recipe(v);
-   promises.set(v,Promise.all(r.names.map(name=>loader.loadAsync(r.base+name+'.png'))).then(textures=>{
+   promises.set(v,Promise.all(r.names.map(name=>loader.loadAsync(r.base+name+'.png?v=steps33'))).then(textures=>{
     const maps=new Map();textures.forEach((t,i)=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;maps.set(r.names[i],t);});
     const slots=[];
     for(let i=0;i<core.CONFIG.limit;i++)slots.push({ground:[0,1].map(j=>makeQuad(textures[0],10+(core.CONFIG.limit-i)*2+j)),air:Array.from({length:6},()=>makeQuad(textures[0],100,true))});
-    variants.set(v,{maps,slots});
+    const peelMeshes=v==='blood'?Array.from({length:30},()=>makeQuad(textures[0],150)):[];
+    variants.set(v,{maps,slots,peelMeshes});
    }).catch(e=>{if(v===variant)error=e;promises.delete(v);throw e;}));
   }
   return promises.get(v);
  }
  function hide(slot){for(const m of [...slot.ground,...slot.air])m.visible=false;}
- function reset(){trail.clear();for(const {slots} of variants.values())for(const slot of slots)hide(slot);}
+ function reset(){trail.clear();peel.clear();for(const {slots,peelMeshes} of variants.values()){for(const slot of slots)hide(slot);for(const mesh of peelMeshes)mesh.visible=false;}}
  function setVariant(v){
   if(!custom(v)&&!['v1','v2','v2.2','v3'].includes(v))return false;
   if(v!==variant){reset();variant=v;trail=new core.Trail({profileEnabled:custom(v)||v==='v3',...styles.options(custom(v)?v:'ember'),...(v==='v2.2'?{width:.3078,length:.4698}:{})});trail.setProfile(profile);error=null;}
@@ -34,13 +36,17 @@ export function createTrailPreview(THREE,core,group,styles=globalThis.FiveMFootS
  }
  function setProfile(id){if(trail.setProfile(id)){profile=id;return true;}return false;}
  function toggle(value){enabled=value;group.visible=value;if(!value)reset();}
- function sample({moving,phase,foot,forward,now}){
-  if(!enabled)return;if(!moving){trail.resetFeet();return;}
+ function sample({moving,phase,foot,toe,forward,now}){
+  if(!enabled)return;
   for(const side of ['L','R']){
    const p=foot(side);if(!p)continue;
+   const tip=toe?.(side)||p;
+   if(!moving){if(variant==='blood')peel.sample(side,toGame(tip),now);continue;}
    const stance=(side==='L'?1:-1)*Math.sin(phase)>=0,projected=p.clone();projected.y=0;
-   trail.observe(side,{hit:Math.abs(projected.x)<=16&&Math.abs(projected.z)<=13,pos:toGame(projected),normal:[0,0,1],forward:toGame(forward),height:stance?.035:.24,moving:true},now);
+   const planted=trail.observe(side,{hit:Math.abs(projected.x)<=16&&Math.abs(projected.z)<=13,pos:toGame(projected),normal:[0,0,1],forward:toGame(forward),height:stance?.035:.24,moving:true},now);
+   if(variant==='blood'){if(planted)peel.plant(trail.prints[0],toGame(tip),now);peel.sample(side,toGame(tip),now);}
   }
+  if(!moving)trail.resetFeet();
   trail.expire(now);
  }
  function geometry(mesh,points,tex){
@@ -64,6 +70,10 @@ export function createTrailPreview(THREE,core,group,styles=globalThis.FiveMFootS
     airborne.push({mesh,d:core.math.length(core.math.sub(e.center,eye))});if(e.kind==='smoke')smokeCount++;else sparks++;
    });
   });
+  if(data){
+   for(const mesh of data.peelMeshes)mesh.visible=false;
+   if(variant==='blood'&&eye)peel.frame(now,eye).forEach((layer,i)=>draw(data.peelMeshes[i],layer,data.maps));
+  }
   airborne.sort((a,b)=>b.d-a.d).forEach(({mesh},i)=>mesh.renderOrder=100+i);
   return {count:prints.length,contacts:trail.serial,ready:!!data,error,smokeCount,sparks};
  }

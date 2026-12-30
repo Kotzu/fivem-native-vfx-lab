@@ -3,7 +3,7 @@
  'use strict';
  const TYPES=Object.freeze({
   ember:Object.freeze({label:'Ember',life:7.2,fadeTail:2.4,description:'Urme carbonizate, jar, fum cald și scântei.'}),
-  blood:Object.freeze({label:'Blood',life:28,fadeTail:10,description:'Amprente de sânge cu transfer neregulat, picături mici și închidere treptată a culorii.'}),
+  blood:Object.freeze({label:'Blood',life:28,fadeTail:10,description:'Amprente complete, peliculă care se întinde la ridicarea piciorului și mici fragmente care rămân pe sol.'}),
   mud:Object.freeze({label:'Mud',life:24,fadeTail:8,description:'Noroi depus pe sol, cu profil de talpă, margini fragmentate și granule.'}),
   wet:Object.freeze({label:'Wet',life:10,fadeTail:5,description:'Amprente umede translucide, închise la culoare, care se estompează prin uscare.'}),
   poison:Object.freeze({label:'Poison / GreenSlime',life:14,fadeTail:6,description:'Slime verde, transfer vâscos și mici bule care se ridică și dispar.'}),
@@ -12,7 +12,7 @@
  });
  const PROFILES=Object.freeze(['neutral','sport','combat','work','formal','barefoot']);
  const valid=kind=>Object.prototype.hasOwnProperty.call(TYPES,kind);
- const extra=Object.freeze({poison:['rp-slime-bubble'],smoke:['rp-smoke'],gold:['rp-gold-flake']});
+ const extra=Object.freeze({blood:['rp-blood-film','rp-blood-fragment'],poison:['rp-slime-bubble'],smoke:['rp-smoke'],gold:['rp-gold-flake']});
  const names=kind=>valid(kind)&&kind!=='ember'?[...PROFILES.flatMap(p=>[0,1].map(v=>kind+'-'+p+'-'+v)),...(extra[kind]||[])]:[];
  function options(kind){const d=TYPES[kind]||TYPES.ember;return {life:d.life,fadeTail:d.fadeTail};}
  function frame(kind,p,core,variant='v3'){

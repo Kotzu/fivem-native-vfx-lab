@@ -4,3 +4,6 @@ cloak/tests/*.glb
 cloak/tests/gpu-fixture.bundle.js
 cloak/tests/shaders.json
 test-results/
+
+# Full 3.3 release is built locally; public delivery uses verified static parts.
+lab/fivemro-native-vfx-lab-v3.3.zip

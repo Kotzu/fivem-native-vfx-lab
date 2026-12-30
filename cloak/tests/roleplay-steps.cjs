@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
    const data=await page.evaluate(()=>{
     const maps=[],geometry=[];__devkit.scene.traverse(o=>{
      if(!o.isMesh||!o.visible||!o.material?.map?.image?.src?.includes('/footsteps/'))return;
-     maps.push(o.material.map.image.src.split('/').pop());
+     maps.push(o.material.map.image.src.split('/').pop().split('?')[0]);
      const a=o.geometry.attributes.position;if(a)geometry.push(...a.array);
     });return {maps,finite:geometry.every(Number.isFinite),preset:__devkit.config()};
    });
@@ -40,7 +40,7 @@ const server=http.createServer((req,res)=>{
    if(kind==='poison')assert(data.maps.includes('rp-slime-bubble.png'));
    await page.locator('#canvas').screenshot({path:path.join(__dirname,'steps-'+kind+'.png')});
    await page.locator('#stopDemo').click();
-   assert((await page.locator('#resourceLink').getAttribute('href')).endsWith('v3.2.zip'));
+   assert((await page.locator('#resourceLink').getAttribute('href')).endsWith('download-v3.3.html'));
    console.log('PASS browser '+kind+': actual textures, secondary particles, finite geometry, preset and native ZIP');
   }
   await page.getByRole('tab',{name:'Ped',exact:true}).click();await page.locator('[data-ped="female"]').last().click();await page.waitForFunction(()=>__devkit.state.sex==='female'&&!__devkit.state.loading);

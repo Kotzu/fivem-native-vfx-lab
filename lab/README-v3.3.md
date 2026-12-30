@@ -1,0 +1,93 @@
+# VFXLab 3.3 — șapte tipuri de pași
+
+Pașii sunt incluși în același resource `fivemro_native_vfx_tester`, împreună cu celelalte efecte VFXLab. Nu mai necesită cele două resurse Ember separate. Sunt șapte familii: Ember, Blood, Mud, Wet, Poison/GreenSlime, Smoke și Gold. Variantele istorice Ember rămân disponibile și nu reprezintă tipuri suplimentare. Nu este adăugat Snow.
+
+## Instalare / actualizare
+
+1. În consola serverului, oprește vechile module înainte de înlocuire:
+
+   ```text
+   stop fivemro_ember_steps_preview
+   stop fivemro_ember_steps_v2_preview
+   stop fivemro_native_vfx_tester
+   ```
+
+2. Păstrează backupurile în afara `resources`. Înlocuiește folderul `fivemro_native_vfx_tester` cu cel din arhivă.
+3. Elimină vechile linii `ensure` pentru cele două module Ember. În `server.cfg` rămân:
+
+   ```cfg
+   ensure fivemro_native_vfx_tester
+   add_ace group.admin command.vfxlab allow
+   ```
+
+4. În consola serverului:
+
+   ```text
+   refresh
+   ensure fivemro_native_vfx_tester
+   ```
+
+5. În joc: `/vfxlab` → Blood Steps (sau alt tip nou / Ember V3) → **Auto · metadata încălțăminte** → **Play & hide**, apoi mergi. Schimbă încălțămintea în garderoba existentă: următorii pași își schimbă automat patternul. `/vfxstop` oprește efectul.
+
+Nu este necesar `vfx_footsteps_preview_enabled`. Nu sunt necesare alte resurse sau comenzi de asociere a tălpilor. Selectorul manual din Lab rămâne pentru compararea vizuală a patternurilor; pentru detectare se alege Auto. Tipurile noi folosesc aceeași detectare ca Ember V3.
+
+## Cum funcționează Auto
+
+La fiecare 350 ms se verifică modelul personajului și componenta 6: colecție, drawable și textură. O schimbare cere din joc hash-ul articolului și denumirea GXT prin `GET_HASH_NAME_FOR_COMPONENT` și `GET_SHOP_PED_COMPONENT`. Clasificatorul alege una dintre cele cinci categorii existente pe baza denumirii: sport, bocanc tactic, bocanc de lucru, pantof elegant sau desculț. Metadatele sunt memorate temporar; cele indisponibile sunt recerute după două secunde. Nu se citesc vechile asocieri KVP.
+
+Este o clasificare după denumirea din metadate, nu o extragere a geometriei tălpii. Regulile recunosc denumiri uzuale în engleză și unele echivalente în română, franceză, germană, spaniolă și portugheză; denumirile generice sau alte limbi pot rămâne neclasificate. Încălțămintea custom fără metadate utile, sandalele și alte forme neacoperite folosesc patternul neutru, bazat pe masca netedă a pantofului. Nu se atribuie arbitrar adidași și nu se schimbă înfățișarea personajului.
+
+Nu este garantată clasificarea fiecărui model GTA/DLC sau custom. Pentru o talpă individuală identică vizual ar fi necesară o mască specifică acelui model. Panoul arată denumirea detectată și categoria, inclusiv fallback-ul neutru. F8: `vfxemberinspect` afișează diagnosticul complet.
+
+Urmele deja create păstrează patternul și se estompează normal. Contactele în curs de calcul ale încălțămintei vechi sunt anulate. Corecția stânga/dreapta este inclusă. Se păstrează limita de zece urme, fumul, scânteile și contactele pe pantă.
+
+## Verificări
+
+Testele automate verifică logica folosind API-uri FiveM simulate: schimbarea modelului, colecției, drawable-ului și texturii; clasificare, fallback și reîncercarea metadatelor; toate cele patru variante, dispariția urmelor și Stop. Testele Lua verifică citirea structurii metadata și rutarea celor 28 de preseturi prin Lab. Testul Chromium verifică selectorul Auto și afișarea denumirii detectate.
+
+Acestea nu reprezintă o rulare în GTA. Citirea metadatelor și aspectul final necesită verificare pe build-ul FiveM al serverului.
+
+## Surse tehnice
+
+- Cfx: https://docs.fivem.net/docs/scripting-manual/using-new-game-features/collection-based-natives/
+- Structura metadata documentată de autor: https://gist.github.com/root-cause/3b80234367b0c856d60bf5cb4b826f86
+
+Textele, măștile și randarea Ember provin din proiectul existent; arhiva nu include modele GTA, shadere FXC sau date descărcate din cataloage terțe.
+
+## Cele șapte familii
+
+| Tip | Aspect | Durata maximă a unei urme |
+|---|---|---|
+| Ember | Jar, urmă carbonizată, fum cald și scântei existente | 7,2 s |
+| Blood | Amprentă de sânge, transfer fragmentat, mici stropi și culoare care se închide | 28 s |
+| Mud | Depunere brună, profil de talpă și granule | 24 s |
+| Wet | Amprentă umedă închisă, translucență și uscare | 10 s |
+| Poison / GreenSlime | Slime verde și trei bule mici care se ridică | 14 s |
+| Smoke | Urmă neagră de funingine și patru fire de fum întunecat | 12 s |
+| Gold | Talpă aurie, șase fulgi care urcă în spirală, sclipesc și se sting | 10 s |
+
+Se păstrează cel mult zece urme, astfel că cele vechi pot fi eliminate înaintea duratei maxime dacă mergi continuu. Închiderea panoului păstrează efectul; Stop îl oprește. Schimbarea stilului șterge urmele stilului anterior. Schimbarea încălțămintei păstrează urmele deja depuse, iar pașii noi primesc noua talpă.
+
+Acestea sunt efecte vizuale locale în VFXLab. Nu sunt activate automat de răni, bălți, noroi, vreme sau obiecte și nu modifică starea personajului. Wet și Snow nu trebuie confundate: Wet este apă transferată pe o suprafață, iar Snow nu este inclus. Nu sunt adăugate sisteme de cont sau recompense.
+
+## Aceleași date în browser și FiveM
+
+`footsteps/styles.js` și `footsteps/v3/trail-core.js` au copii identice byte cu byte în modulul nativ. PNG-urile pentru cele șase tipuri noi au aceiași octeți în ambele variante. Sunt 72 de amprente rafinate de 512 × 1024 px (șase tipuri × șase forme de talpă × două variații de transfer), plus cinci texturi pentru fum, bule, fulgi și pelicula/fragmentele Blood. Nu sunt simple recolorări ale texturilor incandescente Ember. Același modul calculează straturile, culoarea, transparența, durata, geometria și mișcarea particulelor; adaptoarele browser și FiveM le desenează în motoarele lor.
+
+Contactele și animațiile browser sunt procedurale. În FiveM se folosesc oasele și raycast-urile reale, ca înainte. Iluminarea, fundalul și transparența depind de motor; versiunea nouă necesită verificare vizuală ingame.
+
+Teste suplimentare: `node tests/step-styles.cjs`, `node tests/ember-auto-test.cjs`. Verificarea vizuală Chromium este în sursele proiectului: `cloak/tests/roleplay-steps.cjs`.
+
+## Finisarea tălpilor și Blood Adhesion (3.3)
+
+Cele șase familii noi au măști de talpă cu contur complet, vârf și călcâi vizibile. Profilul bocancilor este în interiorul siluetei, nu izolat sub formă de dungi. Contururile sunt desenate la rezoluție mai mare și reduse cu antialiasing la 512 × 1024. Granulația binară per pixel a fost înlocuită cu variație continuă de presiune. La desculț, degetele, pernița, bolta laterală și călcâiul formează o amprentă anatomică mai clară. Ember păstrează texturile și randarea existente.
+
+Blood adaugă o etapă vizuală la desprinderea piciorului: până la trei benzi elastice între amprentă și picior, urmate de mici fragmente roșiatice de sânge/țesut. Poziția se calculează din mișcarea osului degetelor, după plantarea tălpii. În FiveM sunt citite coordonatele reale ale ped-ului. În browser se urmăresc oasele modelului cu mersul procedural existent. Același `blood-peel.js` calculează geometria și mișcarea în ambele variante.
+
+Efectul folosește triunghiuri texturate prin același renderer FiveM ca Ember. Este o iluzie vizuală de peliculă și fragmente; nu desprinde geometria reală a personajului, nu schimbă sănătatea, viteza sau hainele. Nu sunt necesare shadere, fișiere FXC sau modificări în clientul GTA.
+
+Benzile se rup când piciorul se îndepărtează, se ridică sau revine pe sol. Fragmentele cad pe planul de contact și se estompează în cel mult șase secunde; sunt maximum 24 de fragmente și șase benzi active. Stop, teleportarea și schimbarea stilului curăță efectul. Schimbarea încălțămintei anulează benzile vechi și păstrează fragmentele deja depuse. Nu sunt adăugate sisteme de cont sau recompense.
+
+Verificări suplimentare: `node tests/blood-peel.cjs`. API-urile sunt aceleași primitive de desenare folosite de resource; aspectul și alinierea pe ped-urile serverului trebuie verificate ingame.
+
+Texturile HD ale tipurilor noi sunt create în memoria grafică doar când sunt desenate prima dată, nu toate la pornirea resource-ului. Texturile Ember existente rămân preîncărcate.

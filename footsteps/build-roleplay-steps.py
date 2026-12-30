@@ -11,9 +11,30 @@ import shutil
 root=Path(__file__).resolve().parent
 out=root/'styles-assets';out.mkdir(exist_ok=True)
 W,H=256,512
-def masks(profile):
-    sole=Image.new('L',(W,H));tread=Image.new('L',(W,H))
-    d=ImageDraw.Draw(sole);t=ImageDraw.Draw(tread)
+class ScaledDraw:
+    def __init__(self,image,scale):self.draw=ImageDraw.Draw(image);self.scale=scale
+    def coords(self,values):return tuple(v*self.scale for v in values)
+    def polygon(self,points,**kwargs):self.draw.polygon([self.coords(p) for p in points],**kwargs)
+    def ellipse(self,box,**kwargs):self.draw.ellipse(self.coords(box),**kwargs)
+    def rounded_rectangle(self,box,radius,**kwargs):
+        if 'width' in kwargs:kwargs['width']=round(kwargs['width']*self.scale)
+        self.draw.rounded_rectangle(self.coords(box),radius*self.scale,**kwargs)
+    def line(self,points,**kwargs):
+        if 'width' in kwargs:kwargs['width']=round(kwargs['width']*self.scale)
+        self.draw.line(self.coords(points),**kwargs)
+
+def smooth_outline(points):
+    curve=[]
+    for i,p1 in enumerate(points):
+        p0=points[i-1];p2=points[(i+1)%len(points)];p3=points[(i+2)%len(points)]
+        for t in np.linspace(0,1,16,endpoint=False):
+            curve.append(tuple(.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t*t+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t*t*t) for k in [0,1]))
+    return curve
+
+def masks(profile,refined=False):
+    scale=4 if refined else 1
+    sole=Image.new('L',(W*scale,H*scale));tread=Image.new('L',(W*scale,H*scale))
+    d=ScaledDraw(sole,scale);t=ScaledDraw(tread,scale)
     def box(draw,b,r=5,fill=255):draw.rounded_rectangle(b,r,fill=fill)
     if profile=='sport':
         d.polygon([(93,64),(124,50),(151,54),(173,67),(185,90),(187,139),(174,184),(162,222),(160,248),(170,281),(173,324),(167,373),(148,393),(107,398),(87,382),(79,353),(81,313),(94,269),(86,224),(73,186),(67,138),(72,91)],fill=255)
@@ -36,62 +57,83 @@ def masks(profile):
         for y in [278,309,340,371]:
             for x in [88,116,144]:box(t,(x,y,x+19,y+15),4)
     elif profile=='barefoot':
-        for x,y,rx,ry in [(86,72,18,24),(119,72,13,19),(143,84,11,16),(164,99,10,14),(180,116,8,11)]:d.ellipse((x-rx,y-ry,x+rx,y+ry),fill=255)
-        d.ellipse((69,105,182,232),fill=255);d.polygon([(81,189),(166,201),(151,257),(145,293),(104,305),(99,256)],fill=255);d.ellipse((96,295,164,397),fill=255);d.ellipse((104,217,155,300),fill=0)
+        if refined:
+            d.polygon(smooth_outline([(75,121),(93,108),(119,111),(146,123),(170,140),(179,164),(174,189),(159,217),(149,244),(148,274),(152,307),(163,333),(163,361),(151,385),(130,395),(110,388),(98,371),(97,350),(103,325),(107,304),(104,283),(105,263),(113,240),(111,222),(99,211),(83,199),(73,179),(69,151)]),fill=255)
+            for x,y,rx,ry in [(86,75,18,24),(119,77,13,20),(143,90,11,17),(163,106,10,15),(179,124,8,12)]:d.ellipse((x-rx,y-ry,x+rx,y+ry),fill=255)
+        else:
+            for x,y,rx,ry in [(86,72,18,24),(119,72,13,19),(143,84,11,16),(164,99,10,14),(180,116,8,11)]:d.ellipse((x-rx,y-ry,x+rx,y+ry),fill=255)
+            d.ellipse((69,105,182,232),fill=255);d.polygon([(81,189),(166,201),(151,257),(145,293),(104,305),(99,256)],fill=255);d.ellipse((96,295,164,397),fill=255);d.ellipse((104,217,155,300),fill=0)
         tread=sole.copy()
     else:
         d.rounded_rectangle((76,53,181,225),radius=50,fill=255);d.polygon([(84,178),(170,178),(156,270),(161,300),(96,300),(100,259)],fill=255);box(d,(91,315,166,395),16)
         t.rounded_rectangle((81,60,176,224),radius=45,outline=255,width=9)
         for y in range(90,213,15):t.line((97,y,159,y+3),fill=160,width=3)
         box(t,(96,320,161,390),12,230)
-    return np.asarray(sole.filter(ImageFilter.GaussianBlur(.7)),dtype=float)/255,np.asarray(tread.filter(ImageFilter.GaussianBlur(.55)),dtype=float)/255
+    if refined:
+        sole=sole.resize((512,1024),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.65))
+        tread=tread.resize((512,1024),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.55))
+    else:
+        sole=sole.filter(ImageFilter.GaussianBlur(.7));tread=tread.filter(ImageFilter.GaussianBlur(.55))
+    return np.asarray(sole,dtype=float)/255,np.asarray(tread,dtype=float)/255
 
 def noise(rng,width,height):
     a=rng.integers(0,256,(height,width),dtype=np.uint8)
     return np.asarray(Image.fromarray(a).resize((W,H),Image.Resampling.BICUBIC),dtype=float)/255
 
+def refined_transfer(profile,kind,variant,seed):
+    sole,tread=masks(profile,refined=True);tread*=sole
+    h,w=sole.shape;rng=np.random.default_rng(seed)
+    def field(width,height):
+        a=rng.integers(30,226,(height,width),dtype=np.uint8)
+        return np.asarray(Image.fromarray(a).resize((w,h),Image.Resampling.BICUBIC).filter(ImageFilter.GaussianBlur(2)),dtype=float)/255
+    broad=field(6,12);detail=field(18,36)
+    y,x=np.mgrid[0:h,0:w]/2
+    heel=np.exp(-(((x-130)/34)**2+((y-348)/46)**2))
+    ball=np.exp(-(((x-123)/58)**2+((y-164)/55)**2))
+    lateral=np.exp(-(((x-142)/22)**2+((y-266)/72)**2))
+    pressure=np.clip(.53+.26*broad+.13*heel+.11*ball+.05*lateral,0,1)
+    if profile=='barefoot':
+        contact=sole*pressure*(.85+.15*detail)
+        # Soft pressure creases are shallow, continuous changes in deposition.
+        crease=np.exp(-((y-(208+.0025*(x-120)**2))/2.7)**2)*ball
+        contact*=1-.09*crease
+    else:
+        # Visible sole envelope and toe cap; tread is an interior detail.
+        toe=np.exp(-((y-78)/32)**2)
+        contact=sole*np.clip(.47+.43*tread+.11*toe+.05*heel,0,1)*pressure
+    extras=Image.new('L',(w*2,h*2));ed=ImageDraw.Draw(extras)
+    for j in range(3 if kind=='blood' else 5):
+        sx,sy=[(59,201),(197,277),(83,377),(181,177),(75,282)][j]
+        sx+=rng.uniform(-4,4);sy+=rng.uniform(-6,6);radius=rng.uniform(.9,1.8)
+        ed.ellipse(((sx-radius)*4,(sy-radius)*4,(sx+radius)*4,(sy+radius)*4),fill=int(rng.integers(50,110)))
+    specks=np.asarray(extras.resize((w,h),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.55)),dtype=float)/255
+    density=np.clip(contact+.30*specks,0,1)
+    if kind=='blood':
+        alpha=density*.94
+        rgb=np.stack([111+24*broad,13+9*detail,17+10*broad],axis=-1)
+    elif kind=='mud':
+        alpha=density*.88
+        rgb=np.stack([93+31*broad+5*detail,62+23*broad+4*detail,37+17*broad+3*detail],axis=-1)
+    elif kind=='wet':
+        alpha=density*.46
+        rgb=np.stack([10+5*broad,17+7*broad,21+8*broad],axis=-1)
+    elif kind=='poison':
+        alpha=density*.87
+        rgb=np.stack([22+30*broad,132+85*detail,20+36*broad],axis=-1)
+    elif kind=='smoke':
+        alpha=density*.88
+        rgb=np.stack([12+17*broad,14+18*broad,16+20*broad],axis=-1)
+    else:
+        metallic=.55+.45*np.sin(y*.025+broad*2.0)**2
+        alpha=density*.93
+        rgb=np.stack([185+70*metallic,107+93*metallic,20+43*metallic],axis=-1)
+    # Keep color under transparent texels to avoid dark bilinear fringes.
+    pixels=np.dstack([rgb,np.clip(alpha,0,1)*255]).astype(np.uint8)
+    Image.fromarray(pixels).save(out/f'{kind}-{profile}-{variant}.png',optimize=True)
+
 for pi,profile in enumerate(['neutral','sport','combat','work','formal','barefoot']):
-    sole,tread=masks(profile);tread*=sole
     for ki,kind in enumerate(['blood','mud','wet','poison','smoke','gold']):
-        for variant in [0,1]:
-            rng=np.random.default_rng(5911+pi*151+ki*37+variant*13)
-            grain=rng.random((H,W));broad=noise(rng,10,20);medium=noise(rng,45,90)
-            pressure=np.clip(.15+.45*broad+.6*medium,0,1)
-            contact=(.17*sole+.83*tread)*pressure
-            extras=Image.new('L',(W,H));ed=ImageDraw.Draw(extras)
-            for j in range(10 if kind=='blood' else 24):
-                x=int(rng.integers(48,208));y=int(rng.integers(60,410));radius=float(rng.uniform(.6,2.4 if kind=='blood' else 1.8))
-                if sole[y,x]>.1:continue
-                ed.ellipse((x-radius,y-radius,x+radius,y+radius),fill=int(rng.integers(50,150)))
-            specks=np.asarray(extras,dtype=float)/255
-            if kind=='blood':
-                density=np.clip(contact*(.75+.55*medium)+.48*specks,0,1)
-                alpha=np.clip(density*.93*(.62+.38*(grain>.15)),0,1)
-                rgb=np.stack([94+46*broad,8+14*medium,12+12*broad],axis=-1)
-            elif kind=='mud':
-                density=np.clip(.14*sole+contact*.94+.5*specks,0,1)
-                alpha=density*.83*(.64+.36*(grain>.22))
-                rgb=np.stack([77+48*broad+16*grain,52+34*broad+10*grain,31+22*broad+8*grain],axis=-1)
-            elif kind=='wet':
-                density=np.clip(.35*sole+.8*contact,0,1)
-                alpha=density*.47*(.84+.16*medium)
-                rgb=np.stack([10+5*broad,17+7*broad,21+8*broad],axis=-1)
-            elif kind=='poison':
-                density=np.clip(.23*sole+.91*contact+.5*specks,0,1)
-                alpha=density*.83*(.78+.22*medium)
-                rgb=np.stack([20+37*broad,113+105*medium,17+33*broad],axis=-1)
-            elif kind=='smoke':
-                density=np.clip(.28*sole+.95*contact+.5*specks,0,1)
-                alpha=density*.85*(.68+.32*(grain>.2))
-                rgb=np.stack([14+22*broad,15+23*broad,17+24*broad],axis=-1)
-            else:
-                density=np.clip(.12*sole+.96*contact+.2*specks,0,1)
-                alpha=density*.9
-                metallic=.55+.45*np.sin(np.indices((H,W))[0]*.052+broad*3.1)**2
-                rgb=np.stack([183+72*metallic,102+99*metallic,17+46*metallic],axis=-1)
-            pixels=np.dstack([rgb,np.clip(alpha,0,1)*255]).astype(np.uint8)
-            pixels[pixels[:,:,3]<2]=0
-            Image.fromarray(pixels).save(out/f'{kind}-{profile}-{variant}.png',optimize=True)
+        for variant in [0,1]:refined_transfer(profile,kind,variant,5911+pi*151+ki*37+variant*13)
 
 # Original soft smoke, viscous bubble and gilded flake sprites.
 N=128;yy,xx=np.mgrid[-1:1:complex(N),-1:1:complex(N)];rr=np.hypot(xx,yy)
@@ -110,11 +152,23 @@ for name in ['rp-smoke','rp-slime-bubble','rp-gold-flake']:
     rgba=np.dstack([rgb,alpha*255]).astype(np.uint8);rgba[rgba[:,:,3]<2]=0
     Image.fromarray(rgba).save(out/(name+'.png'),optimize=True)
 
+# Soft-edged blood/tissue film and irregular residue fragments for the lift phase.
+sy,sx=np.mgrid[0:1:complex(256),-1:1:complex(128)]
+film=np.clip(1-np.abs(sx),0,1)**1.4*(.78+.22*np.sin(sy*22+sx*2)**2)
+vein=np.exp(-((sx-.23*np.sin(sy*8))/.10)**2)
+rgba=np.dstack([124+43*vein,17+39*vein,24+28*vein,film*220]).astype(np.uint8)
+Image.fromarray(rgba).save(out/'rp-blood-film.png',optimize=True)
+fragment=np.clip(1-((sx+.12*np.sin(sy*9))**2+(sy*2-1)**2),0,1)**.7
+skin=np.exp(-((sx+.15)**2+(sy-.42)**2)/.08)
+rgba=np.dstack([125+65*skin,24+83*skin,29+54*skin,fragment*230]).astype(np.uint8)
+Image.fromarray(rgba).save(out/'rp-blood-fragment.png',optimize=True)
+
 # Keep the actual resource runnable directly from the repository as well as ZIP.
 native=root.parent/'native-tester/fivemro_native_vfx_tester/ember'
 for directory in [out,native/'assets']:
     for old in directory.glob('snow-*.png'):old.unlink()
 for p in out.glob('*.png'):shutil.copyfile(p,native/'assets'/p.name)
 shutil.copyfile(root/'styles.js',native/'styles.js')
+shutil.copyfile(root/'blood-peel.js',native/'blood-peel.js')
 shutil.copyfile(root/'v3/trail-core.js',native/'trail-core.js')
-print('72 original surface marks, three sprites and shared native modules written.')
+print('72 refined surface marks, five sprites and shared native modules written.')

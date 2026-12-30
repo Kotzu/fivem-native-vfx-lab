@@ -41,3 +41,5 @@ Uses the common /lab/catalog.json with 21 entries, V7 shared world-space graph, 
 Ember sole handedness fix: source PNGs are top-down right soles. Left footprints now mirror U, right footprints keep the source orientation. Shared cores and current ZIP downloads use the same correction; foot contacts and toe-forward V coordinates are unchanged.
 
 VFXLab 3.2 adds Blood, Mud, Wet, Poison/GreenSlime, Smoke and Gold alongside Ember. Browser and native load identical styles.js, trail-core.js and transfer textures; native contacts still use real GTA bones and raycasts. The new families remain local visual previews with automatic footwear metadata classification in FiveM.
+
+VFXLab 3.3 refines all six transfer families with complete supersampled sole masks and adds shared visual blood adhesion, rupture and residue driven by sampled foot motion. The existing Ember renderer is preserved.
