@@ -266,8 +266,9 @@ function renderLibrary(){const search=$('search').value.toLowerCase();$('effects
 function refreshShoeDisplay(){
  const p=window.FiveMFootTrail.PROFILES[state.shoeProfile],v=state.trailVariant,custom=surfaceTrail(v),d=window.FiveMFootStyles.TYPES[custom?v:'ember'];
  $('trailShoeRow').hidden=!(custom||v==='v3');
- if(custom){$('trailHeatSwatch').src='../footsteps/styles-assets/'+v+'-'+state.shoeProfile+'-0.png?v=steps33';$('trailScorchSwatch').src='../footsteps/styles-assets/'+v+'-'+state.shoeProfile+'-1.png?v=steps33';}
- else if(v==='v3'){$('trailHeatSwatch').src='../footsteps/v3/assets/'+p.heat+'.png';$('trailScorchSwatch').src='../footsteps/v3/assets/'+p.scorch+'.png';}
+ if(custom){$('trailHeatSwatch').src='../footsteps/styles-assets/'+v+'-'+state.shoeProfile+'-0.png?v=steps33';$('trailScorchSwatch').src='../footsteps/styles-assets/'+v+'-'+state.shoeProfile+'-0.png?v=steps33';}
+ else if(v==='v3'){$('trailHeatSwatch').src='../footsteps/v3/assets/'+p.heat+'.png';$('trailScorchSwatch').src='../footsteps/v3/assets/'+p.heat+'.png';}
+ else{const name=v==='v1'?'heat':'ember-heat-v2';$('trailHeatSwatch').src=$('trailScorchSwatch').src='../footsteps/assets/'+name+'.png';}
  $('trailDimensions').textContent=custom||v==='v3'?p.width.toFixed(2)+' × '+p.length.toFixed(2)+' m':v==='v2.2'?'0.31 × 0.47 m':'0.38 × 0.58 m';
  $('trailLife').textContent=d.life+' s';$('trailFade').textContent=d.fadeTail+' s';
 }
