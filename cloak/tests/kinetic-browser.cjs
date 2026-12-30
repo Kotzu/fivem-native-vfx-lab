@@ -35,8 +35,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-effect="blood-steps-v1"]').click();
   assert.equal(await page.evaluate(()=>{let n=0;__devkit.scene.traverse(o=>{if(o.isMesh&&o.visible&&/kr-|kinetic-/.test(o.material?.map?.image?.src||''))n++;});return n;}),0);
   await page.locator('[data-effect="kinetic-resonance-v1"]').click();
-  await page.getByRole('tab',{name:'Ped',exact:true}).click();await page.locator('[data-ped="female"]').last().click();await page.waitForFunction(()=>__devkit.state.sex==='female'&&!__devkit.state.loading);
-  await page.getByRole('tab',{name:'Effect',exact:true}).click();
+  await page.locator('[data-pane="character"]').click();await page.locator('[data-ped="female"]').last().click();await page.waitForFunction(()=>__devkit.state.sex==='female'&&!__devkit.state.loading);
+  await page.locator('[data-pane="effect"]').click();
   await page.waitForFunction(()=>{let n=0;__devkit.scene.traverse(o=>{if(o.isMesh&&o.visible&&o.material?.map?.image?.src?.includes('kr-filament'))n++;});return n>=8;});
   assert.deepEqual(errors,[]);console.log('PASS actual WebGL M/F: idle aura, mist and sparks, L/R walking trail, opaque ped, switching styles cleans Kinetic');
  }finally{await browser.close();server.close();}

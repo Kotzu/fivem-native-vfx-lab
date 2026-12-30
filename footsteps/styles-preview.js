@@ -18,7 +18,7 @@ export function createTrailPreview(THREE,core,group,styles=globalThis.FiveMFootS
  async function load(v=variant){
   if(!promises.has(v)){
    const r=recipe(v);
-   promises.set(v,Promise.all(r.names.map(name=>loader.loadAsync(r.base+name+'.png?v=soles35'))).then(textures=>{
+   promises.set(v,Promise.all(r.names.map(name=>loader.loadAsync(r.base+name+'.png?v=ui38'))).then(textures=>{
     const maps=new Map();textures.forEach((t,i)=>{t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;maps.set(r.names[i],t);});
     const slots=[];
     for(let i=0;i<core.CONFIG.limit;i++)slots.push({ground:[0,1].map(j=>makeQuad(textures[0],10+(core.CONFIG.limit-i)*2+j)),air:Array.from({length:6},()=>makeQuad(textures[0],100,true))});

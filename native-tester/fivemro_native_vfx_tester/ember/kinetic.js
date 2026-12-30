@@ -24,7 +24,7 @@
     const bucket=Math.floor(elapsed*rate+rand(index,72)),id=key+kind,p=this.bones[key];
     if(!p||this.buckets[id]===bucket)return;
     this.buckets[id]=bucket;const serial=++this.serial,foot=key.includes('foot')||key.includes('toe'),side=key[0]==='L'?-1:1;
-    const origin=m.add(p,m.add(m.mul(right,side*(foot?.065:.085)+(rand(serial,2)-.5)*.045),[0,0,foot?.025:.015]));
+    const origin=m.add(p,m.add(m.mul(right,side*(foot?.065:.045)+(rand(serial,2)-.5)*(foot?.045:.025)),[0,0,foot?.025:.015]));
     this.particles.push({id:serial,kind,origin,born:t,life:kind==='mist'?1.18:foot?.70:1.05,foot,
      velocity:m.add(m.mul(right,(rand(serial,4)-.5)*.065),[0,0,kind==='mist'?.22:.14+rand(serial,6)*.14]),tint:color(rand(serial,11))});
    });
@@ -43,13 +43,22 @@
     const sign=side==='L'?-1:1,outer=m.mul(right,sign),s=b[side+'shoulder'],elbow=b[side+'elbow'],wrist=b[side+'wrist'];
     const mix=side==='L'?.22:.78,breath=.90+.10*Math.sin(phase*1.6+sign);
     if(s&&elbow&&wrist){
-     const a=m.add(s,m.add(m.mul(outer,.085),[0,0,.025])),z=m.add(elbow,m.mul(outer,.07)),w=m.add(m.add(m.mul(elbow,.15),m.mul(wrist,.85)),m.mul(outer,.055));
-     strip(a,z,.030,.38*breath,color(mix));strip(z,w,.024,.32*breath,color(1-mix));
-     // Wider faint haze under the fine edge, using the same alpha compositing in both engines.
-     strip(a,z,.085,.10,color(mix));strip(z,w,.07,.085,color(1-mix));
-     out.push({texture:'kr-mist',quad:c.billboard({center:m.add(a,[0,0,.025]),width:.17,height:.22,rotation:0},eye),uv:c.BILLBOARD_UV,alpha:.085,tint:color(mix)});
-     if(b.neck){const neck=m.add(b.neck,m.add(m.mul(outer,.055),[0,0,-.045]));strip(neck,a,.025,.27,color(1-mix));strip(neck,a,.065,.065,color(mix));}
-     if(b.pelvis){const waist=m.add(b.pelvis,m.add(m.mul(outer,.19),[0,0,.12]));strip(m.add(a,[0,0,-.08]),waist,.018,.12,color(mix));}
+     // Short curved glints on the shoulder cap and forearm; no long side rails.
+     const toward=m.unit(m.sub(eye,s));
+     let previous=null;
+     for(let i=0;i<4;i++){
+      const angle=-.8+i*.55;
+      const p=m.add(s,m.add(m.mul(toward,.035),m.add(m.mul(outer,.025+.075*Math.sin(angle)),[0,0,.065*Math.cos(angle)])));
+      if(previous)strip(previous,p,.017,.32*breath,color(mix));previous=p;
+     }
+     const axis=m.unit(m.sub(wrist,elbow)),mid=m.add(m.mul(elbow,.58),m.mul(wrist,.42));
+     const raw=m.sub(eye,mid),normal=m.unit(m.sub(raw,m.mul(axis,m.dot(raw,axis)))),across=m.unit(m.cross(axis,normal));
+     previous=null;
+     for(let i=0;i<4;i++){
+      const angle=-.85+i*.55;
+      const p=m.add(mid,m.add(m.mul(normal,Math.cos(angle)*.057),m.add(m.mul(across,Math.sin(angle)*.057),m.mul(axis,angle*.024))));
+      if(previous)strip(previous,p,.013,.26*breath,color(1-mix));previous=p;
+     }
     }
     const foot=b[side+'foot'],link=this.links[side];
     if(foot)for(let i=0;i<2;i++){

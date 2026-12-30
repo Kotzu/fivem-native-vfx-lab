@@ -39,10 +39,10 @@ const server=http.createServer((req,res)=>{
       });
       for(const sex of ['male','female']){
         if(sex==='female'){
-          await page.getByRole('tab',{name:'Ped',exact:true}).click();
+          await page.locator('[data-pane="character"]').click();
           await page.locator('[data-ped="female"]').last().click();
           await page.waitForFunction(()=>window.__devkit.state.sex==='female'&&!window.__devkit.state.loading);
-          await page.getByRole('tab',{name:'Effect',exact:true}).click();
+          await page.locator('[data-pane="effect"]').click();
         }
         for(const profile of ['sport','combat','work','formal','barefoot']){
           await page.locator('#trailShoe').selectOption(profile);

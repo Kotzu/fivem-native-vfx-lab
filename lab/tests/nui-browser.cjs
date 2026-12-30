@@ -48,6 +48,17 @@ const server=http.createServer((req,res)=>{
   await page.getByRole('button',{name:'Trails',exact:true}).click();
   await page.evaluate(()=>window.postMessage({type:'open',selectedEffect:'predator-native-v1'},'*'));
   await page.waitForFunction(()=>document.getElementById('predatorControls').hidden===false);
+  for(const size of [{width:1280,height:900},{width:640,height:520}]){
+   await page.setViewportSize(size);
+   const before=await page.locator('footer').boundingBox();
+   await page.locator('.nativeSettings').evaluate(e=>e.scrollTop=e.scrollHeight);
+   await page.locator('#effects').evaluate(e=>e.scrollTop=e.scrollHeight);
+   const after=await page.locator('footer').boundingBox();
+   assert.equal(before.y,after.y,'Play/Stop moved with a scrollable panel');
+   assert(after.y+after.height<=size.height,'footer extends outside viewport');
+   for(const id of ['query','hide','play','playHide','stop'])assert(await page.locator('#'+id).isVisible(),id+' became inaccessible');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  }
   assert.deepEqual(errors,[]);console.log('PASS Chromium NUI: Auto request, detected category, unknown fallback, safe label rendering, V1, Stop, Predator category/profiles/activation/status and menu selection');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

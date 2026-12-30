@@ -1,6 +1,6 @@
 """Author original alpha textures for the shared Kinetic Resonance graph."""
 from pathlib import Path
-from PIL import Image,ImageFilter
+from PIL import Image,ImageFilter,ImageDraw
 import numpy as np
 import importlib.util,shutil
 root=Path(__file__).resolve().parent
@@ -9,14 +9,31 @@ transfers=importlib.util.module_from_spec(spec);spec.loader.exec_module(transfer
 out=root/'styles-assets'
 gold=np.array([255,195,65]);cyan=np.array([65,225,255])
 for profile in ['neutral','sport','combat','work','formal','barefoot']:
-    sole,tread=transfers.masks(profile,refined=True);tread*=sole
+    sole,tread=transfers.masks(profile,refined=True)
+    if profile!='barefoot':
+        pattern=Image.new('L',(1024,2048));d=transfers.ScaledDraw(pattern,4)
+        rows=[(110,52),(149,57),(188,54),(227,39)]
+        if profile in ['formal','neutral']:rows=[(111,38),(137,44),(163,43),(189,39),(215,30)]
+        for cy,half in rows:
+            thick=8 if profile=='formal' else 12
+            # Apex has smaller Y: every chevron points towards the toe, never the heel.
+            d.polygon([(128-half,cy+6),(128,cy-12),(128+half,cy+6),(128+half-3,cy+6+thick),(128,cy-12+thick),(131-half,cy+6+thick)],fill=255)
+        for cy in [316,350,384]:
+            d.polygon([(99,cy+5),(134,cy-5),(167,cy+5),(164,cy+17),(134,cy+7),(102,cy+17)],fill=230)
+        tread=np.asarray(pattern.resize((512,1024),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.55)),float)/255
+    tread*=sole
     y,x=np.mgrid[0:1024,0:512]
     soft=np.asarray(Image.fromarray((sole*255).astype('uint8')).filter(ImageFilter.GaussianBlur(2.2)),float)/255
     for variation in [0,1]:
         mix=np.clip(.5+.43*np.sin(y*.007+x*.008+variation*1.1),0,1)
         rgb=gold[None,None,:]*(1-mix[:,:,None])+cyan[None,None,:]*mix[:,:,None]
         pressure=.83+.17*np.sin(y*.023+x*.019+variation)**2
-        alpha=np.clip((.27*soft+.72*tread)*pressure,0,1)*255
+        density=.26*soft+.72*tread
+        if profile!='barefoot':
+            # A real illuminated toe cap, not an empty dark tip above the lugs.
+            cap=sole*np.clip((208-y)/56,0,1)*.92
+            density=np.maximum(density,cap)
+        alpha=np.clip(density*pressure,0,1)*255
         Image.fromarray(np.dstack([rgb,alpha]).astype('uint8')).save(out/f'kinetic-{profile}-{variation}.png',optimize=True)
 for name,n in [('kr-mist',256),('kr-filament',128),('kr-spark',64),('kr-contact',256)]:
     y,x=np.mgrid[-1:1:complex(n),-1:1:complex(n)]
